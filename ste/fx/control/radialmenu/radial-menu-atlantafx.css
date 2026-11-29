@@ -1,0 +1,15 @@
+/* AtlantaFX integration theme for RadialMenu */
+/* Load it as a Scene stylesheet after the AtlantaFX theme so the
+   -color-* variables are already defined. */
+
+.radial-menu {
+    -rm-segment-bg: -color-bg-subtle;
+    -rm-segment-border: -color-border-default;
+    -rm-segment-bg-hover: -color-base-1;
+    -rm-segment-border-hover: -color-border-default;
+    -rm-segment-bg-selected: -color-accent-emphasis;
+    -rm-segment-border-selected: -color-accent-emphasis;
+    -rm-label-fill: -color-fg-default;
+    -rm-label-fill-hover: -color-fg-default;
+    -rm-label-fill-selected: -color-fg-emphasis;
+}
