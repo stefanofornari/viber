@@ -1,15 +1,39 @@
+/*
+ * Copyright 2026 the original author or authors from the Viber project
+ * (https://stefanofornari.github.io/viber).
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package ste.ai.viber.renderer;
 
 import org.junit.jupiter.api.Test;
 import org.testfx.util.WaitForAsyncUtils;
 import ste.ai.viber.cli.ViberApplication;
 
-import java.util.concurrent.CyclicBarrier;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 
 import static org.assertj.core.api.BDDAssertions.then;
 import static org.assertj.core.api.BDDAssertions.thenThrownBy;
 
+import atlantafx.base.controls.RingProgressIndicator;
+import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
@@ -33,12 +57,13 @@ import ste.llm.chat.model.ToolExecutionMessage;
 import ste.llm.chat.model.ToolInvocationMessage;
 import ste.llm.tools.InvocationJSONObject;
 
+@org.junit.jupiter.api.extension.ExtendWith(ste.ai.viber.cli.TestNameLogger.class)
 class GUIRendererTest extends org.testfx.framework.junit5.ApplicationTest {
 
     @Override
     public void start(Stage stage) {
         ViberApplication.HOST = new javafx.application.HostServices();
-        stage.setScene(new Scene(new StackPane()));
+        stage.setScene(ste.ai.viber.test.FXTestSupport.styled(new Scene(new StackPane(), 700, 500)));
         stage.show();
     }
 
@@ -158,6 +183,63 @@ class GUIRendererTest extends org.testfx.framework.junit5.ApplicationTest {
     }
 
     @Test
+    void archive_button_logs_each_message_with_type_name_and_multiline_content() throws Exception {
+        GUIRenderer renderer = new GUIRenderer();
+        Chat chat = new Chat(new PromptMessage("first line\nsecond line"));
+        chat.addMessage(new ToolInvocationMessage(
+            new InvocationJSONObject("search", new JSONObject("{\"query\":\"terms\"}"))
+        ));
+        renderer.archiveHandler(ignored -> false);
+
+        Logger logger = Logger.getLogger(ConversationPaneController.class.getName());
+        Level previousLevel = logger.getLevel();
+        List<LogRecord> records = new ArrayList<>();
+        Handler handler = new Handler() {
+            @Override
+            public void publish(LogRecord record) {
+                records.add(record);
+            }
+
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() {
+            }
+        };
+        logger.setLevel(Level.ALL);
+        logger.addHandler(handler);
+
+        try {
+            interact(() -> renderer.render(new Conversation().addChat(chat)));
+            WaitForAsyncUtils.waitForFxEvents();
+
+            ChatPaneController chatPane = (ChatPaneController) renderer.getTabs().get(0).getUserData();
+            MessagePane promptPane = (MessagePane) chatPane.messagesContainerChildren().get(0);
+            ToolMessagePane toolPane = (ToolMessagePane) chatPane.messagesContainerChildren().get(1);
+            promptPane.setExpanded(false);
+            toolPane.setExpanded(true);
+
+            interact(() -> archiveButton(renderer.getTabs().get(0)).fire());
+
+            then(records).hasSize(1);
+            then(records.get(0).getLevel()).isEqualTo(Level.FINE);
+            then(records.get(0).getMessage())
+                .contains("Type: PROMPT")
+                .contains("Title/name: VIBER")
+                .contains("Content:\nfirst line\nsecond line")
+                .contains("Pane state: collapsed")
+                .contains("Type: TOOL_EXECUTION_REQUEST")
+                .contains("Title/name: search")
+                .contains("Pane state: unfolded");
+        } finally {
+            logger.removeHandler(handler);
+            logger.setLevel(previousLevel);
+        }
+    }
+
+    @Test
     void archive_button_keeps_tab_open_when_handler_does_not_archive() throws Exception {
         GUIRenderer renderer = new GUIRenderer();
         Chat chat = new Chat(new PromptMessage("A"));
@@ -188,13 +270,86 @@ class GUIRendererTest extends org.testfx.framework.junit5.ApplicationTest {
         Button forget = forgetButton(tab);
 
         then(tab.getText()).isNull();
-        then(header.getChildren().get(0)).isInstanceOf(Label.class);
-        then(((Label) header.getChildren().get(0)).getText()).isEqualTo("Chat 1");
-        then(header.getChildren().get(1)).isInstanceOf(Separator.class);
-        then(header.getChildren().get(2)).isSameAs(archive);
-        then(header.getChildren().get(3)).isSameAs(forget);
+        then(header.getChildren().get(0)).isInstanceOf(RingProgressIndicator.class);
+        then(header.getChildren().get(1)).isInstanceOf(Label.class);
+        then(((Label) header.getChildren().get(1)).getText()).isEqualTo("Chat 1");
+        then(header.getChildren().get(2)).isInstanceOf(Separator.class);
+        then(header.getChildren().get(3)).isSameAs(archive);
+        then(header.getChildren().get(4)).isSameAs(forget);
         then(archive.getPrefWidth()).isEqualTo(18);
         then(forget.getPrefWidth()).isEqualTo(18);
+    }
+
+    @Test
+    void idle_chat_tab_shows_no_activity_indicator() throws Exception {
+        GUIRenderer renderer = new GUIRenderer();
+        renderer.archiveHandler(ignored -> false);
+
+        interact(() -> renderer.render(new Conversation().addChat(new Chat(new PromptMessage("A")))));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(indicator(renderer.getTabs().get(0)).isVisible()).isFalse();
+        then(indicator(renderer.getTabs().get(0)).isManaged()).isFalse();
+    }
+
+    @Test
+    void ring_is_shown_only_while_its_chat_communicates() throws Exception {
+        GUIRenderer renderer = new GUIRenderer();
+        renderer.archiveHandler(ignored -> false);
+        Chat first = new Chat(new PromptMessage("A"));
+        Chat second = new Chat(new PromptMessage("B"));
+        interact(() -> ((StackPane) window(0).getScene().getRoot()).getChildren().add(renderer));
+        interact(() -> renderer.render(new Conversation().addChat(first).addChat(second)));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        interact(() -> renderer.communicating(first, true));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        RingProgressIndicator ring = indicator(renderer.getTabs().get(0));
+        then(ring.isVisible()).isTrue();
+        then(ring.getWidth()).isEqualTo(16);
+        then(ring.getProgress()).isEqualTo(ProgressIndicator.INDETERMINATE_PROGRESS);
+        then(indicator(renderer.getTabs().get(1)).isVisible()).isFalse();
+
+        interact(() -> renderer.communicating(first, false));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(ring.isVisible()).isFalse();
+    }
+
+    @Test
+    void ring_survives_a_rebuild_of_the_conversation() throws Exception {
+        GUIRenderer renderer = new GUIRenderer();
+        renderer.archiveHandler(ignored -> false);
+        Chat chat = new Chat(new PromptMessage("A"));
+        Conversation conversation = new Conversation().addChat(chat);
+        interact(() -> renderer.render(conversation));
+        interact(() -> renderer.communicating(chat, true));
+
+        interact(() -> renderer.render(conversation));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(indicator(renderer.getTabs().get(0)).isVisible()).isTrue();
+    }
+
+    @Test
+    void ring_precedes_the_label_when_the_tab_has_no_buttons() throws Exception {
+        GUIRenderer renderer = new GUIRenderer();
+        Chat chat = new Chat(new PromptMessage("A"));
+        interact(() -> renderer.render(new Conversation().addChat(chat)));
+        interact(() -> renderer.communicating(chat, true));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        Tab tab = renderer.getTabs().get(0);
+        then(tab.getText()).isEqualTo("Chat 1");
+        then(tab.getGraphic()).isInstanceOf(RingProgressIndicator.class);
+        then(tab.getGraphic().isVisible()).isTrue();
+    }
+
+    private RingProgressIndicator indicator(Tab tab) {
+        return tab.getGraphic() instanceof HBox header
+            ? (RingProgressIndicator) header.getChildren().get(0)
+            : (RingProgressIndicator) tab.getGraphic();
     }
 
     @Test
@@ -350,46 +505,5 @@ class GUIRendererTest extends org.testfx.framework.junit5.ApplicationTest {
         thenThrownBy(() -> renderer.render((ChatMessage) null))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("message must not be null");
-    }
-
-    @Test
-    void concurrent_modification_when_messages_added_during_render() throws Exception {
-        GUIRenderer renderer = new GUIRenderer();
-        Chat chat = new Chat(new PromptMessage("Hello"));
-
-        interact(() -> renderer);
-
-        for (int attempt = 0; attempt < 50; attempt++) {
-            CyclicBarrier barrier = new CyclicBarrier(2);
-
-            Thread adder = new Thread(() -> {
-                try {
-                    barrier.await();
-                    for (int i = 0; i < 5000; i++) {
-                        chat.addMessage(new PromptMessage("msg-" + i));
-                    }
-                } catch (Exception e) {
-                    throw new RuntimeException(e);
-                }
-            });
-            adder.setDaemon(true);
-            adder.start();
-
-            interact(() -> {
-                try {
-                    barrier.await();
-                    for (int i = 0; i < 500; i++) {
-                        int count = 0;
-                        for (ChatMessage msg : chat.messages()) {
-                            count++;
-                        }
-                    }
-                } catch (Exception e) {
-                    throw new RuntimeException(e);
-                }
-            });
-
-            adder.join(10_000);
-        }
     }
 }

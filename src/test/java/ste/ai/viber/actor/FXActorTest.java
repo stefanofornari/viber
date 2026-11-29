@@ -1,3 +1,20 @@
+/*
+ * Copyright 2026 the original author or authors from the Viber project
+ * (https://stefanofornari.github.io/viber).
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package ste.ai.viber.actor;
 
 import org.junit.jupiter.api.Test;
@@ -19,6 +36,7 @@ import ste.llm.chat.model.ToolExecutionMessage;
 import ste.llm.chat.model.ToolInvocationMessage;
 import ste.xtest.json.api.JSONAssertions;
 
+@org.junit.jupiter.api.extension.ExtendWith(ste.ai.viber.cli.TestNameLogger.class)
 class FXActorTest {
 
     @Test
@@ -47,6 +65,39 @@ class FXActorTest {
     }
 
     @Test
+    void chat_does_not_render_conversation_again_for_a_known_chat() {
+        Conversation conversation = new Conversation();
+        RecordingRenderer renderer = new RecordingRenderer();
+        FXActor actor = new FXActor(conversation, renderer);
+
+        Chat chat = new Chat(new PromptMessage("hello"));
+        actor.chat(chat, msg -> {});
+        renderer.renderedConversations.clear();
+
+        chat.addMessage(new PromptMessage("again"));
+        actor.chat(chat, msg -> {});
+
+        then(conversation.chats()).containsExactly(chat);
+        then(renderer.renderedConversations).isEmpty();
+    }
+
+    @Test
+    void render_renders_the_message_without_adding_it_to_the_chat() {
+        Conversation conversation = new Conversation();
+        RecordingRenderer renderer = new RecordingRenderer();
+        FXActor actor = new FXActor(conversation, renderer);
+        Chat chat = new Chat(new PromptMessage("hello"));
+        actor.chat(chat, msg -> {});
+        PromptMessage followUp = new PromptMessage("again");
+        chat.addMessage(followUp);
+
+        actor.render(followUp);
+
+        then(renderer.renderedMessages).contains(followUp);
+        then(chat.messages()).containsExactly(chat.prompt(), followUp);
+    }
+
+    @Test
     void addReply_appends_reply_to_current_chat() {
         Conversation conversation = new Conversation();
         RecordingRenderer renderer = new RecordingRenderer();
@@ -60,6 +111,24 @@ class FXActorTest {
         then(chat.messages().getLast()).isInstanceOf(ReplyMessage.class);
         then(chat.messages().getLast().content()).isEqualTo("world");
         then(renderer.renderedMessages).contains(chat.messages().getLast());
+    }
+
+    @Test
+    void reply_and_error_end_the_communication_but_thought_does_not() {
+        FXActor actor = new FXActor(new Conversation(), new RecordingRenderer());
+        List<Chat> ended = new ArrayList<>();
+        actor.communicationEndHandler(ended::add);
+        Chat chat = new Chat(new PromptMessage("hello"));
+        actor.chat(chat, msg -> {});
+
+        actor.addThought("thinking");
+        then(ended).isEmpty();
+
+        actor.addReply("done");
+        then(ended).containsExactly(chat);
+
+        actor.addError("oops");
+        then(ended).containsExactly(chat, chat);
     }
 
     @Test

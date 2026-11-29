@@ -1,8 +1,25 @@
+/*
+ * Copyright 2026 the original author or authors from the Viber project
+ * (https://stefanofornari.github.io/viber).
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package ste.ai.viber.renderer;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
 import javafx.application.Platform;
@@ -22,7 +39,7 @@ import ste.llm.chat.model.ToolInvocationMessage;
 public class QuestionsPaneManager {
 
     private QuestionsPane currentPane;
-    private final List<QuestionsPane.Question> pendingQuestions = new ArrayList<>();
+    private final List<QuestionsPane.Question> pendingQuestions = new CopyOnWriteArrayList<>();
     private final Consumer<Node> addQuestion; // Called when panel should be added to chat
 
     public QuestionsPaneManager(final Consumer<Node> addQuestion) {
@@ -78,17 +95,37 @@ public class QuestionsPaneManager {
     }
 
     /**
+     * Cancels all pending questions by completing their futures exceptionally
+     * and clearing the UI pane. This releases any tool thread waiting for user input.
+     */
+    public void cancel() {
+        for (QuestionsPane.Question q : pendingQuestions) {
+            q.future.completeExceptionally(new java.util.concurrent.CancellationException("Chat interaction was cancelled"));
+        }
+        pendingQuestions.clear();
+        clearCurrentPane();
+    }
+
+    /**
      * Clears any pending questions (e.g., when conversation is reset).
      */
     public void clear() {
         pendingQuestions.clear();
-        if (currentPane != null) {
-            currentPane.clear();
-            currentPane = null;
-        }
+        clearCurrentPane();
     }
 
     // --------------------------------------------------------- private methods
+
+    private void clearCurrentPane() {
+        if (currentPane != null) {
+            final QuestionsPane pane = currentPane;
+            currentPane = null;
+            pane.clear();
+            if (pane.getParent() instanceof javafx.scene.layout.Pane parent) {
+                parent.getChildren().remove(pane);
+            }
+        }
+    }
 
     private <T> CompletableFuture<T> addQuestionToCurrentPane(
         @NonNull final ToolInvocationMessage question

@@ -1,19 +1,23 @@
 package ste.ai.viber.cli;
 
+import java.io.File;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.function.Supplier;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.stage.FileChooser;
+import ste.ai.viber.storyeditor.UserStoryEditor;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.TextArea;
 import javafx.scene.layout.StackPane;
 import ste.ai.viber.actor.FXActor;
 import ste.ai.viber.renderer.GUIRenderer;
-import ste.llm.chat.model.Chat;
 import ste.llm.chat.model.Conversation;
-import ste.llm.chat.model.PromptMessage;
 import ste.llm.tools.Tool;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -23,6 +27,42 @@ import java.util.Map;
 import static ste.lloop.Loop.on;
 
 public class DevModeController {
+
+    private static final String SAMPLE_STORY = """
+        ## US-000999 — Sample story proposed by an LLM
+
+        ### User Story
+
+        ```
+        AS A User
+        I WANT to review a story proposed by an LLM
+        SO THAT I can adjust it before saving
+        ```
+
+        #### Status
+        TODO
+
+        #### Dependencies
+        - None
+
+        #### Technical Context & Constraints
+        * **Target System**: JavaFX desktop application
+
+        #### Notes
+        1. Sample content for trying out the story editor.
+
+        ### Acceptance Criteria
+
+        ```gherkin
+        Scenario: Proposal is shown
+          Given an LLM proposed a story
+          When it is loaded in the editor
+          Then the user can edit every field
+        ```
+
+        ### Keywords
+        - sample
+        """;
 
     @FXML
     StackPane conversationContainer;
@@ -63,13 +103,42 @@ public class DevModeController {
     @FXML
     MenuItem askConfirmationMenuItem;
 
+    @FXML
+    UserStoryEditor storyEditor;
+
+    @FXML
+    Button openStoryButton;
+
+    @FXML
+    Button saveStoryButton;
+
+    @FXML
+    Button sampleStoryButton;
+
+    @FXML
+    Label storyErrorLabel;
+
+    /** Chooses the story file to open; {@code null} means cancelled. Replaceable for tests. */
+    Supplier<Path> storyFileOpener = this::chooseStoryFileToOpen;
+
+    /** Chooses the file to save a story to; {@code null} means cancelled. Replaceable for tests. */
+    Supplier<Path> storyFileSaver = this::chooseStoryFileToSave;
+
+    private Path storyFile;
+
     private FXActor fxActor;
+    private ConversationManager conversationManager;
     private GUIRenderer renderer;
     private List<Tool> tools;
     private Conversation conversation;
     private String selectedAskTool = null;
 
     public void initialize(FXActor fxActor, Conversation conversation, GUIRenderer renderer, List<Tool> tools) {
+        initialize(fxActor, conversation, renderer, tools, new ConversationManager());
+    }
+
+    public void initialize(FXActor fxActor, Conversation conversation, GUIRenderer renderer, List<Tool> tools, ConversationManager conversationManager) {
+        this.conversationManager = conversationManager;
         this.fxActor = fxActor;
         this.conversation = conversation;
         this.renderer = renderer;
@@ -95,6 +164,53 @@ public class DevModeController {
 
         inputText.textProperty().addListener((obs, old, text) -> updateButtonStates());
         updateButtonStates();
+        initializeStoryEditor();
+    }
+
+    private void initializeStoryEditor() {
+        openStoryButton.setOnAction(e -> openStory());
+        saveStoryButton.setOnAction(e -> saveStory());
+        sampleStoryButton.setOnAction(e -> {
+            storyFile = null;
+            storyEditor.load(SAMPLE_STORY);
+        });
+        storyEditor.errorProperty().addListener((obs, old, error) ->
+            storyErrorLabel.setText(error == null ? "" : String.valueOf(error.getMessage())));
+    }
+
+    private void openStory() {
+        final Path file = storyFileOpener.get();
+        if (file == null) {
+            return;
+        }
+        storyEditor.load(file);
+        if (storyEditor.error() == null) {
+            storyFile = file;
+        }
+    }
+
+    private void saveStory() {
+        Path file = storyFile;
+        if (file == null) {
+            file = storyFileSaver.get();
+            if (file == null) {
+                return;
+            }
+        }
+        storyEditor.save(file);
+        if (storyEditor.error() == null) {
+            storyFile = file;
+        }
+    }
+
+    private Path chooseStoryFileToOpen() {
+        final File file = new FileChooser().showOpenDialog(storyEditor.getScene().getWindow());
+        return file == null ? null : file.toPath();
+    }
+
+    private Path chooseStoryFileToSave() {
+        final File file = new FileChooser().showSaveDialog(storyEditor.getScene().getWindow());
+        return file == null ? null : file.toPath();
     }
 
     private void updateButtonStates() {
@@ -220,9 +336,14 @@ public class DevModeController {
         if (text.isBlank()) {
             return;
         }
-        // Add Chat creates a new chat, so no validation needed for AskTools JSON
-        fxActor.chat(new Chat(new PromptMessage(text)), msg -> {
+        // Same chat logic as the main flow: the prompt goes to the current chat
+        // (a new one only if there is none yet), so no validation needed for AskTools JSON
+        ConversationManager.Turn turn = conversationManager.prompt(text);
+        fxActor.chat(turn.chat(), msg -> {
         });
+        if (!turn.newChat()) {
+            fxActor.render(turn.prompt());
+        }
     }
 
     private void handleAddReply() {
@@ -268,24 +389,19 @@ public class DevModeController {
             
             // Otherwise execute as a regular tool via reflection
             fxActor.addToolInvocation(text);
-            System.out.println("executing " + text);
             JSONObject argumentsJson = json.getJSONObject("arguments");
             // Convert JSONObject to Map<String, Object> for the tool execution
             Map<String, Object> arguments = argumentsJson.toMap();
             // Find the tool by name using reflection
             for (final Tool t : tools) {
-                System.out.println("checking class " + t);
                 for(final Method m: t.getClass().getMethods()) {
-                    System.out.println("  checking method " + m);
                     for(final Annotation a: m.getDeclaredAnnotations()) {
                         if (a instanceof dev.langchain4j.agent.tool.Tool toolAnnotation) {
                             if (toolName.equals(toolAnnotation.name())) {
-                                System.out.println("    found " + m);
                                 final List values = new ArrayList();
                                 on(m.getParameters()).loop((p) -> {
                                     values.add(arguments.get(p.getName()));
                                 });
-                                System.out.println("    values: " + values);
                                 Object result =  m.invoke(t, values.toArray());
                                 String resultString = result == null ? "" : result.toString();
                                 fxActor.addToolReply(resultString);

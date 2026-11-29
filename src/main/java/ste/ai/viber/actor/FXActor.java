@@ -1,3 +1,20 @@
+/*
+ * Copyright 2026 the original author or authors from the Viber project
+ * (https://stefanofornari.github.io/viber).
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package ste.ai.viber.actor;
 
 
@@ -32,6 +49,7 @@ public class FXActor implements Actor, Safe {
     private Renderer renderer;
     private Chat currentChat;
     private Consumer<Node> askToolConsumer;
+    private Consumer<Chat> communicationEndHandler = chat -> {};
 
     public FXActor(Conversation conversation, Renderer renderer) {
         requireNonNull(conversation, "conversation");
@@ -44,6 +62,17 @@ public class FXActor implements Actor, Safe {
         this.renderer = renderer;
     }
 
+    /**
+     * Sets the handler notified when the actor answers a chat with a reply or an
+     * error, which ends the communication started by the user's prompt.
+     *
+     * @param handler receives the chat whose communication ended
+     */
+    public void communicationEndHandler(Consumer<Chat> handler) {
+        requireNonNull(handler, "handler");
+        this.communicationEndHandler = handler;
+    }
+
     public void askToolConsumer(Consumer<Node> consumer) {
         this.askToolConsumer = consumer;
     }
@@ -52,9 +81,27 @@ public class FXActor implements Actor, Safe {
     public void chat(Chat chat, Consumer<ChatMessage> onMessage) {
         requireNonNull(chat, "chat");
         requireNonNull(onMessage, "onMessage");
-        conversation.addChat(chat);
+        boolean known = conversation.chats().contains(chat);
+        if (!known) {
+            conversation.addChat(chat);
+        }
         currentChat = chat;
-        renderer.render(conversation);
+        if (!known) {
+            // a new chat: render it (with the rest of the conversation). A chat that
+            // is already rendered is not rebuilt, so its tab does not flicker.
+            renderer.render(conversation);
+        }
+    }
+
+    /**
+     * Renders a message that has already been added to the current chat, e.g. a
+     * follow-up prompt, without rebuilding the whole conversation.
+     *
+     * @param message the message to render
+     */
+    public void render(final ChatMessage message) {
+        requireNonNull(message, "message");
+        renderer.render(message);
     }
 
     @Override
@@ -159,5 +206,8 @@ public class FXActor implements Actor, Safe {
         }
         currentChat.addMessage(message);
         renderer.render(message);
+        if (message instanceof ReplyMessage || message instanceof ErrorMessage) {
+            communicationEndHandler.accept(currentChat);
+        }
     }
 }

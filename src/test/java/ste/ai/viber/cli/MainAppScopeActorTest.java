@@ -1,3 +1,20 @@
+/*
+ * Copyright 2026 the original author or authors from the Viber project
+ * (https://stefanofornari.github.io/viber).
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package ste.ai.viber.cli;
 
 import static org.assertj.core.api.BDDAssertions.then;
@@ -16,6 +33,7 @@ import picocli.CommandLine;
 import ste.ai.viber.actor.ScopeActor;
 import ste.ai.viber.cli.command.CLIOptions;
 
+@org.junit.jupiter.api.extension.ExtendWith(TestNameLogger.class)
 class MainAppScopeActorTest extends ApplicationTest {
 
     private MainAppController controller;
@@ -25,7 +43,7 @@ class MainAppScopeActorTest extends ApplicationTest {
         FXMLLoader loader = new FXMLLoader(getClass().getResource("MainAppWindow.fxml"));
         Parent root = loader.load();
         controller = loader.getController();
-        stage.setScene(new Scene(root));
+        stage.setScene(ste.ai.viber.test.FXTestSupport.styled(new Scene(root, 700, 500)));
         stage.show();
     }
 
@@ -58,14 +76,14 @@ class MainAppScopeActorTest extends ApplicationTest {
 
     @Test
     void is_scope_phase_active_returns_true_when_scope_actor_selected() throws Exception {
-        setField(controller, "currentActorType", "ScopeActor");
+        setField(controller, "currentActorType", ActorType.SCOPE);
 
         then(controller.isScopePhaseActive()).isTrue();
     }
 
     @Test
     void get_current_actor_type_returns_scope_actor_type() throws Exception {
-        setField(controller, "currentActorType", "ScopeActor");
+        setField(controller, "currentActorType", ActorType.SCOPE);
 
         then(controller.getCurrentActorType()).isEqualTo("ScopeActor");
     }

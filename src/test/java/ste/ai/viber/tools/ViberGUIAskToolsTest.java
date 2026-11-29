@@ -1,3 +1,20 @@
+/*
+ * Copyright 2026 the original author or authors from the Viber project
+ * (https://stefanofornari.github.io/viber).
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package ste.ai.viber.tools;
 
 import static org.assertj.core.api.BDDAssertions.then;
@@ -19,6 +36,7 @@ import org.testfx.framework.junit5.ApplicationTest;
 import org.testfx.util.WaitForAsyncUtils;
 import ste.uzzo.agent.tools.NoAnswerException;
 
+@org.junit.jupiter.api.extension.ExtendWith(ste.ai.viber.cli.TestNameLogger.class)
 class ViberGUIAskToolsTest extends ApplicationTest {
 
     private VBox root = null;
@@ -29,16 +47,20 @@ class ViberGUIAskToolsTest extends ApplicationTest {
 
     private final ViberGUIAskTools TOOLS = new ViberGUIAskTools(ADD_QUESTION);
 
+    private Stage stage = null;
+
     @Override
     public void start(Stage stage) {
+        this.stage = stage;
         root = new VBox();
 
-        stage.setScene(new Scene(root, 400, 200));
+        stage.setScene(ste.ai.viber.test.FXTestSupport.styled(new Scene(root, 400, 200)));
         stage.show();
     }
 
     @BeforeEach
     void before(TestInfo testInfo) {
+        ste.ai.viber.test.FXTestSupport.focus(stage);
         final String name = testInfo.getTestMethod().get().getName();
         System.out.println('\n' + name + '\n' + "-".repeat(name.length()));
     }
