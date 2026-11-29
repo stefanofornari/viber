@@ -1,3 +1,20 @@
+/*
+ * Copyright 2026 the original author or authors from the Viber project
+ * (https://stefanofornari.github.io/viber).
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package ste.ai.viber.renderer;
 
 import org.junit.jupiter.api.Test;
@@ -26,6 +43,7 @@ import ste.llm.tools.InvocationJSONObject;
 import org.json.JSONObject;
 import static ste.uzzo.agent.tools.AskTools.ASK_QUESTION;
 
+@org.junit.jupiter.api.extension.ExtendWith(ste.ai.viber.cli.TestNameLogger.class)
 class ChatPaneControllerTest extends ApplicationTest {
 
     private Stage stage;
@@ -34,6 +52,7 @@ class ChatPaneControllerTest extends ApplicationTest {
     public void start(Stage stage) {
         this.stage = stage;
         ViberApplication.HOST = new HostServices();
+        stage.setScene(new Scene(new VBox(), 250, 180));
         stage.show();
     }
 
@@ -102,7 +121,7 @@ class ChatPaneControllerTest extends ApplicationTest {
                 VBox outerContent = new VBox(fixture.root(), createTallContent());
                 ScrollPane outer = new ScrollPane(outerContent);
                 outer.setPrefViewportHeight(150);
-                stage.setScene(new Scene(outer, 250, 180));
+                stage.setScene(ste.ai.viber.test.FXTestSupport.styled(new Scene(outer, 250, 180)));
                 stage.sizeToScene();
                 layout(outer);
                 layout(fixture.root());
@@ -120,6 +139,13 @@ class ChatPaneControllerTest extends ApplicationTest {
 
         then(chat.getVvalue()).isEqualTo(chat.getVmin());
         then(outer.getVvalue()).isGreaterThan(outer.getVmin());
+    }
+
+    private Region createContent(double height) {
+        Region content = new Region();
+        content.setMinSize(150, height);
+        content.setPrefSize(150, height);
+        return content;
     }
 
     private Region createTallContent() {
@@ -140,7 +166,7 @@ class ChatPaneControllerTest extends ApplicationTest {
                 nested.setPrefSize(170, 120);
                 fixture.controller().addMessage(nested);
                 fixture.controller().addMessage(createTallContent());
-                stage.setScene(new Scene(fixture.root(), 250, 180));
+                stage.setScene(ste.ai.viber.test.FXTestSupport.styled(new Scene(fixture.root(), 250, 180)));
                 stage.sizeToScene();
                 layout(fixture.root());
                 nested.layout();
@@ -149,6 +175,8 @@ class ChatPaneControllerTest extends ApplicationTest {
                 throw new RuntimeException(e);
             }
         });
+        WaitForAsyncUtils.waitForFxEvents();
+        interact(() -> result[0].chat().setVvalue(result[0].chat().getVmin()));
         return result[0];
     }
 
@@ -285,7 +313,7 @@ class ChatPaneControllerTest extends ApplicationTest {
         FXMLLoader loader = new FXMLLoader(getClass().getResource("ChatPane.fxml"));
         Parent root = loader.load();
         ChatPaneController controller = loader.getController();
-        interact(() -> stage.setScene(new Scene(root)));
+        interact(() -> stage.setScene(ste.ai.viber.test.FXTestSupport.styled(new Scene(root))));
         WaitForAsyncUtils.waitForFxEvents();
         ToolInvocationMessage invocation = new ToolInvocationMessage(
             new InvocationJSONObject("SomeOtherTool", new JSONObject().put("param", "value"))
@@ -321,5 +349,45 @@ class ChatPaneControllerTest extends ApplicationTest {
         WaitForAsyncUtils.waitForFxEvents();
 
         then(controller.messagesContainerChildren()).isEmpty();
+    }
+
+    @Test
+    void chat_scrolls_to_the_latest_message_when_content_overflows_the_viewport() throws Exception {
+        ChatPaneFixture[] fixture = new ChatPaneFixture[1];
+        interact(() -> {
+            try {
+                fixture[0] = loadChatPane();
+                stage.setScene(ste.ai.viber.test.FXTestSupport.styled(new Scene(fixture[0].root(), 250, 180)));
+                stage.sizeToScene();
+                layout(fixture[0].root());
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        ScrollPane chat = (ScrollPane) fixture[0].root();
+
+        // one message at a time, so that the content grows from fitting to overflowing the viewport
+        for (int i = 0; i < 6; i++) {
+            interact(() -> fixture[0].controller().addMessage(createContent(60)));
+            WaitForAsyncUtils.waitForFxEvents();
+        }
+
+        then(chat.getContent().getLayoutBounds().getHeight()).isGreaterThan(chat.getViewportBounds().getHeight());
+        then(chat.getVvalue()).isEqualTo(chat.getVmax());
+    }
+
+    @Test
+    void chat_does_not_scroll_to_new_messages_when_the_user_scrolled_up() throws Exception {
+        ScrollPanes panes = createChatWithNestedContent(100, 80);
+        ScrollPane chat = panes.chat();
+        interact(() -> chat.setVvalue(chat.getVmin()));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        interact(() -> {
+            ((VBox) chat.getContent()).getChildren().add(createTallContent());
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(chat.getVvalue()).isEqualTo(chat.getVmin());
     }
 }

@@ -1,3 +1,20 @@
+/*
+ * Copyright 2026 the original author or authors from the Viber project
+ * (https://stefanofornari.github.io/viber).
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package ste.ai.viber.cli;
 
 import javafx.fxml.FXMLLoader;
@@ -6,11 +23,10 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ChoiceBox;
-import javafx.scene.control.MenuButton;
-import javafx.scene.control.MenuItem;
 import javafx.scene.control.TextArea;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.testfx.util.WaitForAsyncUtils;
 import ste.ai.viber.actor.FXActor;
@@ -28,6 +44,7 @@ import java.util.List;
 
 import static org.assertj.core.api.BDDAssertions.then;
 
+@org.junit.jupiter.api.extension.ExtendWith(TestNameLogger.class)
 class DevModeControllerTest extends org.testfx.framework.junit5.ApplicationTest {
 
     private Stage stage;
@@ -36,7 +53,17 @@ class DevModeControllerTest extends org.testfx.framework.junit5.ApplicationTest 
     public void start(Stage stage) {
         this.stage = stage;
         ViberApplication.HOST = new javafx.application.HostServices();
+        stage.setScene(new Scene(new VBox(), 800, 600));
         stage.show();
+    }
+
+    @AfterEach
+    void tearDown() {
+        interact(() -> {
+            stage.setScene(null);
+            stage.hide();
+        });
+        WaitForAsyncUtils.waitForFxEvents();
     }
 
     @Test
@@ -541,7 +568,7 @@ class DevModeControllerTest extends org.testfx.framework.junit5.ApplicationTest 
             controller.conversationContainer.getChildren().add(node);
         });
 
-        interact(() -> stage.setScene(new Scene(new VBox(mainRenderer, root))));
+        interact(() -> stage.setScene(ste.ai.viber.test.FXTestSupport.styled(new Scene(new VBox(mainRenderer, root), 800, 600))));
         WaitForAsyncUtils.waitForFxEvents();
 
         Chat[] chat = new Chat[1];

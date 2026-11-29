@@ -1,3 +1,20 @@
+/*
+ * Copyright 2026 the original author or authors from the Viber project
+ * (https://stefanofornari.github.io/viber).
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package ste.ai.viber.tools;
 
 import java.util.List;
@@ -82,6 +99,15 @@ public class ViberGUIAskTools implements AskTools, Safe {
     }
 
     /**
+     * Cancels all pending questions, completing their futures exceptionally and
+     * removing the questions pane from the UI. This should be called when the
+     * chat interaction is stopped.
+     */
+    public void cancelPendingQuestions() {
+        Platform.runLater(() -> paneManager.cancel());
+    }
+
+    /**
      * Waits for the CompletableFuture to complete without timeout.
      * Answers are delivered by a message from the user, so no timeout is needed.
      */
@@ -93,8 +119,18 @@ public class ViberGUIAskTools implements AskTools, Safe {
 
         try {
             return future.get();
+        } catch (final java.util.concurrent.CancellationException e) {
+            // User cancelled the chat interaction - propagate as a special exception
+            throw new AskToolsCancelledException();
         } catch (final Exception x) {
             throw new NoAnswerException();
         }
+    }
+
+    /**
+     * Exception thrown when an AskTools interaction is cancelled by the user.
+     * This is not an error - it's a clean cancellation that should not be reported to the LLM.
+     */
+    public static class AskToolsCancelledException extends RuntimeException {
     }
 }

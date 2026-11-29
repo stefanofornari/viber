@@ -1,3 +1,20 @@
+/*
+ * Copyright 2026 the original author or authors from the Viber project
+ * (https://stefanofornari.github.io/viber).
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package ste.ai.viber.renderer;
 
 import org.junit.jupiter.api.Test;
@@ -16,6 +33,7 @@ import org.json.JSONObject;
 import ste.llm.chat.model.ToolInvocationMessage;
 import ste.llm.tools.InvocationJSONObject;
 
+@org.junit.jupiter.api.extension.ExtendWith(ste.ai.viber.cli.TestNameLogger.class)
 class QuestionsPanelTest extends ApplicationTest {
 
     private Stage stage;
@@ -23,6 +41,7 @@ class QuestionsPanelTest extends ApplicationTest {
     @Override
     public void start(Stage stage) {
         this.stage = stage;
+        stage.setScene(new Scene(new VBox(), 500, 700));
         stage.show();
     }
 
@@ -109,7 +128,7 @@ class QuestionsPanelTest extends ApplicationTest {
             for (int i = 0; i < 10; i++) {
                 panel.questions.add(question("Question " + i + "?", "AskMultipleChoice"));
             }
-            stage.setScene(new Scene(new VBox(panel), 500, 700));
+            stage.setScene(ste.ai.viber.test.FXTestSupport.styled(new Scene(new VBox(panel), 500, 700)));
             stage.getScene().getRoot().applyCss();
             stage.getScene().getRoot().layout();
             scrollPane[0] = (ScrollPane) panel.lookup(".questions-scroll-pane");
@@ -126,7 +145,7 @@ class QuestionsPanelTest extends ApplicationTest {
 
         interact(() -> {
             panel.questions.add(question("A short question?", "AskMultipleChoice"));
-            stage.setScene(new Scene(new VBox(panel), 500, 700));
+            stage.setScene(ste.ai.viber.test.FXTestSupport.styled(new Scene(new VBox(panel), 500, 700)));
             stage.getScene().getRoot().applyCss();
             stage.getScene().getRoot().layout();
         });
@@ -142,7 +161,7 @@ class QuestionsPanelTest extends ApplicationTest {
 
         interact(() -> {
             panel.questions.add(CONFIRMATION);
-            stage.setScene(new Scene(new VBox(panel), 500, 700));
+            stage.setScene(ste.ai.viber.test.FXTestSupport.styled(new Scene(new VBox(panel), 500, 700)));
             stage.getScene().getRoot().applyCss();
             stage.getScene().getRoot().layout();
             scrollPane[0] = (ScrollPane) panel.lookup(".questions-scroll-pane");

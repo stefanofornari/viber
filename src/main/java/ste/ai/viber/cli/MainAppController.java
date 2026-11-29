@@ -1,23 +1,51 @@
+/*
+ * Copyright 2026 the original author or authors from the Viber project
+ * (https://stefanofornari.github.io/viber).
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package ste.ai.viber.cli;
 
+import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
-
 import javafx.collections.ListChangeListener;
 import javafx.fxml.FXML;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.Tooltip;
+import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.Node;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.Modality;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 import ste.ai.viber.actor.Actor;
+import ste.ai.viber.actor.CancellableActor;
+import ste.ai.viber.actor.ChatModels;
 import ste.ai.viber.actor.CodingActor;
 import ste.ai.viber.actor.FXActor;
 import ste.ai.viber.actor.LangChain4jActor;
@@ -30,11 +58,10 @@ import ste.fx.control.radialmenu.MenuItem;
 import ste.fx.control.radialmenu.RadialMenu;
 import ste.llm.chat.model.Chat;
 import ste.llm.chat.model.Conversation;
-import ste.llm.chat.model.PromptMessage;
 import dev.langchain4j.model.chat.StreamingChatModel;
-import dev.langchain4j.model.openai.OpenAiStreamingChatModel;
+import java.util.function.Supplier;
+import java.nio.file.Path;
 import java.util.List;
-import ste.uzzo.agent.tools.AskTools;
 import ste.ai.viber.tools.ViberGUIAskTools;
 import ste.llm.tools.FileSystemTools;
 import ste.llm.tools.Tool;
@@ -69,6 +96,15 @@ public class MainAppController implements Constants {
     VBox inputArea;
 
     @FXML
+    HBox statusLine;
+
+    @FXML
+    Label projectName;
+
+    @FXML
+    Label workingDirectory;
+
+    @FXML
     CheckMenuItem fxActorItem;
 
     @FXML
@@ -84,9 +120,10 @@ public class MainAppController implements Constants {
     CheckMenuItem codingActorItem;
 
     private Conversation conversationModel;
+    private final ConversationManager conversationManager = new ConversationManager();
     private Actor currentActor;
     private CLIOptions options;
-    private String currentActorType = "FXActor";
+    private ActorType currentActorType = ActorType.FX;
     private boolean switching = false;
     private DevModeWindow devModeWindow;
     private Stage owner;
@@ -95,25 +132,23 @@ public class MainAppController implements Constants {
     private RadialMode radialMode;
     private String radialError;
 
+    // Stop confirmation dialog tracking for auto-close
+    private Alert stopConfirmationDialog;
+    private Chat currentStopChat;
+
     public void initialize(Conversation conversation, CLIOptions options, Stage owner) {
         this.conversationModel = conversation;
         this.options = options;
         inputArea.getChildren().addListener((ListChangeListener<Node>) change -> updateAskToolLayout());
 
-        if (options == null || options.key() == null || options.key().isBlank()) {
+        if (!hasApiKey()) {
             FXActor fxActor = new FXActor(conversationModel, this.conversation);
             fxActor.askToolConsumer(this::human);
             this.currentActor = fxActor;
-            this.currentActorType = "FXActor";
+            this.currentActorType = ActorType.FX;
         } else {
-            this.currentActor = new LangChain4jActor(
-                options.endpoint(),
-                options.key(),
-                options.model(),
-                options.systemPrompt(),
-                defaultTools()
-            );
-            this.currentActorType = "LangChain4jActor";
+            this.currentActor = createLangChain4jActor();
+            this.currentActorType = ActorType.LANGCHAIN4J;
         }
 
         this.owner = owner;
@@ -125,7 +160,7 @@ public class MainAppController implements Constants {
                 listener[0] = (obs, oldVal, newVal) -> {
                     if (newVal && devModeWindow == null) {
                         owner.showingProperty().removeListener(listener[0]);
-                        devModeWindow = new DevModeWindow(fxActor, conversation, owner, defaultTools());
+                        devModeWindow = new DevModeWindow(fxActor, conversation, owner, defaultTools(), conversationManager);
                         devModeWindow.show();
                     }
                 };
@@ -133,13 +168,15 @@ public class MainAppController implements Constants {
             }
         }
 
-        this.conversation.archiveHandler(this::persistenceNotImplemented);
+        this.conversation.archiveHandler(this::archive);
         this.conversation.forgetHandler(this::persistenceNotImplemented);
         this.conversation.render(conversation);
 
         updateActorMenuSelection();
 
         initializeRadialSelector();
+
+        statusLine(new ProjectInfo(Path.of(System.getProperty("user.dir"))));
 
         fxActorItem.setOnAction(e -> {
             switchToFXActor();
@@ -167,7 +204,28 @@ public class MainAppController implements Constants {
                 handleSend();
                 e.consume();
             }
+            if (e.getCode() == KeyCode.ESCAPE) {
+                handleEscapeStopRequest();
+                e.consume();
+            }
         });
+
+        this.conversation.setOnKeyPressed(e -> {
+            if (e.getCode() == KeyCode.ESCAPE) {
+                handleEscapeStopRequest();
+                e.consume();
+            }
+        });
+    }
+
+    private boolean archive(Chat chat) {
+        boolean archived = persistenceNotImplemented(chat);
+        if (conversationManager.isCurrent(chat)) {
+            // the next prompt starts a new chat, in a new tab
+            conversationManager.reset();
+            conversation.newChat();
+        }
+        return archived;
     }
 
     private boolean persistenceNotImplemented(Chat chat) {
@@ -183,42 +241,42 @@ public class MainAppController implements Constants {
         return root;
     }
 
+    /**
+     * Shows the given project in the status line: its name and the full
+     * absolute path of its working directory (the path is also available as a
+     * tooltip, as it may be truncated in the middle to fit the window).
+     *
+     * @param project the project to show
+     */
+    void statusLine(final ProjectInfo project) {
+        final String path = project.workingDirectory().toString();
+
+        projectName.setText("Project: " + project.name());
+        workingDirectory.setText("Project folder: " + path);
+        workingDirectory.setTooltip(new Tooltip(path));
+    }
+
     Label radialHub() {
         return radialHub;
     }
 
     public boolean isScopePhaseActive() {
-        return "ScopeActor".equals(currentActorType);
+        return currentActorType == ActorType.SCOPE;
     }
 
     public String getCurrentActorType() {
-        return currentActorType;
+        return currentActorType.label();
     }
 
     public ScopeActor createScopeActor() {
-        if (options == null || options.key() == null || options.key().isBlank()) {
+        if (!hasApiKey()) {
             return null;
         }
+        return new ScopeActor(chatModel(), new ViberGUIAskTools(this::human), fileSystemTools());
+    }
 
-        StreamingChatModel chatModel = OpenAiStreamingChatModel.builder()
-            .baseUrl(options.endpoint())
-            .apiKey(options.key())
-            .modelName(options.model())
-            .returnThinking(true)
-            .logRequests(true)
-            .logResponses(true)
-            .build();
-
-        AskTools askTools = new ViberGUIAskTools(this::human);
-
-        FileSystemTools fileSystemTools;
-        try {
-            fileSystemTools = new FileSystemTools(".");
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to initialize FileSystemTools", e);
-        }
-
-        return new ScopeActor(chatModel, askTools, fileSystemTools);
+    private StoryActor createStoryActor() {
+        return new StoryActor(chatModel(), new ViberGUIAskTools(this::human), fileSystemTools());
     }
 
     /**
@@ -228,36 +286,34 @@ public class MainAppController implements Constants {
      * @throws IllegalStateException if no API key is configured
      */
     public CodingActor createCodingActor() {
-        if (options == null || options.key() == null || options.key().isBlank()) {
+        if (!hasApiKey()) {
             throw new IllegalStateException("An API key is required to initialize CodingActor");
         }
+        return new CodingActor(chatModel(), fileSystemTools());
+    }
 
-        StreamingChatModel chatModel = OpenAiStreamingChatModel.builder()
-            .baseUrl(options.endpoint())
-            .apiKey(options.key())
-            .modelName(options.model())
-            .returnThinking(true)
-            .logRequests(true)
-            .logResponses(true)
-            .build();
+    private LangChain4jActor createLangChain4jActor() {
+        return new LangChain4jActor(chatModel(), defaultTools(), options.systemPrompt());
+    }
 
-        FileSystemTools fileSystemTools;
+    private boolean hasApiKey() {
+        return options != null && options.key() != null && !options.key().isBlank();
+    }
+
+    private StreamingChatModel chatModel() {
+        return ChatModels.openAi(options.endpoint(), options.key(), options.model());
+    }
+
+    private static FileSystemTools fileSystemTools() {
         try {
-            fileSystemTools = new FileSystemTools(".");
+            return new FileSystemTools(".");
         } catch (Exception e) {
             throw new RuntimeException("Failed to initialize FileSystemTools", e);
         }
-
-        return new CodingActor(chatModel, fileSystemTools);
     }
 
-
     public static java.util.List<Tool> defaultTools() {
-        try {
-            return List.of(new FileSystemTools("."));
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to initialize default tools", e);
-        }
+        return List.of(fileSystemTools());
     }
 
     // --------------------------------------------------------- private methods
@@ -307,6 +363,8 @@ public class MainAppController implements Constants {
 
     private void handleRadialSelection(RadialMode mode) {
         radialMode = mode;
+        // a different actor owns a different conversation: next prompt starts a new chat
+        conversationManager.reset();
         switch (mode) {
             case SCOPE -> switchToScopeActor();
             case STORY -> switchToStoryActor();
@@ -325,6 +383,8 @@ public class MainAppController implements Constants {
     }
 
     private void onMenuActorSwitch() {
+        // a different actor owns a different conversation: next prompt starts a new chat
+        conversationManager.reset();
         resetRadialHighlight();
         updateHub();
     }
@@ -362,20 +422,15 @@ public class MainAppController implements Constants {
     }
 
     private boolean matchesActiveActor(RadialMode mode) {
-        return switch (mode) {
-            case SCOPE -> "ScopeActor".equals(currentActorType);
-            case STORY -> "StoryActor".equals(currentActorType);
-            case CODE -> "CodingActor".equals(currentActorType);
-            case EXPLORE -> "LangChain4jActor".equals(currentActorType);
-        };
+        return mode.actorType == currentActorType;
     }
 
     private void updateActorMenuSelection() {
-        boolean isFX = "FXActor".equals(currentActorType);
-        boolean isLangChain4j = "LangChain4jActor".equals(currentActorType);
-        boolean isScope = "ScopeActor".equals(currentActorType);
-        boolean isStory = "StoryActor".equals(currentActorType);
-        boolean isCoding = "CodingActor".equals(currentActorType);
+        boolean isFX = currentActorType == ActorType.FX;
+        boolean isLangChain4j = currentActorType == ActorType.LANGCHAIN4J;
+        boolean isScope = currentActorType == ActorType.SCOPE;
+        boolean isStory = currentActorType == ActorType.STORY;
+        boolean isCoding = currentActorType == ActorType.CODING;
 
         fxActorItem.setSelected(isFX);
         langChain4jActorItem.setSelected(isLangChain4j);
@@ -391,13 +446,13 @@ public class MainAppController implements Constants {
             FXActor fxActor = new FXActor(conversationModel, conversation);
             fxActor.askToolConsumer(this::human);
             this.currentActor = fxActor;
-            this.currentActorType = "FXActor";
+            this.currentActorType = ActorType.FX;
             updateActorMenuSelection();
             conversation.render(conversationModel);
             radialError = null;
 
             if (devModeWindow == null && owner != null && owner.isShowing()) {
-                devModeWindow = new DevModeWindow(fxActor, conversationModel, owner, defaultTools());
+                devModeWindow = new DevModeWindow(fxActor, conversationModel, owner, defaultTools(), conversationManager);
                 devModeWindow.show();
             }
         } finally {
@@ -405,121 +460,37 @@ public class MainAppController implements Constants {
         }
     }
 
-    private void switchToLangChain4jActor() {
-        if (options == null || options.key() == null || options.key().isBlank()) {
+    /** Switches to an LLM-backed actor, falling back to the manual actor when no key is configured. */
+    private void switchTo(ActorType type, Supplier<? extends Actor> factory) {
+        if (!hasApiKey()) {
             switchToFXActor();
             return;
         }
-
         if (switching) return;
         switching = true;
         try {
-            LangChain4jActor actor = new LangChain4jActor(
-                options.endpoint(),
-                options.key(),
-                options.model(),
-                options.systemPrompt(),
-                defaultTools()
-            );
+            final Actor actor = factory.get();
             this.currentActor = actor;
-            this.currentActorType = "LangChain4jActor";
+            this.currentActorType = type;
             updateActorMenuSelection();
             conversation.render(actor.conversation());
             radialError = null;
-
-            if (devModeWindow != null) {
-                devModeWindow.hide();
-                devModeWindow = null;
-            }
+            closeDevModeWindow();
         } finally {
             switching = false;
         }
+    }
+
+    private void switchToLangChain4jActor() {
+        switchTo(ActorType.LANGCHAIN4J, this::createLangChain4jActor);
     }
 
     private void switchToScopeActor() {
-        if (switching) return;
-        switching = true;
-        try {
-            if (options == null || options.key() == null || options.key().isBlank()) {
-                switchToFXActor();
-                return;
-            }
-
-            StreamingChatModel chatModel = OpenAiStreamingChatModel.builder()
-                .baseUrl(options.endpoint())
-                .apiKey(options.key())
-                .modelName(options.model())
-                .returnThinking(true)
-                .logRequests(true)
-                .logResponses(true)
-                .build();
-
-            AskTools askTools = new ViberGUIAskTools(this::human);
-
-            FileSystemTools fileSystemTools;
-            try {
-                fileSystemTools = new FileSystemTools(".");
-            } catch (Exception e) {
-                throw new RuntimeException("Failed to initialize FileSystemTools", e);
-            }
-
-            ScopeActor actor = new ScopeActor(chatModel, askTools, fileSystemTools);
-            this.currentActor = actor;
-            this.currentActorType = "ScopeActor";
-            updateActorMenuSelection();
-            conversation.render(actor.conversation());
-            radialError = null;
-
-            if (devModeWindow != null) {
-                devModeWindow.hide();
-                devModeWindow = null;
-            }
-        } finally {
-            switching = false;
-        }
+        switchTo(ActorType.SCOPE, this::createScopeActor);
     }
 
     private void switchToStoryActor() {
-        if (switching) return;
-        switching = true;
-        try {
-            if (options == null || options.key() == null || options.key().isBlank()) {
-                switchToFXActor();
-                return;
-            }
-
-            StreamingChatModel chatModel = OpenAiStreamingChatModel.builder()
-                .baseUrl(options.endpoint())
-                .apiKey(options.key())
-                .modelName(options.model())
-                .returnThinking(true)
-                .logRequests(true)
-                .logResponses(true)
-                .build();
-
-            AskTools askTools = new ViberGUIAskTools(this::human);
-
-            FileSystemTools fileSystemTools;
-            try {
-                fileSystemTools = new FileSystemTools(".");
-            } catch (Exception e) {
-                throw new RuntimeException("Failed to initialize FileSystemTools", e);
-            }
-
-            StoryActor actor = new StoryActor(chatModel, askTools, fileSystemTools);
-            this.currentActor = actor;
-            this.currentActorType = "StoryActor";
-            updateActorMenuSelection();
-            conversation.render(actor.conversation());
-            radialError = null;
-
-            if (devModeWindow != null) {
-                devModeWindow.hide();
-                devModeWindow = null;
-            }
-        } finally {
-            switching = false;
-        }
+        switchTo(ActorType.STORY, this::createStoryActor);
     }
 
     private void switchToCodingActor() {
@@ -538,16 +509,19 @@ public class MainAppController implements Constants {
             }
 
             this.currentActor = actor;
-            this.currentActorType = "CodingActor";
+            this.currentActorType = ActorType.CODING;
             radialError = null;
             updateActorMenuSelection();
-
-            if (devModeWindow != null) {
-                devModeWindow.hide();
-                devModeWindow = null;
-            }
+            closeDevModeWindow();
         } finally {
             switching = false;
+        }
+    }
+
+    private void closeDevModeWindow() {
+        if (devModeWindow != null) {
+            devModeWindow.hide();
+            devModeWindow = null;
         }
     }
 
@@ -557,9 +531,33 @@ public class MainAppController implements Constants {
             return;
         }
 
-        Chat chat = new Chat(new PromptMessage(text));
-        conversation.render(chat);
-        Thread chatThread = new Thread(() -> currentActor.chat(chat, msg -> conversation.render(msg)));
+        // Keep working on the same chat until it is archived
+        final ConversationManager.Turn turn = conversationManager.prompt(text);
+        final Chat chat = turn.chat();
+        if (turn.newChat()) {
+            conversation.render(chat);
+        } else {
+            conversation.render(turn.prompt());
+        }
+        conversation.communicating(chat, true);
+        final Thread chatThread;
+        if (currentActor instanceof FXActor fxActor) {
+            // the manual actor answers later, from the dev mode window
+            fxActor.communicationEndHandler(c -> {
+                conversation.communicating(c, false);
+                closeStopConfirmationDialogFor(c);
+            });
+            chatThread = new Thread(() -> fxActor.chat(chat, msg -> conversation.render(msg)));
+        } else {
+            chatThread = new Thread(() -> {
+                try {
+                    currentActor.chat(chat, msg -> conversation.render(msg));
+                } finally {
+                    conversation.communicating(chat, false);
+                    closeStopConfirmationDialogFor(chat);
+                }
+            });
+        }
         chatThread.setDaemon(true);
         chatThread.start();
         prompt.clear();
@@ -567,7 +565,7 @@ public class MainAppController implements Constants {
     }
 
     public boolean isStoryPhaseActive() {
-        return "StoryActor".equals(currentActorType);
+        return currentActorType == ActorType.STORY;
     }
 
     /**
@@ -576,7 +574,7 @@ public class MainAppController implements Constants {
      * @return true when the coding phase is active
      */
     public boolean isCodingPhaseActive() {
-        return "CodingActor".equals(currentActorType);
+        return currentActorType == ActorType.CODING;
     }
 
     void human(final Node node) {  // TODO refactor into a component in pace of a Node
@@ -585,6 +583,107 @@ public class MainAppController implements Constants {
             inputArea.getChildren().set(0, node);
         } else {
             inputArea.getChildren().add(0, node);
+        }
+    }
+
+    // --------------------------------------------- Escape / stop confirmation
+
+    /**
+     * Handles an Escape key press from either the prompt or the chat content.
+     * If the selected chat is communicating, shows a stop confirmation dialog.
+     * Does nothing if no chat is communicating.
+     */
+    void handleEscapeStopRequest() {
+        final Chat selected = conversation.selectedChat();
+        if (selected == null
+            || !conversation.isCommunicating(selected)
+            || !(currentActor instanceof CancellableActor cancellable)) {
+            return;
+        }
+        showStopConfirmationDialog(selected, cancellable);
+    }
+
+    /**
+     * Shows a compact modal dialog asking the user to confirm stopping the selected chat.
+     *
+     * @param chat the chat to stop on confirmation
+     * @param cancellable the actor that owns the interaction
+     */
+    private void showStopConfirmationDialog(Chat chat, CancellableActor cancellable) {
+        final ButtonType stopButton = new ButtonType("stop conversation", ButtonBar.ButtonData.OK_DONE);
+        final ButtonType neverMindButton = new ButtonType("never mind", ButtonBar.ButtonData.CANCEL_CLOSE);
+
+        final Alert alert = new Alert(Alert.AlertType.NONE);
+        alert.setTitle("Stop Conversation");
+        alert.setHeaderText(null);
+
+        // Create custom content with viber icon and message
+        javafx.scene.image.Image viberIcon = new javafx.scene.image.Image(
+            getClass().getResource("/images/viber-logo-64x32.png").toExternalForm());
+        ImageView iconView = new ImageView(viberIcon);
+        iconView.setFitWidth(64);
+        iconView.setFitHeight(64);
+        iconView.setPreserveRatio(true);
+
+        Label messageLabel = new Label("Stop the current chat?");
+        messageLabel.setWrapText(true);
+        messageLabel.getStyleClass().add("dialog-message");
+
+        VBox content = new VBox(16, iconView, messageLabel);
+        content.setAlignment(Pos.CENTER);
+        content.setPadding(new Insets(24));
+        alert.getDialogPane().setContent(content);
+
+        alert.getButtonTypes().setAll(stopButton, neverMindButton);
+        alert.initStyle(StageStyle.UNDECORATED);
+        alert.initModality(Modality.WINDOW_MODAL);
+        if (owner != null) {
+            alert.initOwner(owner);
+        }
+
+        // Make "stop conversation" the default button (focused by default)
+        Button stopButtonNode = (Button) alert.getDialogPane().lookupButton(stopButton);
+        stopButtonNode.setDefaultButton(true);
+
+        // Handle ESC to close without side effects
+        alert.getDialogPane().addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            if (event.getCode() == KeyCode.ESCAPE) {
+                alert.setResult(neverMindButton);
+                alert.close();
+                event.consume();
+            }
+        });
+
+        // Track this dialog to auto-close if process ends earlier
+        stopConfirmationDialog = alert;
+        currentStopChat = chat;
+
+        alert.setOnHidden(event -> {
+            stopConfirmationDialog = null;
+            currentStopChat = null;
+            if (stopButton.equals(alert.getResult())) {
+                if (cancellable.cancel(chat)) {
+                    conversation.communicating(chat, false);
+                }
+            }
+        });
+        alert.show();
+    }
+
+    /**
+     * Closes the stop confirmation dialog if it's open for the given chat.
+     * This is called when the chat communication ends naturally (without user intervention).
+     *
+     * @param chat the chat to check
+     */
+    private void closeStopConfirmationDialogFor(Chat chat) {
+        if (stopConfirmationDialog != null && currentStopChat == chat) {
+            Platform.runLater(() -> {
+                if (stopConfirmationDialog != null && currentStopChat == chat) {
+                    stopConfirmationDialog.setResult(ButtonType.CANCEL);
+                    stopConfirmationDialog.close();
+                }
+            });
         }
     }
 
@@ -611,15 +710,17 @@ public class MainAppController implements Constants {
     }
 
     private enum RadialMode {
-        SCOPE("Scope"),
-        STORY("Story"),
-        CODE("Code"),
-        EXPLORE("Explore");
+        SCOPE("Scope", ActorType.SCOPE),
+        STORY("Story", ActorType.STORY),
+        CODE("Code", ActorType.CODING),
+        EXPLORE("Explore", ActorType.LANGCHAIN4J);
 
         private final String label;
+        private final ActorType actorType;
 
-        RadialMode(String label) {
+        RadialMode(String label, ActorType actorType) {
             this.label = label;
+            this.actorType = actorType;
         }
     }
 }

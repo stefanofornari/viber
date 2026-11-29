@@ -1,3 +1,20 @@
+/*
+ * Copyright 2026 the original author or authors from the Viber project
+ * (https://stefanofornari.github.io/viber).
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package ste.ai.viber.renderer;
 
 import java.io.IOException;
@@ -73,6 +90,52 @@ public class GUIRenderer extends TabPane implements Renderer, Safe {
     public void forgetHandler(Predicate<Chat> forgetHandler) {
         requireNonNull(forgetHandler, "forgetHandler");
         conversationPaneController.forgetHandler(forgetHandler);
+    }
+
+    /**
+     * Shows or hides the activity ring in the tab of a chat, to tell the user whether a
+     * communication is ongoing in it.
+     *
+     * @param chat the chat
+     * @param active true while a communication is ongoing, false when idle
+     */
+    public void communicating(Chat chat, boolean active) {
+        requireNonNull(chat, "chat");
+        Platform.runLater(() -> conversationPaneController.communicating(chat, active));
+    }
+
+    /**
+     * Returns whether a communication is currently ongoing for the given chat.
+     *
+     * @param chat the chat to check
+     * @return true if the chat is currently communicating
+     */
+    public boolean isCommunicating(Chat chat) {
+        return conversationPaneController.isCommunicating(chat);
+    }
+
+    /**
+     * Returns the {@link Chat} associated with the currently selected tab, or
+     * {@code null} if no tab is selected or the selected tab has no associated chat
+     * (e.g. an empty placeholder tab).
+     *
+     * @return the selected chat, or {@code null}
+     */
+    public Chat selectedChat() {
+        return conversationPaneController.selectedChat();
+    }
+
+    /**
+     * Opens a new empty chat tab (unless one is already waiting) and selects it, so
+     * that the next chat goes there.
+     */
+    public void newChat() {
+        Platform.runLater(() -> {
+            if (!conversationPaneController.hasEmptyChat()) {
+                renderEmptyChat();
+            }
+            conversationPaneController.selectLast();
+        });
     }
 
     @Override
