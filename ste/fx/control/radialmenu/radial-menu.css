@@ -1,0 +1,43 @@
+/* Built-in defaults; lower specificity than the .radial-menu class so
+   applications and theme files can override them from their own stylesheets. */
+RadialMenu {
+    -rm-segment-bg: #E0E0E0;
+    -rm-segment-border: #CCCCCC;
+    -rm-segment-bg-hover: #CCCCCC;
+    -rm-segment-border-hover: #AAAAAA;
+    -rm-segment-bg-selected: #999999;
+    -rm-segment-border-selected: #888888;
+    -rm-label-fill: #333333;
+    -rm-label-fill-hover: #333333;
+    -rm-label-fill-selected: #FFFFFF;
+}
+
+.radial-menu-segment {
+    -fx-fill: -rm-segment-bg;
+    -fx-stroke: -rm-segment-border;
+    -fx-stroke-width: 2;
+}
+
+.radial-menu-segment:hover {
+    -fx-fill: -rm-segment-bg-hover;
+    -fx-stroke: -rm-segment-border-hover;
+    -fx-stroke-width: 2;
+}
+
+.radial-menu-segment:selected {
+    -fx-fill: -rm-segment-bg-selected;
+    -fx-stroke: -rm-segment-border-selected;
+    -fx-stroke-width: 2;
+}
+
+.radial-menu-label {
+    -fx-fill: -rm-label-fill;
+}
+
+.radial-menu-label-group:hover .radial-menu-label {
+    -fx-fill: -rm-label-fill-hover;
+}
+
+.radial-menu-label-group:selected .radial-menu-label {
+    -fx-fill: -rm-label-fill-selected;
+}

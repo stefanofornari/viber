@@ -478,7 +478,7 @@
     -rm-label-fill: -color-fg-default;
     -rm-label-fill-hover: -color-bg-default;
     -rm-segment-bg-selected: -color-fg-default;
-    -rm-segment-border-selected: color-fg-default;
+    -rm-segment-border-selected: -color-fg-default;
     -rm-label-fill-selected: -color-bg-default;
 }
 
