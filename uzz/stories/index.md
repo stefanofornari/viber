@@ -52,6 +52,7 @@ This index lists the user stories derived from `stories/scope.md`.
 | [US-000027](actor/US-000027/US-000027.md) | FileSystemTools Unrestricted Execution | DONE |
 | [US-000028](actor/US-000028/US-000028.md) | FileSystemTools Policy-Enforced Execution | TODO |
 | [US-000029](actor/US-000029/US-000029.md) | Standalone CLI FileSystemTools Integration | TODO |
+| [US-000080](actor/US-000080/US-000080.md) | Default Skills for Scope/Story/Code Agents | DONE |
 
 ### development
 
