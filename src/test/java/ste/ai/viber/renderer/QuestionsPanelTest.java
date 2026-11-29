@@ -24,6 +24,7 @@ class QuestionsPanelTest extends ApplicationTest {
     @Override
     public void start(Stage stage) {
         this.stage = stage;
+        stage.setScene(new Scene(new VBox(), 500, 700));
         stage.show();
     }
 

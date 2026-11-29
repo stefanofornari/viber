@@ -26,7 +26,7 @@ class MainAppScopeActorTest extends ApplicationTest {
         FXMLLoader loader = new FXMLLoader(getClass().getResource("MainAppWindow.fxml"));
         Parent root = loader.load();
         controller = loader.getController();
-        stage.setScene(ste.ai.viber.test.FXTestSupport.styled(new Scene(root)));
+        stage.setScene(ste.ai.viber.test.FXTestSupport.styled(new Scene(root, 700, 500)));
         stage.show();
     }
 
