@@ -34,6 +34,8 @@ This index lists the user stories derived from `stories/scope.md`.
 | [US-000062](ui/US-000062/US-000062.md) | Confirm and Forget a Chat | WIP |
 | [US-000063](ui/US-000063/US-000063.md) | Status Line with Project Name and Working Directory | WIP |
 | [US-000077](ui/US-000077/US-000077.md) | Chat Activity Indicator in the Chat Tab | DONE |
+| [US-000078](ui/US-000078/US-000078.md) | Confirm and Stop an Active Chat Response | DONE |
+| [US-000079](ui/US-000079/US-000079.md) | Stop a Tool-Mediated Chat Interaction | DONE |
 
 ### actor
 
@@ -115,7 +117,7 @@ This index lists the user stories derived from `stories/scope.md`.
 ## Scope Reference
 
 - [Scope Overview](scope.md)
-- [Chat UI Feature Scope: Scrolling, Radial Phase Selector, and Chat Tab Lifecycle](ui/scope.md)
+- [Chat UI Feature Scope: Scrolling, Radial Phase Selector, Chat Tab Lifecycle, Status Line, and Conversation Interruption](ui/scope.md)
 - [Scope Phase Feature](scope/scope.md)
 - [Story Phase Feature](story/scope.md)
 - [Coding Phase Feature](code/scope.md)

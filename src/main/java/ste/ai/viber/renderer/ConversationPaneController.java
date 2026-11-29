@@ -137,6 +137,16 @@ public class ConversationPaneController implements Initializable {
         }
     }
 
+    /**
+     * Returns whether a communication is currently ongoing for the given chat.
+     *
+     * @param chat the chat to check
+     * @return true if the chat is currently communicating
+     */
+    public boolean isCommunicating(Chat chat) {
+        return chat != null && communicating.contains(chat);
+    }
+
     void archiveHandler(Predicate<Chat> archiveHandler) {
         this.archiveHandler = archiveHandler;
     }
@@ -257,6 +267,20 @@ public class ConversationPaneController implements Initializable {
 
     public int getChatCount() {
         return chatsContainer.getTabs().size() - (emptyChat == null ? 0 : 1);
+    }
+
+    /**
+     * Returns the {@link Chat} associated with the currently selected tab, or
+     * {@code null} if no tab is selected or the tab has no associated chat.
+     *
+     * @return the selected chat, or {@code null}
+     */
+    public Chat selectedChat() {
+        final Tab selected = chatsContainer.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            return null;
+        }
+        return (Chat) selected.getProperties().get(CHAT_KEY);
     }
 
     public ChatPaneController getLastChatController() {

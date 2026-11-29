@@ -9,6 +9,7 @@ import java.util.List;
 import ste.lazyjava.annotation.NonBlank;
 import ste.llm.chat.model.SystemMessage;
 import ste.llm.tools.Tool;
+import ste.ai.viber.tools.ViberGUIAskTools;
 
 public class LangChain4jActor extends AgentActorBase {
     public interface ActorService {
