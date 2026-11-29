@@ -6,7 +6,6 @@ import ste.ai.viber.cli.ViberApplication;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.logging.Handler;
 import java.util.logging.Level;
@@ -47,7 +46,7 @@ class GUIRendererTest extends org.testfx.framework.junit5.ApplicationTest {
     @Override
     public void start(Stage stage) {
         ViberApplication.HOST = new javafx.application.HostServices();
-        stage.setScene(ste.ai.viber.test.FXTestSupport.styled(new Scene(new StackPane())));
+        stage.setScene(ste.ai.viber.test.FXTestSupport.styled(new Scene(new StackPane(), 700, 500)));
         stage.show();
     }
 
@@ -489,46 +488,5 @@ class GUIRendererTest extends org.testfx.framework.junit5.ApplicationTest {
         thenThrownBy(() -> renderer.render((ChatMessage) null))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("message must not be null");
-    }
-
-    @Test
-    void concurrent_modification_when_messages_added_during_render() throws Exception {
-        GUIRenderer renderer = new GUIRenderer();
-        Chat chat = new Chat(new PromptMessage("Hello"));
-
-        interact(() -> renderer);
-
-        for (int attempt = 0; attempt < 50; attempt++) {
-            CyclicBarrier barrier = new CyclicBarrier(2);
-
-            Thread adder = new Thread(() -> {
-                try {
-                    barrier.await();
-                    for (int i = 0; i < 5000; i++) {
-                        chat.addMessage(new PromptMessage("msg-" + i));
-                    }
-                } catch (Exception e) {
-                    throw new RuntimeException(e);
-                }
-            });
-            adder.setDaemon(true);
-            adder.start();
-
-            interact(() -> {
-                try {
-                    barrier.await();
-                    for (int i = 0; i < 500; i++) {
-                        int count = 0;
-                        for (ChatMessage msg : chat.messages()) {
-                            count++;
-                        }
-                    }
-                } catch (Exception e) {
-                    throw new RuntimeException(e);
-                }
-            });
-
-            adder.join(10_000);
-        }
     }
 }

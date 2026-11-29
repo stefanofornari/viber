@@ -82,6 +82,15 @@ public class ViberGUIAskTools implements AskTools, Safe {
     }
 
     /**
+     * Cancels all pending questions, completing their futures exceptionally and
+     * removing the questions pane from the UI. This should be called when the
+     * chat interaction is stopped.
+     */
+    public void cancelPendingQuestions() {
+        Platform.runLater(() -> paneManager.cancel());
+    }
+
+    /**
      * Waits for the CompletableFuture to complete without timeout.
      * Answers are delivered by a message from the user, so no timeout is needed.
      */
@@ -93,8 +102,18 @@ public class ViberGUIAskTools implements AskTools, Safe {
 
         try {
             return future.get();
+        } catch (final java.util.concurrent.CancellationException e) {
+            // User cancelled the chat interaction - propagate as a special exception
+            throw new AskToolsCancelledException();
         } catch (final Exception x) {
             throw new NoAnswerException();
         }
+    }
+
+    /**
+     * Exception thrown when an AskTools interaction is cancelled by the user.
+     * This is not an error - it's a clean cancellation that should not be reported to the LLM.
+     */
+    public static class AskToolsCancelledException extends RuntimeException {
     }
 }

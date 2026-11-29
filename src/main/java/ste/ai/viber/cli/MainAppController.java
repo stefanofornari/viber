@@ -1,23 +1,33 @@
 package ste.ai.viber.cli;
 
+import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
-
 import javafx.collections.ListChangeListener;
 import javafx.fxml.FXML;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.Tooltip;
+import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.Node;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.Modality;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 import ste.ai.viber.actor.Actor;
+import ste.ai.viber.actor.CancellableActor;
 import ste.ai.viber.actor.ChatModels;
 import ste.ai.viber.actor.CodingActor;
 import ste.ai.viber.actor.FXActor;
@@ -31,7 +41,6 @@ import ste.fx.control.radialmenu.MenuItem;
 import ste.fx.control.radialmenu.RadialMenu;
 import ste.llm.chat.model.Chat;
 import ste.llm.chat.model.Conversation;
-import ste.llm.chat.model.PromptMessage;
 import dev.langchain4j.model.chat.StreamingChatModel;
 import java.util.function.Supplier;
 import java.nio.file.Path;
@@ -106,6 +115,10 @@ public class MainAppController implements Constants {
     private RadialMode radialMode;
     private String radialError;
 
+    // Stop confirmation dialog tracking for auto-close
+    private Alert stopConfirmationDialog;
+    private Chat currentStopChat;
+
     public void initialize(Conversation conversation, CLIOptions options, Stage owner) {
         this.conversationModel = conversation;
         this.options = options;
@@ -172,6 +185,17 @@ public class MainAppController implements Constants {
         prompt.setOnKeyPressed(e -> {
             if (e.isControlDown() && e.getCode() == KeyCode.ENTER) {
                 handleSend();
+                e.consume();
+            }
+            if (e.getCode() == KeyCode.ESCAPE) {
+                handleEscapeStopRequest();
+                e.consume();
+            }
+        });
+
+        this.conversation.setOnKeyPressed(e -> {
+            if (e.getCode() == KeyCode.ESCAPE) {
+                handleEscapeStopRequest();
                 e.consume();
             }
         });
@@ -502,7 +526,10 @@ public class MainAppController implements Constants {
         final Thread chatThread;
         if (currentActor instanceof FXActor fxActor) {
             // the manual actor answers later, from the dev mode window
-            fxActor.communicationEndHandler(c -> conversation.communicating(c, false));
+            fxActor.communicationEndHandler(c -> {
+                conversation.communicating(c, false);
+                closeStopConfirmationDialogFor(c);
+            });
             chatThread = new Thread(() -> fxActor.chat(chat, msg -> conversation.render(msg)));
         } else {
             chatThread = new Thread(() -> {
@@ -510,6 +537,7 @@ public class MainAppController implements Constants {
                     currentActor.chat(chat, msg -> conversation.render(msg));
                 } finally {
                     conversation.communicating(chat, false);
+                    closeStopConfirmationDialogFor(chat);
                 }
             });
         }
@@ -538,6 +566,107 @@ public class MainAppController implements Constants {
             inputArea.getChildren().set(0, node);
         } else {
             inputArea.getChildren().add(0, node);
+        }
+    }
+
+    // --------------------------------------------- Escape / stop confirmation
+
+    /**
+     * Handles an Escape key press from either the prompt or the chat content.
+     * If the selected chat is communicating, shows a stop confirmation dialog.
+     * Does nothing if no chat is communicating.
+     */
+    void handleEscapeStopRequest() {
+        final Chat selected = conversation.selectedChat();
+        if (selected == null
+            || !conversation.isCommunicating(selected)
+            || !(currentActor instanceof CancellableActor cancellable)) {
+            return;
+        }
+        showStopConfirmationDialog(selected, cancellable);
+    }
+
+    /**
+     * Shows a compact modal dialog asking the user to confirm stopping the selected chat.
+     *
+     * @param chat the chat to stop on confirmation
+     * @param cancellable the actor that owns the interaction
+     */
+    private void showStopConfirmationDialog(Chat chat, CancellableActor cancellable) {
+        final ButtonType stopButton = new ButtonType("stop conversation", ButtonBar.ButtonData.OK_DONE);
+        final ButtonType neverMindButton = new ButtonType("never mind", ButtonBar.ButtonData.CANCEL_CLOSE);
+
+        final Alert alert = new Alert(Alert.AlertType.NONE);
+        alert.setTitle("Stop Conversation");
+        alert.setHeaderText(null);
+
+        // Create custom content with viber icon and message
+        javafx.scene.image.Image viberIcon = new javafx.scene.image.Image(
+            getClass().getResource("/images/viber-logo-64x32.png").toExternalForm());
+        ImageView iconView = new ImageView(viberIcon);
+        iconView.setFitWidth(64);
+        iconView.setFitHeight(64);
+        iconView.setPreserveRatio(true);
+
+        Label messageLabel = new Label("Stop the current chat?");
+        messageLabel.setWrapText(true);
+        messageLabel.getStyleClass().add("dialog-message");
+
+        VBox content = new VBox(16, iconView, messageLabel);
+        content.setAlignment(Pos.CENTER);
+        content.setPadding(new Insets(24));
+        alert.getDialogPane().setContent(content);
+
+        alert.getButtonTypes().setAll(stopButton, neverMindButton);
+        alert.initStyle(StageStyle.UNDECORATED);
+        alert.initModality(Modality.WINDOW_MODAL);
+        if (owner != null) {
+            alert.initOwner(owner);
+        }
+
+        // Make "stop conversation" the default button (focused by default)
+        Button stopButtonNode = (Button) alert.getDialogPane().lookupButton(stopButton);
+        stopButtonNode.setDefaultButton(true);
+
+        // Handle ESC to close without side effects
+        alert.getDialogPane().addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            if (event.getCode() == KeyCode.ESCAPE) {
+                alert.setResult(neverMindButton);
+                alert.close();
+                event.consume();
+            }
+        });
+
+        // Track this dialog to auto-close if process ends earlier
+        stopConfirmationDialog = alert;
+        currentStopChat = chat;
+
+        alert.setOnHidden(event -> {
+            stopConfirmationDialog = null;
+            currentStopChat = null;
+            if (stopButton.equals(alert.getResult())) {
+                if (cancellable.cancel(chat)) {
+                    conversation.communicating(chat, false);
+                }
+            }
+        });
+        alert.show();
+    }
+
+    /**
+     * Closes the stop confirmation dialog if it's open for the given chat.
+     * This is called when the chat communication ends naturally (without user intervention).
+     *
+     * @param chat the chat to check
+     */
+    private void closeStopConfirmationDialogFor(Chat chat) {
+        if (stopConfirmationDialog != null && currentStopChat == chat) {
+            Platform.runLater(() -> {
+                if (stopConfirmationDialog != null && currentStopChat == chat) {
+                    stopConfirmationDialog.setResult(ButtonType.CANCEL);
+                    stopConfirmationDialog.close();
+                }
+            });
         }
     }
 

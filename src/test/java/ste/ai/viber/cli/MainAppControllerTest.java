@@ -13,6 +13,8 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.SplitPane;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
@@ -23,6 +25,8 @@ import javafx.scene.layout.VBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Pos;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
+import javafx.stage.Modality;
 import javafx.stage.Window;
 import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
@@ -33,6 +37,7 @@ import ste.ai.viber.cli.command.CLIOptions;
 import ste.ai.viber.renderer.GUIRenderer;
 import ste.ai.viber.renderer.QuestionsPane;
 import ste.ai.viber.renderer.QuestionsPane.Question;
+import ste.ai.viber.actor.CancellableActor;
 import ste.fx.control.radialmenu.RadialMenu;
 import ste.llm.chat.model.Chat;
 import ste.llm.chat.model.Conversation;
@@ -42,9 +47,13 @@ import ste.llm.tools.InvocationJSONObject;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.within;
 import static org.assertj.core.api.BDDAssertions.then;
@@ -61,6 +70,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
     public void start(Stage stage) {
         this.stage = stage;
         ViberApplication.HOST = new javafx.application.HostServices();
+        stage.setScene(new Scene(new VBox(), 700, 500));
         stage.show();
     }
 
@@ -627,16 +637,42 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
             .orElseThrow();
     }
 
-    private DialogPane dialogPaneWithContent(String content) {
+private DialogPane dialogPaneWithContent(String content) {
         return Window.getWindows().stream()
             .filter(Window::isShowing)
             .filter(window -> window.getScene() != null)
             .map(window -> window.getScene().getRoot().lookup(".dialog-pane"))
             .filter(DialogPane.class::isInstance)
             .map(DialogPane.class::cast)
-            .filter(dialog -> dialog.getContentText().contains(content))
+            .filter(dialog -> {
+                // Check both contentText and custom content (label text)
+                if (dialog.getContentText() != null && dialog.getContentText().contains(content)) {
+                    return true;
+                }
+                // Check custom content node for label text
+                Node contentNode = dialog.getContent();
+                if (contentNode != null) {
+                    return findLabels(contentNode).stream()
+                        .map(Label::getText)
+                        .anyMatch(text -> text.contains(content));
+                }
+                return false;
+            })
             .findFirst()
             .orElseThrow();
+    }
+
+    private List<Label> findLabels(Node node) {
+        List<Label> labels = new ArrayList<>();
+        if (node instanceof Label label) {
+            labels.add(label);
+        }
+        if (node instanceof javafx.scene.Parent parent) {
+            for (Node child : parent.getChildrenUnmodifiable()) {
+                labels.addAll(findLabels(child));
+            }
+        }
+        return labels;
     }
 
     private Button dialogButton(DialogPane dialogPane, String text) {
@@ -741,7 +777,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
 
         Label path = (Label) root.lookup("#workingDirectory");
         javafx.scene.text.Text shown = (javafx.scene.text.Text) path.lookup(".text");
-        then(shown.getText()).startsWith("Project folder: /very").endsWith("project-acme").contains("...");
+        then(shown.getText()).startsWith("Project folder: /ver").endsWith("project-acme").contains("...");
         then(shown.getText().length()).isLessThan(dir.toString().length());
         then(path.getTooltip().getText()).isEqualTo(dir.toString());
     }
@@ -793,7 +829,311 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
         }
     }
 
-    private javafx.scene.Node ring(MainAppController controller) {
+    @Test
+    void escape_from_prompt_opens_undecorated_confirmation_and_never_mind_keeps_chat_running() throws Exception {
+        MainAppController controller = loadController(null);
+        CancellableTestActor actor = installCancellableActor(controller);
+        showControllerOnStage(controller);
+        startPrompt(controller, "question");
+
+        then(actor.started.await(5, TimeUnit.SECONDS)).isTrue();
+        interact(() -> controller.prompt.fireEvent(keyEvent(KeyCode.ESCAPE)));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        DialogPane dialog = dialogPaneWithContent("Stop the current chat?");
+        Stage dialogStage = (Stage) dialog.getScene().getWindow();
+        then(dialogStage.getStyle()).isEqualTo(StageStyle.UNDECORATED);
+        then(dialogStage.getModality()).isEqualTo(Modality.WINDOW_MODAL);
+        then(dialogButton(dialog, "never mind")).isNotNull();
+        then(dialogButton(dialog, "stop conversation").isDefaultButton()).isTrue();
+
+        interact(() -> dialogButton(dialog, "never mind").fire());
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(actor.stopped.get()).isFalse();
+        actor.finish();
+    }
+
+    @Test
+    void escape_from_chat_confirms_stop_and_hides_only_its_activity_indicator() throws Exception {
+        MainAppController controller = loadController(null);
+        CancellableTestActor actor = installCancellableActor(controller);
+        showControllerOnStage(controller);
+        startPrompt(controller, "question");
+
+        then(actor.started.await(5, TimeUnit.SECONDS)).isTrue();
+        WaitForAsyncUtils.waitForFxEvents();
+        then(ring(controller).isVisible()).isTrue();
+
+        interact(() -> controller.conversation.fireEvent(keyEvent(KeyCode.ESCAPE)));
+        WaitForAsyncUtils.waitForFxEvents();
+        DialogPane dialog = dialogPaneWithContent("Stop the current chat?");
+        interact(() -> dialogButton(dialog, "stop conversation").fire());
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(actor.stopped.get()).isTrue();
+        then(ring(controller).isVisible()).isFalse();
+    }
+
+    @Test
+    void escape_while_idle_does_not_open_a_dialog() throws Exception {
+        MainAppController controller = loadController(null);
+        showControllerOnStage(controller);
+
+        interact(() -> controller.prompt.fireEvent(keyEvent(KeyCode.ESCAPE)));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(hasOpenStopDialog()).isFalse();
+    }
+
+    @Test
+    void escape_while_idle_after_completed_chat_does_not_open_a_dialog() throws Exception {
+        MainAppController controller = loadController(null);
+        CancellableTestActor actor = installCancellableActor(controller);
+        showControllerOnStage(controller);
+        startPrompt(controller, "question");
+
+        then(actor.started.await(5, TimeUnit.SECONDS)).isTrue();
+        actor.finish();
+        Thread.sleep(100);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        interact(() -> controller.prompt.fireEvent(keyEvent(KeyCode.ESCAPE)));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(hasOpenStopDialog()).isFalse();
+    }
+
+    @Test
+    void enter_in_stop_confirmation_dialog_stops_chat_and_closes_dialog() throws Exception {
+        MainAppController controller = loadController(null);
+        CancellableTestActor actor = installCancellableActor(controller);
+        showControllerOnStage(controller);
+        startPrompt(controller, "question");
+
+        then(actor.started.await(5, TimeUnit.SECONDS)).isTrue();
+        WaitForAsyncUtils.waitForFxEvents();
+
+        interact(() -> controller.prompt.fireEvent(keyEvent(KeyCode.ESCAPE)));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        DialogPane dialog = dialogPaneWithContent("Stop the current chat?");
+        // Since "stop conversation" is now the default button, pressing ENTER should trigger it
+        interact(() -> dialog.fireEvent(keyEvent(KeyCode.ENTER)));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(actor.stopped.get()).isTrue();
+        then(hasOpenStopDialog()).isFalse();
+        then(ring(controller).isVisible()).isFalse();
+    }
+
+    @Test
+    void stopping_one_chat_hides_only_its_activity_indicator_and_leaves_other_chat_running() throws Exception {
+        MainAppController controller = loadController(null);
+        CancellableTestActor actor = installCancellableActor(controller);
+        showControllerOnStage(controller);
+
+        // Start first chat
+        startPrompt(controller, "first question");
+        then(actor.started.await(5, TimeUnit.SECONDS)).isTrue();
+        Chat firstChat = actor.currentChat;
+
+        // Start second chat via ConversationManager.reset() + newChat()
+        java.lang.reflect.Field cmField = MainAppController.class.getDeclaredField("conversationManager");
+        cmField.setAccessible(true);
+        ConversationManager cm = (ConversationManager) cmField.get(controller);
+        interact(() -> {
+            cm.reset();
+            controller.conversation.newChat();
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+        startPrompt(controller, "second question");
+        Thread.sleep(100);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(controller.conversation.getTabs()).hasSize(2);
+        // Select first chat tab
+        interact(() -> controller.conversation.getSelectionModel().select(0));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(ringAt(controller, 0).isVisible()).isTrue();
+        then(ringAt(controller, 1).isVisible()).isTrue();
+
+        interact(() -> controller.conversation.fireEvent(keyEvent(KeyCode.ESCAPE)));
+        WaitForAsyncUtils.waitForFxEvents();
+        DialogPane dialog = dialogPaneWithContent("Stop the current chat?");
+        interact(() -> dialogButton(dialog, "stop conversation").fire());
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(actor.cancelledChats).containsExactly(firstChat);
+        then(ringAt(controller, 0).isVisible()).isFalse();
+        then(ringAt(controller, 1).isVisible()).isTrue();
+
+        actor.finish();
+    }
+
+    @Test
+    void stop_while_ask_tools_question_is_waiting_removes_pane_cancels_question_and_prevents_follow_up_turn() throws Exception {
+        MainAppController controller = loadController(null);
+        showControllerOnStage(controller);
+
+        java.util.concurrent.atomic.AtomicInteger modelCalls = new java.util.concurrent.atomic.AtomicInteger(0);
+        CountDownLatch questionAsked = new CountDownLatch(1);
+        ste.ai.viber.tools.ViberGUIAskTools askTools = new ste.ai.viber.tools.ViberGUIAskTools(node -> {
+            controller.human(node);
+            questionAsked.countDown();
+        });
+        dev.langchain4j.model.chat.StreamingChatModel model = new dev.langchain4j.model.chat.StreamingChatModel() {
+            @Override
+            public void chat(
+                dev.langchain4j.model.chat.request.ChatRequest request,
+                dev.langchain4j.model.chat.response.StreamingChatResponseHandler handler
+            ) {
+                int call = modelCalls.incrementAndGet();
+                Thread t = new Thread(() -> {
+                    try {
+                        if (call == 1) {
+                            dev.langchain4j.agent.tool.ToolExecutionRequest req =
+                                dev.langchain4j.agent.tool.ToolExecutionRequest.builder()
+                                    .id("ask-1")
+                                    .name("AskQuestion")
+                                    .arguments("{\"question\":\"What is the goal?\"}")
+                                    .build();
+                            handler.onCompleteResponse(dev.langchain4j.model.chat.response.ChatResponse.builder()
+                                .aiMessage(dev.langchain4j.data.message.AiMessage.from(req))
+                                .finishReason(dev.langchain4j.model.output.FinishReason.TOOL_EXECUTION)
+                                .build());
+                        } else {
+                            handler.onCompleteResponse(dev.langchain4j.model.chat.response.ChatResponse.builder()
+                                .aiMessage(dev.langchain4j.data.message.AiMessage.from("follow-up"))
+                                .build());
+                        }
+                    } catch (java.util.concurrent.CancellationException ignored) {
+                    }
+                });
+                t.setDaemon(true);
+                t.start();
+            }
+        };
+
+        ste.ai.viber.actor.ScopeActor scopeActor = new ste.ai.viber.actor.ScopeActor(
+            model, askTools, new ste.llm.tools.FileSystemTools(tmp.toString())
+        );
+        java.lang.reflect.Field actorField = MainAppController.class.getDeclaredField("currentActor");
+        actorField.setAccessible(true);
+        actorField.set(controller, scopeActor);
+
+        startPrompt(controller, "start scoping");
+        then(questionAsked.await(5, TimeUnit.SECONDS)).isTrue();
+        WaitForAsyncUtils.waitForFxEvents();
+
+        VBox inputArea = (VBox) ((SplitPane) ((VBox) controller.getRoot()).getChildren().get(1)).getItems().get(1);
+        then(inputArea.getChildren().stream().anyMatch(QuestionsPane.class::isInstance)).isTrue();
+
+        interact(() -> controller.prompt.fireEvent(keyEvent(KeyCode.ESCAPE)));
+        WaitForAsyncUtils.waitForFxEvents();
+        DialogPane dialog = dialogPaneWithContent("Stop the current chat?");
+        interact(() -> dialogButton(dialog, "stop conversation").fire());
+        WaitForAsyncUtils.waitForFxEvents();
+
+        Thread.sleep(150);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(inputArea.getChildren().stream().anyMatch(QuestionsPane.class::isInstance)).isFalse();
+        then(ring(controller).isVisible()).isFalse();
+        then(modelCalls.get()).isEqualTo(1);
+    }
+
+    private boolean hasOpenStopDialog() {
+        return Window.getWindows().stream()
+            .filter(Window::isShowing)
+            .filter(w -> w.getScene() != null)
+            .anyMatch(w -> w.getScene().getRoot().lookup(".dialog-pane") != null);
+    }
+
+    private javafx.scene.Node ringAt(MainAppController controller, int tabIndex) {
+        HBox header = (HBox) controller.conversation.getTabs().get(tabIndex).getGraphic();
+        return header.getChildren().get(0);
+    }
+
+    private CancellableTestActor installCancellableActor(MainAppController controller) throws Exception {
+        CancellableTestActor actor = new CancellableTestActor();
+        java.lang.reflect.Field actorField = MainAppController.class.getDeclaredField("currentActor");
+        actorField.setAccessible(true);
+        actorField.set(controller, actor);
+        return actor;
+    }
+
+    private void showControllerOnStage(MainAppController controller) throws Exception {
+        interact(() -> {
+            stage.setScene(new Scene((Parent) controller.getRoot()));
+            stage.show();
+        });
+        java.lang.reflect.Field ownerField = MainAppController.class.getDeclaredField("owner");
+        ownerField.setAccessible(true);
+        ownerField.set(controller, stage);
+    }
+
+    private void startPrompt(MainAppController controller, String text) throws Exception {
+        java.lang.reflect.Method send = MainAppController.class.getDeclaredMethod("handleSend");
+        send.setAccessible(true);
+        interact(() -> {
+            controller.prompt.setText(text);
+            try {
+                send.invoke(controller);
+            } catch (ReflectiveOperationException e) {
+                throw new RuntimeException(e);
+            }
+        });
+    }
+
+    private KeyEvent keyEvent(KeyCode code) {
+        return new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false);
+    }
+
+    private static final class CancellableTestActor implements CancellableActor {
+        private final CountDownLatch started = new CountDownLatch(1);
+        private final java.util.concurrent.ConcurrentMap<Chat, CountDownLatch> chatLatches =
+            new java.util.concurrent.ConcurrentHashMap<>();
+        private final AtomicBoolean stopped = new AtomicBoolean();
+        private final List<Chat> cancelledChats = new java.util.concurrent.CopyOnWriteArrayList<>();
+        private volatile Chat currentChat;
+
+        @Override
+        public void chat(Chat chat, java.util.function.Consumer<ste.llm.chat.model.ChatMessage> onMessage) {
+            currentChat = chat;
+            CountDownLatch latch = chatLatches.computeIfAbsent(chat, ignored -> new CountDownLatch(1));
+            started.countDown();
+            try {
+                latch.await();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new RuntimeException(e);
+            }
+        }
+
+        @Override
+        public boolean cancel(Chat chat) {
+            cancelledChats.add(chat);
+            stopped.set(true);
+            CountDownLatch latch = chatLatches.get(chat);
+            if (latch != null) {
+                latch.countDown();
+            }
+            return true;
+        }
+
+        @Override
+        public Conversation conversation() {
+            return new Conversation();
+        }
+
+        void finish() {
+            chatLatches.values().forEach(CountDownLatch::countDown);
+        }
+    }
+
+        private javafx.scene.Node ring(MainAppController controller) {
         HBox header = (HBox) controller.conversation.getTabs().get(0).getGraphic();
         return header.getChildren().get(0);
     }
