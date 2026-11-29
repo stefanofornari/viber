@@ -6,11 +6,10 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ChoiceBox;
-import javafx.scene.control.MenuButton;
-import javafx.scene.control.MenuItem;
 import javafx.scene.control.TextArea;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.testfx.util.WaitForAsyncUtils;
 import ste.ai.viber.actor.FXActor;
@@ -37,7 +36,17 @@ class DevModeControllerTest extends org.testfx.framework.junit5.ApplicationTest 
     public void start(Stage stage) {
         this.stage = stage;
         ViberApplication.HOST = new javafx.application.HostServices();
+        stage.setScene(new Scene(new VBox(), 800, 600));
         stage.show();
+    }
+
+    @AfterEach
+    void tearDown() {
+        interact(() -> {
+            stage.setScene(null);
+            stage.hide();
+        });
+        WaitForAsyncUtils.waitForFxEvents();
     }
 
     @Test
@@ -542,7 +551,7 @@ class DevModeControllerTest extends org.testfx.framework.junit5.ApplicationTest 
             controller.conversationContainer.getChildren().add(node);
         });
 
-        interact(() -> stage.setScene(ste.ai.viber.test.FXTestSupport.styled(new Scene(new VBox(mainRenderer, root)))));
+        interact(() -> stage.setScene(ste.ai.viber.test.FXTestSupport.styled(new Scene(new VBox(mainRenderer, root), 800, 600))));
         WaitForAsyncUtils.waitForFxEvents();
 
         Chat[] chat = new Chat[1];

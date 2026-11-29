@@ -88,6 +88,27 @@ public class GUIRenderer extends TabPane implements Renderer, Safe {
     }
 
     /**
+     * Returns whether a communication is currently ongoing for the given chat.
+     *
+     * @param chat the chat to check
+     * @return true if the chat is currently communicating
+     */
+    public boolean isCommunicating(Chat chat) {
+        return conversationPaneController.isCommunicating(chat);
+    }
+
+    /**
+     * Returns the {@link Chat} associated with the currently selected tab, or
+     * {@code null} if no tab is selected or the selected tab has no associated chat
+     * (e.g. an empty placeholder tab).
+     *
+     * @return the selected chat, or {@code null}
+     */
+    public Chat selectedChat() {
+        return conversationPaneController.selectedChat();
+    }
+
+    /**
      * Opens a new empty chat tab (unless one is already waiting) and selects it, so
      * that the next chat goes there.
      */

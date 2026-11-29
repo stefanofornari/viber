@@ -35,6 +35,7 @@ class ChatPaneControllerTest extends ApplicationTest {
     public void start(Stage stage) {
         this.stage = stage;
         ViberApplication.HOST = new HostServices();
+        stage.setScene(new Scene(new VBox(), 250, 180));
         stage.show();
     }
 
