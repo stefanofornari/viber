@@ -20,6 +20,11 @@
     <children>
         <MenuBar>
             <menus>
+                <Menu text="File">
+                    <items>
+                        <MenuItem fx:id="quitMenuItem" text="Quit" accelerator="Shortcut+Q" />
+                    </items>
+                </Menu>
                 <Menu text="Actor">
                     <items>
                         <CheckMenuItem fx:id="fxActorItem" text="Manual" selected="true" />

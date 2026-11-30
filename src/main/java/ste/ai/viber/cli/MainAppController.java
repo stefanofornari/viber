@@ -119,6 +119,9 @@ public class MainAppController implements Constants {
     @FXML
     CheckMenuItem codingActorItem;
 
+    @FXML
+    javafx.scene.control.MenuItem quitMenuItem;
+
     private Conversation conversationModel;
     private final ConversationManager conversationManager = new ConversationManager();
     private Actor currentActor;
@@ -198,6 +201,8 @@ public class MainAppController implements Constants {
             switchToCodingActor();
             onMenuActorSwitch();
         });
+
+        quitMenuItem.setOnAction(e -> Platform.exit());
 
         prompt.setOnKeyPressed(e -> {
             if (e.isControlDown() && e.getCode() == KeyCode.ENTER) {

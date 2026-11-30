@@ -36,6 +36,7 @@ This index lists the user stories derived from `stories/scope.md`.
 | [US-000077](ui/US-000077/US-000077.md) | Chat Activity Indicator in the Chat Tab | DONE |
 | [US-000078](ui/US-000078/US-000078.md) | Confirm and Stop an Active Chat Response | DONE |
 | [US-000079](ui/US-000079/US-000079.md) | Stop a Tool-Mediated Chat Interaction | DONE |
+| [US-000081](ui/US-000081/US-000081.md) | Quit Application with Keyboard Shortcut and Menu Item | DONE |
 
 ### actor
 
