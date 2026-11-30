@@ -122,6 +122,9 @@ public class MainAppController implements Constants {
     @FXML
     javafx.scene.control.MenuItem quitMenuItem;
 
+    @FXML
+    javafx.scene.control.MenuItem aboutMenuItem;
+
     private Conversation conversationModel;
     private final ConversationManager conversationManager = new ConversationManager();
     private Actor currentActor;
@@ -203,6 +206,7 @@ public class MainAppController implements Constants {
         });
 
         quitMenuItem.setOnAction(e -> Platform.exit());
+        aboutMenuItem.setOnAction(e -> showAboutDialog());
 
         prompt.setOnKeyPressed(e -> {
             if (e.isControlDown() && e.getCode() == KeyCode.ENTER) {
@@ -261,6 +265,10 @@ public class MainAppController implements Constants {
         workingDirectory.setTooltip(new Tooltip(path));
     }
 
+    void showAboutDialog() {
+        new AboutDialog(owner, Path.of(System.getProperty("user.dir"))).show();
+    }
+
     Label radialHub() {
         return radialHub;
     }
@@ -294,7 +302,7 @@ public class MainAppController implements Constants {
         if (!hasApiKey()) {
             throw new IllegalStateException("An API key is required to initialize CodingActor");
         }
-        return new CodingActor(chatModel(), fileSystemTools());
+        return new CodingActor(chatModel(), new ViberGUIAskTools(this::human), fileSystemTools());
     }
 
     private LangChain4jActor createLangChain4jActor() {

@@ -338,6 +338,7 @@
                 <configuration>
                     <archive>
                         <manifest>
+                            <addDefaultImplementationEntries>true</addDefaultImplementationEntries>
                             <mainClass>${exec.mainClass}</mainClass>
                         </manifest>
                     </archive>
