@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns:fx="http://javafx.com/fxml/1" alignment="CENTER" spacing="8.0">
+    <padding>
+        <Insets top="24.0" right="24.0" bottom="24.0" left="24.0" />
+    </padding>
+    <children>
+        <ImageView fx:id="aboutLogo" preserveRatio="true">
+            <image>
+                <Image url="@/images/viber-logo-128x64.png" />
+            </image>
+        </ImageView>
+        <Label fx:id="aboutName" styleClass="title-2" />
+        <Label fx:id="aboutVersion" styleClass="text-muted" />
+        <Label fx:id="aboutWorkingDirectory" styleClass="text-small, text-muted" wrapText="true" maxWidth="360.0" />
+    </children>
+</VBox>
