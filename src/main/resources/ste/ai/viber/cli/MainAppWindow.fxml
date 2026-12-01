@@ -35,6 +35,11 @@
                         <SeparatorMenuItem />
                     </items>
                 </Menu>
+                <Menu text="Help">
+                    <items>
+                        <MenuItem fx:id="aboutMenuItem" text="About Viber" />
+                    </items>
+                </Menu>
             </menus>
         </MenuBar>
         <SplitPane dividerPositions="0.75" orientation="VERTICAL" VBox.vgrow="ALWAYS">
