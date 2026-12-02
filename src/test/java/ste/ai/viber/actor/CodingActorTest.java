@@ -39,6 +39,7 @@ import ste.llm.chat.model.ReplyMessage;
 import ste.llm.chat.model.ToolInvocationMessage;
 import ste.llm.tools.FileSystemTools;
 import ste.llm.tools.ToolPolicy;
+import ste.uzzo.agent.tools.AskTools;
 import ste.xtest.llm.DummyStreamingChatModel;
 
 import java.nio.file.Path;
@@ -61,28 +62,28 @@ class CodingActorTest {
 
     @Test
     void constructor_throws_on_null_ask_tools() {
-        thenThrownBy(() -> new CodingActor(new DummyStreamingChatModel(), (ste.uzzo.agent.tools.AskTools) null))
+        thenThrownBy(() -> new CodingActor(new DummyStreamingChatModel(), (AskTools) null))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("askTools must not be null");
     }
 
     @Test
     void constructor_throws_on_null_file_system_tools() throws Exception {
-        thenThrownBy(() -> new CodingActor(new DummyStreamingChatModel(), new ScopeActorTest.DummyAskTools(), null))
+        thenThrownBy(() -> new CodingActor(new DummyStreamingChatModel(), new DummyAskTools(), null))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("fileSystemTools must not be null");
     }
 
     @Test
     void conversation_returns_non_null_conversation() {
-        then(new CodingActor(new DummyStreamingChatModel(), new ScopeActorTest.DummyAskTools()).conversation()).isNotNull();
+        then(new CodingActor(new DummyStreamingChatModel(), new DummyAskTools()).conversation()).isNotNull();
     }
 
     @Test
     void chat_emits_agent_reply_through_actor_contract() {
         DummyStreamingChatModel model = new DummyStreamingChatModel();
         model.toolChoice = ToolChoice.NONE;
-        CodingActor actor = new CodingActor(model, new ScopeActorTest.DummyAskTools());
+        CodingActor actor = new CodingActor(model, new DummyAskTools());
         Chat chat = new Chat(new PromptMessage("use mock 'hello world.txt'"));
         List<ChatMessage> emitted = new ArrayList<>();
 
@@ -97,8 +98,21 @@ class CodingActorTest {
     void chat_exposes_file_system_tools_to_code_agent(@TempDir Path tempDir) throws Exception {
         DummyStreamingChatModel model = new DummyStreamingChatModel();
         model.toolChoice = ToolChoice.REQUIRED;
-        CodingActor actor = new CodingActor(model, new ScopeActorTest.DummyAskTools(), new FileSystemTools(tempDir.toString()));
+        CodingActor actor = new CodingActor(model, new DummyAskTools(), new FileSystemTools(tempDir.toString()));
         Chat chat = new Chat(new PromptMessage("execute tool ReadFile"));
+        List<ChatMessage> emitted = new ArrayList<>();
+
+        actor.chat(chat, emitted::add);
+
+        then(emitted).anySatisfy(message -> then(message).isInstanceOf(ToolInvocationMessage.class));
+    }
+
+    @Test
+    void chat_exposes_ask_tools_to_code_agent() {
+        DummyStreamingChatModel model = new DummyStreamingChatModel();
+        model.toolChoice = ToolChoice.REQUIRED;
+        CodingActor actor = new CodingActor(model, new DummyAskTools());
+        Chat chat = new Chat(new PromptMessage("execute tool AskQuestion"));
         List<ChatMessage> emitted = new ArrayList<>();
 
         actor.chat(chat, emitted::add);
@@ -120,7 +134,7 @@ class CodingActorTest {
 
     @Test
     void chat_can_continue_after_agent_failure() {
-        CodingActor actor = new CodingActor(new FailingOnceStreamingChatModel(), new ScopeActorTest.DummyAskTools());
+        CodingActor actor = new CodingActor(new FailingOnceStreamingChatModel(), new DummyAskTools());
         Chat failedChat = new Chat(new PromptMessage("first request"));
         Chat recoveredChat = new Chat(new PromptMessage("second request"));
 
@@ -135,6 +149,28 @@ class CodingActorTest {
         then(((ReplyMessage) emitted.get(0)).content()).isEqualTo("recovered first");
         then(((ReplyMessage) emitted.get(1)).content()).isEqualTo("recovered second");
         then(actor.conversation().chats()).containsExactly(failedChat, recoveredChat);
+    }
+
+    private static final class DummyAskTools implements AskTools {
+        @Override
+        public String askQuestion(String question) {
+            return "A todo app for personal task management";
+        }
+
+        @Override
+        public String askSingleChoice(String question, List<String> options) {
+            return options.isEmpty() ? null : options.get(0);
+        }
+
+        @Override
+        public List<String> askMultipleChoice(String question, List<String> options) {
+            return options.isEmpty() ? List.of() : List.of(options.get(0));
+        }
+
+        @Override
+        public boolean askConfirmation(String question) {
+            return true;
+        }
     }
 
     private static void thenPolicy(String methodName, ToolPolicy.Policy expectedPolicy) {
