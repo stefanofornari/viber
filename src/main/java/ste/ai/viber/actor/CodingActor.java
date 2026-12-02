@@ -20,13 +20,14 @@ package ste.ai.viber.actor;
 import dev.langchain4j.memory.chat.MessageWindowChatMemory;
 import dev.langchain4j.model.chat.StreamingChatModel;
 import dev.langchain4j.service.TokenStream;
+import ste.ai.viber.tools.ViberGUIAskTools;
 import ste.llm.tools.FileSystemTools;
+import ste.llm.chat.model.Chat;
+import ste.llm.chat.model.ChatMessage;
+import ste.llm.chat.model.ToolExecutionMessage;
 import ste.uzzo.agent.UzzoAgentBuilder;
 import ste.uzzo.agent.code.UzzoCodeAgent;
 import ste.uzzo.agent.tools.AskTools;
-import ste.ai.viber.tools.ViberGUIAskTools;
-import ste.llm.chat.model.Chat;
-import ste.llm.chat.model.ToolExecutionMessage;
 
 /**
  * Viber actor that delegates coding requests to the Uzzo code agent.
@@ -41,22 +42,29 @@ public class CodingActor extends AgentActorBase {
      * Creates a coding actor with file tools rooted at the current working directory.
      *
      * @param chatModel the streaming chat model used by the coding agent
-     * @param askTools the tools the agent uses to ask the user questions
+     * @param askTools the tools used by the coding agent to interact with the user
      */
     public CodingActor(final StreamingChatModel chatModel, final AskTools askTools) {
         this(chatModel, askTools, defaultFileSystemTools());
     }
 
+    /**
+     * Creates a coding actor with the supplied file tools.
+     *
+     * @param chatModel the streaming chat model used by the coding agent
+     * @param fileSystemTools the tools exposed to the coding agent
+     * @param askTools the tools used by the coding agent to interact with the user
+     */
     public CodingActor(final StreamingChatModel chatModel, final FileSystemTools fileSystemTools, final AskTools askTools) {
         this(chatModel, askTools, fileSystemTools);
     }
 
     /**
-     * Creates a coding actor with the supplied tools.
+     * Creates a coding actor with the supplied user-interaction and file tools.
      *
      * @param chatModel the streaming chat model used by the coding agent
-     * @param askTools the tools the agent uses to ask the user questions
-     * @param fileSystemTools the file tools exposed to the coding agent
+     * @param askTools the tools used by the coding agent to interact with the user
+     * @param fileSystemTools the tools exposed to the coding agent
      */
     public CodingActor(final StreamingChatModel chatModel, final AskTools askTools, final FileSystemTools fileSystemTools) {
         super();
