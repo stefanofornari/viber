@@ -104,6 +104,30 @@ class GUIRendererTest extends org.testfx.framework.junit5.ApplicationTest {
     }
 
     @Test
+    void renders_message_in_the_tab_owned_by_its_chat() throws Exception {
+        GUIRenderer renderer = new GUIRenderer();
+        Chat firstChat = new Chat(new PromptMessage("A"));
+        Chat secondChat = new Chat(new PromptMessage("B"));
+        interact(() -> renderer.render(new Conversation().addChat(firstChat).addChat(secondChat)));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        interact(() -> renderer.getSelectionModel().select(0));
+        ChatPaneController firstPane = (ChatPaneController) renderer.getTabs().get(0).getUserData();
+        ChatPaneController secondPane = (ChatPaneController) renderer.getTabs().get(1).getUserData();
+        int firstMessageCount = firstPane.messagesContainerChildren().size();
+        int secondMessageCount = secondPane.messagesContainerChildren().size();
+        ReplyMessage reply = new ReplyMessage("reply to A");
+        firstChat.addMessage(reply);
+
+        interact(() -> renderer.render(firstChat, reply));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(renderer.getSelectionModel().getSelectedIndex()).isZero();
+        then(firstPane.messagesContainerChildren()).hasSize(firstMessageCount + 1);
+        then(secondPane.messagesContainerChildren()).hasSize(secondMessageCount);
+    }
+
+    @Test
     void renders_conversation_with_different_message_types() throws Exception {
         GUIRenderer renderer = new GUIRenderer();
         Chat chat = new Chat(new PromptMessage("prompt"));

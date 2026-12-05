@@ -50,6 +50,9 @@ Prompt processing runs on a worker thread; UI state changes run on the JavaFX Ap
 
 * **Selection and State Parity**:
   - [ ] Selecting a radial wedge performs the same immediate actor switch as the corresponding Actor menu action.
+  - [ ] Switching between Scope, Story, and Code from either the radial selector or Actor menu changes the actor for the current chat tab without creating another chat or tab.
+  - [ ] The selected actor receives the current chat's existing conversation history as context for subsequent prompts; the conversation remains in the same tab.
+  - [ ] A newly created chat starts with fresh actor memory and does not inherit memory from a different chat.
   - [ ] Preserve existing API-key validation, failure handling, and error messages for LLM, Explore, and phase initialization.
   - [ ] Preserve existing `scopePhaseIndicator` text and styling behavior after a radial selection.
   - [ ] Leave the existing Actor menu unchanged, including Manual, LLM, Scope, Story, and Coding entries.
@@ -104,8 +107,9 @@ Prompt processing runs on a worker thread; UI state changes run on the JavaFX Ap
 * Adding Explore to the Actor menu, or removing/replacing any Actor menu item.
 * Exposing Manual as a radial wedge, or exposing LLM and Explore as separate wedges.
 * Implementing an independent `ExploreActor` or changing LLM actor behavior.
-* New actor selection behavior, workflow orchestration, or automatic phase transitions.
-* Changes to conversation history handling, phase completion detection, or phase indicator semantics.
+* Changes to conversation-history storage, chat persistence, archive/forget behavior, or phase completion detection beyond providing the current chat's history to the selected actor.
+* Creating a separate chat or tab when switching activities, or reopening an archived chat as part of activity switching.
+* Automatic activity selection, workflow orchestration, or automatic phase transitions.
 * Custom animations, tooltips, keyboard accelerators, or accessibility enhancements beyond `fx-radial-menu` defaults.
 * User-resizable radial size beyond tracking the input area height.
 * Persisting the active mode across application restarts.

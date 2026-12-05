@@ -27,7 +27,6 @@ import ste.uzzo.agent.tools.AskTools;
 import ste.ai.viber.tools.ViberGUIAskTools;
 import ste.llm.chat.model.Chat;
 import ste.llm.chat.model.ChatMessage;
-import ste.llm.chat.model.ToolExecutionMessage;
 
 public class ScopeActor extends AgentActorBase {
 
