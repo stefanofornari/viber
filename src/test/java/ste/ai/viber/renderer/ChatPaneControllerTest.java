@@ -31,6 +31,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Button;
 import javafx.scene.layout.VBox;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Region;
@@ -125,7 +126,7 @@ class ChatPaneControllerTest extends ApplicationTest {
                 stage.sizeToScene();
                 layout(outer);
                 layout(fixture.root());
-                panes[0] = new ScrollPanes((ScrollPane) fixture.root(), outer);
+                panes[0] = new ScrollPanes(fixture.controller().chatScrollPane(), outer, fixture.controller());
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }
@@ -170,7 +171,7 @@ class ChatPaneControllerTest extends ApplicationTest {
                 stage.sizeToScene();
                 layout(fixture.root());
                 nested.layout();
-                result[0] = new ScrollPanes((ScrollPane) fixture.root(), nested);
+                result[0] = new ScrollPanes(fixture.controller().chatScrollPane(), nested, fixture.controller());
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }
@@ -211,7 +212,7 @@ class ChatPaneControllerTest extends ApplicationTest {
         ));
     }
 
-    private record ScrollPanes(ScrollPane chat, ScrollPane nested) {
+    private record ScrollPanes(ScrollPane chat, ScrollPane nested, ChatPaneController controller) {
     }
 
     private record ChatPaneFixture(Parent root, ChatPaneController controller) {
@@ -364,7 +365,7 @@ class ChatPaneControllerTest extends ApplicationTest {
                 throw new RuntimeException(e);
             }
         });
-        ScrollPane chat = (ScrollPane) fixture[0].root();
+        ScrollPane chat = fixture[0].controller().chatScrollPane();
 
         // one message at a time, so that the content grows from fitting to overflowing the viewport
         for (int i = 0; i < 6; i++) {
@@ -389,5 +390,125 @@ class ChatPaneControllerTest extends ApplicationTest {
         WaitForAsyncUtils.waitForFxEvents();
 
         then(chat.getVvalue()).isEqualTo(chat.getVmin());
+    }
+
+    @Test
+    void new_messages_indicator_appears_when_new_content_arrives_after_scrolling_up() throws Exception {
+        ScrollPanes panes = createChatWithNestedContent(100, 80);
+        ScrollPane chat = panes.chat();
+        interact(() -> chat.setVvalue(chat.getVmax()));
+        WaitForAsyncUtils.waitForFxEvents();
+        then(chat.getVmax()).isGreaterThan(chat.getVmin());
+        then(chat.getVvalue()).isEqualTo(chat.getVmax());
+        interact(() -> chat.setVvalue(chat.getVmin()));
+        WaitForAsyncUtils.waitForFxEvents();
+        then(chat.getVvalue()).isEqualTo(chat.getVmin());
+        double scrollOffset = verticalScrollOffset(chat);
+        interact(() -> panes.controller().addMessage(createContent(60)));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        Button indicator = (Button) chat.getScene().getRoot().lookup(".new-messages-indicator");
+        then(indicator).isNotNull();
+        then(indicator.isVisible()).isTrue();
+        then(indicator.getText()).isEqualTo("New messages");
+        then(Math.abs(verticalScrollOffset(chat) - scrollOffset)).isLessThan(1.0);
+    }
+
+    @Test
+    void selecting_new_messages_indicator_scrolls_to_bottom_and_resumes_following() throws Exception {
+        ChatPaneFixture fixture = loadChatPane();
+        interact(() -> {
+            stage.setScene(ste.ai.viber.test.FXTestSupport.styled(new Scene(fixture.root(), 250, 180)));
+            layout(fixture.root());
+            fixture.controller().addMessage(createTallContent());
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+
+        ScrollPane chat = (ScrollPane) fixture.root().lookup("#chatScrollPane");
+        interact(() -> {
+            layout(fixture.root());
+            chat.layout();
+            chat.setVvalue(chat.getVmax());
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+        interact(() -> chat.setVvalue(chat.getVmin()));
+        WaitForAsyncUtils.waitForFxEvents();
+        interact(() -> fixture.controller().addMessage(createContent(60)));
+        WaitForAsyncUtils.waitForFxEvents();
+        Button indicator = (Button) fixture.root().lookup(".new-messages-indicator");
+
+        interact(indicator::fire);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(indicator.isVisible()).isFalse();
+        then(chat.getVvalue()).isEqualTo(chat.getVmax());
+
+        interact(() -> fixture.controller().addMessage(createContent(60)));
+        WaitForAsyncUtils.waitForFxEvents();
+        then(chat.getVvalue()).isEqualTo(chat.getVmax());
+        then(indicator.isVisible()).isFalse();
+    }
+
+    @Test
+    void new_content_at_bottom_remains_auto_following_without_indicator() throws Exception {
+        ChatPaneFixture fixture = loadChatPane();
+        interact(() -> {
+            stage.setScene(ste.ai.viber.test.FXTestSupport.styled(new Scene(fixture.root(), 250, 180)));
+            layout(fixture.root());
+            fixture.controller().addMessage(createTallContent());
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+
+        ScrollPane chat = (ScrollPane) fixture.root().lookup("#chatScrollPane");
+        interact(() -> {
+            layout(fixture.root());
+            chat.layout();
+        });
+        interact(() -> chat.setVvalue(chat.getVmax()));
+        WaitForAsyncUtils.waitForFxEvents();
+        interact(() -> fixture.controller().addMessage(createContent(60)));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        Button indicator = (Button) fixture.root().lookup(".new-messages-indicator");
+        then(indicator.isVisible()).isFalse();
+        then(chat.getVvalue()).isEqualTo(chat.getVmax());
+    }
+
+    @Test
+    void growing_existing_message_at_bottom_keeps_following_without_showing_indicator() throws Exception {
+        ChatPaneFixture fixture = loadChatPane();
+        Region messageContent = createTallContent();
+        interact(() -> {
+            stage.setScene(ste.ai.viber.test.FXTestSupport.styled(new Scene(fixture.root(), 250, 180)));
+            layout(fixture.root());
+            fixture.controller().addMessage(messageContent);
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+
+        ScrollPane chat = fixture.controller().chatScrollPane();
+        interact(() -> {
+            layout(fixture.root());
+            chat.layout();
+            chat.setVvalue(chat.getVmax());
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+
+        interact(() -> {
+            messageContent.setMinSize(150, 800);
+            messageContent.setPrefSize(150, 800);
+            layout(fixture.root());
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+
+        Button indicator = (Button) fixture.root().lookup(".new-messages-indicator");
+        then(chat.getVvalue()).isEqualTo(chat.getVmax());
+        then(indicator.isVisible()).isFalse();
+    }
+
+    private double verticalScrollOffset(ScrollPane scrollPane) {
+        double range = scrollPane.getVmax() - scrollPane.getVmin();
+        double overflow = scrollPane.getContent().getLayoutBounds().getHeight()
+            - scrollPane.getViewportBounds().getHeight();
+        return (scrollPane.getVvalue() - scrollPane.getVmin()) / range * overflow;
     }
 }

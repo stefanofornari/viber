@@ -43,4 +43,34 @@ final class Prompts {
         }
         return (latest != null) ? latest : chat.prompt();
     }
+
+    /**
+     * Adds the messages before the current prompt as context when an actor first
+     * handles an existing chat.
+     */
+    static String withHistory(Chat chat, PromptMessage prompt) {
+        StringBuilder history = new StringBuilder();
+        for (ChatMessage message : chat.messages()) {
+            if (message == prompt) {
+                break;
+            }
+            if (!history.isEmpty()) {
+                history.append(System.lineSeparator());
+            }
+            history.append(message.role().name()).append(": ").append(message.content());
+        }
+
+        if (history.isEmpty()) {
+            return prompt.content();
+        }
+
+        return "Previous conversation, in chronological order:"
+            + System.lineSeparator()
+            + history
+            + System.lineSeparator()
+            + System.lineSeparator()
+            + "Current user prompt:"
+            + System.lineSeparator()
+            + prompt.content();
+    }
 }

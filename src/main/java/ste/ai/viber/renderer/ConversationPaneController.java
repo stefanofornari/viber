@@ -155,6 +155,22 @@ public class ConversationPaneController implements Initializable {
     }
 
     /**
+     * Appends a message to the tab that owns the supplied chat.
+     *
+     * @param chat the chat receiving the message
+     * @param message the message to append
+     */
+    void appendMessage(Chat chat, ChatMessage message) {
+        for (Tab tab : chatsContainer.getTabs()) {
+            if (tab.getProperties().get(CHAT_KEY) == chat) {
+                ((ChatPaneController) tab.getUserData()).appendMessage(message);
+                return;
+            }
+        }
+        LOG.warning("No chat tab found for a received message");
+    }
+
+    /**
      * Returns whether a communication is currently ongoing for the given chat.
      *
      * @param chat the chat to check

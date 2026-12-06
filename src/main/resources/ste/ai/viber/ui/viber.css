@@ -165,6 +165,19 @@
     -fx-background-radius: 4px;
 }
 
+.new-messages-indicator {
+    -fx-background-color: -fx-viber-color-accent-4;
+    -fx-text-fill: -color-fg-default;
+    -fx-background-radius: 16px;
+    -fx-border-radius: 16px;
+    -fx-padding: 8px 12px;
+    -fx-cursor: hand;
+}
+
+.new-messages-indicator:hover {
+    -fx-background-color: -color-bg-inset;
+}
+
 .chat > .title {
     -fx-background-color: derive(-fx-viber-color-bg, -3%);
     -fx-background-insets: 0;

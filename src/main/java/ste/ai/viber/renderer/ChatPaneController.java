@@ -20,10 +20,16 @@ package ste.ai.viber.renderer;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TitledPane;
 import javafx.scene.input.ScrollEvent;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import org.kordamp.ikonli.feather.Feather;
+import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -41,13 +47,20 @@ import ste.llm.chat.model.ToolInvocationMessage;
 public class ChatPaneController {
 
     @FXML
-    private ScrollPane root;
+    private StackPane root;
+
+    @FXML
+    private ScrollPane chatScrollPane;
+
+    @FXML
+    private Button newMessagesIndicator;
 
     @FXML
     private VBox messagesContainer;
 
     private boolean followLatest = true;
-    private double knownContentHeight = 0;
+    private boolean adjustingForNewContent;
+    private double knownContentHeight;
     private String lastMessageType = null;
     private Node lastMessagePane = null;
     private final Deque<PendingToolResult> pendingToolResults = new ArrayDeque<>();
@@ -55,26 +68,72 @@ public class ChatPaneController {
 
     @FXML
     private void initialize() {
-        root.addEventFilter(ScrollEvent.SCROLL, this::handleScroll);
-        root.vvalueProperty().addListener((o, was, now) -> {
-            // ScrollPane resets the value on its own when the content starts overflowing:
-            // only changes with a stable content height are made by the user
-            if (messagesContainer.getLayoutBounds().getHeight() == knownContentHeight) {
+        FontIcon downArrow = FontIcon.of(Feather.ARROW_DOWN);
+        downArrow.setIconSize(14);
+        newMessagesIndicator.setGraphic(downArrow);
+        StackPane.setAlignment(newMessagesIndicator, Pos.BOTTOM_RIGHT);
+        StackPane.setMargin(newMessagesIndicator, new Insets(0, 12, 12, 0));
+
+        newMessagesIndicator.setOnAction(event -> {
+            scrollToBottom();
+            Platform.runLater(() -> {
+                if (followLatest) {
+                    scrollToBottom();
+                }
+            });
+        });
+
+        chatScrollPane.addEventFilter(ScrollEvent.SCROLL, this::handleScroll);
+        chatScrollPane.vvalueProperty().addListener((o, was, now) -> {
+            if (!adjustingForNewContent
+                && Math.abs(messagesContainer.getLayoutBounds().getHeight() - knownContentHeight) < 0.01) {
                 followLatest = isAtBottom();
+                if (followLatest) {
+                    hideNewMessagesIndicator();
+                }
             }
         });
         messagesContainer.heightProperty().addListener((o, was, now) -> {
-            knownContentHeight = now.doubleValue();
-            if (followLatest) {
-                Platform.runLater(() -> root.setVvalue(root.getVmax()));
-            }
+            Platform.runLater(() -> {
+                knownContentHeight = messagesContainer.getLayoutBounds().getHeight();
+                if (followLatest) {
+                    scrollToBottom();
+                } else {
+                    showNewMessagesIndicatorIfScrolledUp();
+                }
+            });
         });
     }
 
     // Without overflow there is nothing to scroll, so new content must be followed
     private boolean isAtBottom() {
-        return messagesContainer.getLayoutBounds().getHeight() <= root.getViewportBounds().getHeight()
-            || root.getVvalue() >= root.getVmax() - 0.001;
+        return messagesContainer.getLayoutBounds().getHeight() <= chatScrollPane.getViewportBounds().getHeight()
+            || chatScrollPane.getVvalue() >= chatScrollPane.getVmax() - 0.001;
+    }
+
+    private void showNewMessagesIndicatorIfScrolledUp() {
+        if (!followLatest) {
+            newMessagesIndicator.setVisible(true);
+            newMessagesIndicator.setManaged(true);
+        }
+    }
+
+    private void hideNewMessagesIndicator() {
+        newMessagesIndicator.setVisible(false);
+        newMessagesIndicator.setManaged(false);
+    }
+
+    private void scrollToBottom() {
+        followLatest = true;
+        adjustingForNewContent = true;
+        chatScrollPane.layout();
+        chatScrollPane.setVvalue(chatScrollPane.getVmax());
+        adjustingForNewContent = false;
+        hideNewMessagesIndicator();
+    }
+
+    ScrollPane chatScrollPane() {
+        return chatScrollPane;
     }
 
     private void handleScroll(ScrollEvent event) {
@@ -128,6 +187,12 @@ public class ChatPaneController {
             scrollPane.setHvalue(next);
         } else {
             scrollPane.setVvalue(next);
+            if (scrollPane == chatScrollPane) {
+                followLatest = isAtBottom();
+                if (followLatest) {
+                    hideNewMessagesIndicator();
+                }
+            }
         }
         return true;
     }
@@ -136,7 +201,17 @@ public class ChatPaneController {
         if (messageNode instanceof javafx.scene.layout.Region region) {
             region.setMaxWidth(Double.MAX_VALUE);
         }
+        final boolean shouldFollow = followLatest;
         messagesContainer.getChildren().add(messageNode);
+        if (shouldFollow) {
+            Platform.runLater(() -> {
+                if (followLatest) {
+                    scrollToBottom();
+                }
+            });
+        } else {
+            Platform.runLater(this::showNewMessagesIndicatorIfScrolledUp);
+        }
     }
 
     /**

@@ -43,6 +43,15 @@ public class ConversationManager {
         return chat != null && chat == current;
     }
 
+    /**
+     * Continues a chat already displayed by the UI.
+     *
+     * @param chat the chat to use for subsequent prompts
+     */
+    public void select(Chat chat) {
+        current = chat;
+    }
+
     public void reset() {
         current = null;
     }
