@@ -25,6 +25,7 @@ Prompt processing runs on a worker thread; UI state changes run on the JavaFX Ap
   - [ ] If nested message content is at its limit, it does not pass that wheel event to the outer chat. A subsequent wheel event scrolls the outer chat if it can still scroll in that direction.
   - [ ] Arrow keys scroll the focused element in the corresponding direction when it can scroll that way.
   - [ ] Page Up and Page Down scroll the focused element vertically when it can scroll.
+  - [ ] When new chat content arrives while the user is scrolled up, show a persistent “New messages” indicator with a down arrow at the bottom-right of the pane; selecting it scrolls to the bottom and resumes automatic following.
   - [ ] Apply the behavior in the shared JavaFX chat renderer, including embedded use.
 
 * **Radial Phase Selector**:
@@ -101,7 +102,8 @@ Prompt processing runs on a worker thread; UI state changes run on the JavaFX Ap
 
 * Keyboard scrolling outside the chat renderer.
 * Changes to scrollbar appearance or behavior beyond supporting wheel scrolling.
-* Automatic scrolling to the newest message or kinetic/inertial scrolling.
+* Automatically scrolling to the newest message when the user has scrolled away from the bottom, except when the user selects the new messages indicator.
+* Kinetic/inertial scrolling.
 * Scrolling behavior changes to the CLI or other non-JavaFX interfaces.
 * Adding the radial phase selector to the embeddable JavaFX component, the Dev Mode conversation editor, `ViberNB`, or `ViberCLI`.
 * Adding Explore to the Actor menu, or removing/replacing any Actor menu item.

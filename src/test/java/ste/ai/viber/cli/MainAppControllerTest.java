@@ -54,11 +54,13 @@ import ste.ai.viber.cli.command.CLIOptions;
 import ste.ai.viber.renderer.GUIRenderer;
 import ste.ai.viber.renderer.QuestionsPane;
 import ste.ai.viber.renderer.QuestionsPane.Question;
+import ste.ai.viber.actor.Actor;
 import ste.ai.viber.actor.CancellableActor;
 import ste.fx.control.radialmenu.RadialMenu;
 import ste.llm.chat.model.Chat;
 import ste.llm.chat.model.Conversation;
 import ste.llm.chat.model.PromptMessage;
+import ste.llm.chat.model.ReplyMessage;
 import ste.llm.chat.model.ToolInvocationMessage;
 import ste.llm.tools.InvocationJSONObject;
 
@@ -260,6 +262,52 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
     }
 
     @Test
+    void menu_activity_switch_keeps_the_selected_chat_and_its_tab() throws Exception {
+        CLIOptions options = new CLIOptions();
+        options.key("test-key");
+        Chat chat = new Chat(new PromptMessage("scope request"));
+        chat.addMessage(new ReplyMessage("scope response"));
+        List<ste.llm.chat.model.ChatMessage> messages = List.copyOf(chat.messages());
+        Chat otherChat = new Chat(new PromptMessage("other chat"));
+        MainAppController controller = loadController(
+            new Conversation().addChat(chat).addChat(otherChat),
+            options
+        );
+        WaitForAsyncUtils.waitForFxEvents();
+        interact(() -> controller.conversation.getSelectionModel().select(0));
+
+        CheckMenuItem storyItem = (CheckMenuItem) getActorMenuItem(controller, 3);
+        interact(storyItem::fire);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(controller.getCurrentActorType()).isEqualTo("StoryActor");
+        then(controller.conversation.getTabs()).hasSize(2);
+        then(controller.conversation.selectedChat()).isSameAs(chat);
+        then(conversationManager(controller).isCurrent(chat)).isTrue();
+        then(chat.messages()).containsExactlyElementsOf(messages);
+    }
+
+    @Test
+    void agent_memory_is_reused_for_same_chat_and_reset_for_a_different_chat() throws Exception {
+        CLIOptions options = new CLIOptions();
+        options.key("test-key");
+        MainAppController controller = loadController(options);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        Chat firstChat = new Chat(new PromptMessage("first chat"));
+        then(prepareAgentForChat(controller, firstChat)).isTrue();
+        Actor firstChatActor = currentActor(controller);
+        then(prepareAgentForChat(controller, firstChat)).isTrue();
+        then(currentActor(controller)).isSameAs(firstChatActor);
+
+        Chat secondChat = new Chat(new PromptMessage("second chat"));
+        then(prepareAgentForChat(controller, secondChat)).isTrue();
+
+        then(currentActor(controller)).isNotSameAs(firstChatActor);
+        then(currentActor(controller).conversation().chats()).isEmpty();
+    }
+
+    @Test
     void controller_coding_actor_switches_and_shows_phase_indicator() {
         CLIOptions options = new CLIOptions();
         options.key("test-key");
@@ -424,6 +472,27 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
         WaitForAsyncUtils.waitForFxEvents();
 
         then(controller.getCurrentActorType()).isEqualTo("StoryActor");
+    }
+
+    @Test
+    void radial_activity_switch_keeps_the_selected_chat_and_its_tab() throws Exception {
+        CLIOptions options = new CLIOptions();
+        options.key("test-key");
+        Chat chat = new Chat(new PromptMessage("scope request"));
+        chat.addMessage(new ReplyMessage("scope response"));
+        List<ste.llm.chat.model.ChatMessage> messages = List.copyOf(chat.messages());
+        MainAppController controller = loadController(new Conversation().addChat(chat), options);
+        layout(controller, 800, 700);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        fireWedge(controller, 1);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(controller.getCurrentActorType()).isEqualTo("StoryActor");
+        then(controller.conversation.getTabs()).hasSize(1);
+        then(controller.conversation.selectedChat()).isSameAs(chat);
+        then(conversationManager(controller).isCurrent(chat)).isTrue();
+        then(chat.messages()).containsExactlyElementsOf(messages);
     }
 
     @Test
@@ -642,6 +711,24 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
             .findFirst()
             .orElseThrow();
         return actorMenu.getItems().get(index);
+    }
+
+    private ConversationManager conversationManager(MainAppController controller) throws Exception {
+        java.lang.reflect.Field field = MainAppController.class.getDeclaredField("conversationManager");
+        field.setAccessible(true);
+        return (ConversationManager) field.get(controller);
+    }
+
+    private boolean prepareAgentForChat(MainAppController controller, Chat chat) throws Exception {
+        java.lang.reflect.Method method = MainAppController.class.getDeclaredMethod("prepareAgentForChat", Chat.class);
+        method.setAccessible(true);
+        return (boolean) method.invoke(controller, chat);
+    }
+
+    private Actor currentActor(MainAppController controller) throws Exception {
+        java.lang.reflect.Field field = MainAppController.class.getDeclaredField("currentActor");
+        field.setAccessible(true);
+        return (Actor) field.get(controller);
     }
 
     private Button tabButton(GUIRenderer renderer, int tabIndex, String styleClass) {

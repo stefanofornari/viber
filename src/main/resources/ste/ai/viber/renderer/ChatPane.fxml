@@ -1,11 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.scene.control.Button?>
 <?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
 
-<ScrollPane fx:id="root" id="chat" prefHeight="400.0" prefWidth="600.0" fitToWidth="true" styleClass="chat" stylesheets="@../ui/viber.css" xmlns:fx="http://javafx.com/fxml/1" fx:controller="ste.ai.viber.renderer.ChatPaneController">
-   <content>
-      <VBox fx:id="messagesContainer" styleClass="messages-container" />
-   </content>
-</ScrollPane>
+<StackPane fx:id="root" id="chat" prefHeight="400.0" prefWidth="600.0" stylesheets="@../ui/viber.css" xmlns:fx="http://javafx.com/fxml/1" fx:controller="ste.ai.viber.renderer.ChatPaneController">
+   <children>
+      <ScrollPane fx:id="chatScrollPane" fitToWidth="true" styleClass="chat">
+         <content>
+            <VBox fx:id="messagesContainer" styleClass="messages-container" />
+         </content>
+      </ScrollPane>
+      <Button fx:id="newMessagesIndicator" text="New messages" styleClass="new-messages-indicator" visible="false" managed="false" StackPane.alignment="BOTTOM_RIGHT" />
+   </children>
+</StackPane>

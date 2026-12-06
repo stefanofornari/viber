@@ -185,6 +185,18 @@ public class GUIRenderer extends TabPane implements Renderer, Safe {
     }
 
     /**
+     * Appends a message to the tab associated with the given chat.
+     *
+     * @param chat the chat receiving the message
+     * @param message the message to append
+     */
+    public void render(Chat chat, ChatMessage message) {
+        requireNonNull(chat, "chat");
+        requireNonNull(message, "message");
+        Platform.runLater(() -> conversationPaneController.appendMessage(chat, message));
+    }
+
+    /**
      * Creates the chat UI node and populates it with the chat's messages,
      * then registers it as a tab in the conversation pane.
      */

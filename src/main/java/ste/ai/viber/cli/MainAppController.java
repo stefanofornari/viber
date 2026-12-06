@@ -44,6 +44,7 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import ste.ai.viber.actor.Actor;
+import ste.ai.viber.actor.AgentActorBase;
 import ste.ai.viber.actor.CancellableActor;
 import ste.ai.viber.actor.ChatModels;
 import ste.ai.viber.actor.CodingActor;
@@ -128,6 +129,7 @@ public class MainAppController implements Constants {
     private Conversation conversationModel;
     private final ConversationManager conversationManager = new ConversationManager();
     private Actor currentActor;
+    private Chat actorMemoryChat;
     private CLIOptions options;
     private ActorType currentActorType = ActorType.FX;
     private boolean switching = false;
@@ -186,23 +188,23 @@ public class MainAppController implements Constants {
 
         fxActorItem.setOnAction(e -> {
             switchToFXActor();
-            onMenuActorSwitch();
+            onMenuActorSwitch(false);
         });
         langChain4jActorItem.setOnAction(e -> {
             switchToLangChain4jActor();
-            onMenuActorSwitch();
+            onMenuActorSwitch(false);
         });
         scopeAgentItem.setOnAction(e -> {
             switchToScopeActor();
-            onMenuActorSwitch();
+            onMenuActorSwitch(true);
         });
         storyAgentItem.setOnAction(e -> {
             switchToStoryActor();
-            onMenuActorSwitch();
+            onMenuActorSwitch(true);
         });
         codingActorItem.setOnAction(e -> {
             switchToCodingActor();
-            onMenuActorSwitch();
+            onMenuActorSwitch(true);
         });
 
         quitMenuItem.setOnAction(e -> Platform.exit());
@@ -376,13 +378,17 @@ public class MainAppController implements Constants {
 
     private void handleRadialSelection(RadialMode mode) {
         radialMode = mode;
-        // a different actor owns a different conversation: next prompt starts a new chat
-        conversationManager.reset();
+        if (mode == RadialMode.EXPLORE) {
+            conversationManager.reset();
+        }
         switch (mode) {
             case SCOPE -> switchToScopeActor();
             case STORY -> switchToStoryActor();
             case CODE -> switchToCodingActor();
             case EXPLORE -> switchToLangChain4jActor();
+        }
+        if (mode != RadialMode.EXPLORE) {
+            selectCurrentChat();
         }
 
         if (matchesActiveActor(mode)) {
@@ -395,11 +401,21 @@ public class MainAppController implements Constants {
         }
     }
 
-    private void onMenuActorSwitch() {
-        // a different actor owns a different conversation: next prompt starts a new chat
-        conversationManager.reset();
+    private void onMenuActorSwitch(boolean activitySelection) {
+        if (activitySelection) {
+            selectCurrentChat();
+        } else {
+            conversationManager.reset();
+        }
         resetRadialHighlight();
         updateHub();
+    }
+
+    private void selectCurrentChat() {
+        Chat selectedChat = conversation.selectedChat();
+        if (selectedChat != null) {
+            conversationManager.select(selectedChat);
+        }
     }
 
     private void resetRadialHighlight() {
@@ -460,6 +476,7 @@ public class MainAppController implements Constants {
             fxActor.askToolConsumer(this::human);
             this.currentActor = fxActor;
             this.currentActorType = ActorType.FX;
+            this.actorMemoryChat = null;
             updateActorMenuSelection();
             conversation.render(conversationModel);
             radialError = null;
@@ -482,11 +499,21 @@ public class MainAppController implements Constants {
         if (switching) return;
         switching = true;
         try {
-            final Actor actor = factory.get();
+            final Actor actor;
+            try {
+                actor = factory.get();
+            } catch (RuntimeException e) {
+                LOG.log(Level.SEVERE, "Failed to initialize " + type.label(), e);
+                showRadialError(type.label() + " unavailable: " + e.getMessage());
+                return;
+            }
             this.currentActor = actor;
             this.currentActorType = type;
+            this.actorMemoryChat = conversation.selectedChat();
             updateActorMenuSelection();
-            conversation.render(actor.conversation());
+            if (type == ActorType.LANGCHAIN4J) {
+                conversation.render(actor.conversation());
+            }
             radialError = null;
             closeDevModeWindow();
         } finally {
@@ -513,7 +540,6 @@ public class MainAppController implements Constants {
             CodingActor actor;
             try {
                 actor = createCodingActor();
-                conversation.render(actor.conversation());
             } catch (RuntimeException e) {
                 LOG.log(Level.SEVERE, "Failed to initialize CodingActor", e);
                 showRadialError("Coding phase unavailable: " + e.getMessage());
@@ -523,6 +549,7 @@ public class MainAppController implements Constants {
 
             this.currentActor = actor;
             this.currentActorType = ActorType.CODING;
+            this.actorMemoryChat = conversation.selectedChat();
             radialError = null;
             updateActorMenuSelection();
             closeDevModeWindow();
@@ -545,12 +572,21 @@ public class MainAppController implements Constants {
         }
 
         // Keep working on the same chat until it is archived
+        if (isActivityActor(currentActorType)) {
+            selectCurrentChat();
+        }
+        if (!prepareAgentForChat(conversation.selectedChat())) {
+            return;
+        }
         final ConversationManager.Turn turn = conversationManager.prompt(text);
         final Chat chat = turn.chat();
+        if (currentActor instanceof AgentActorBase) {
+            actorMemoryChat = chat;
+        }
         if (turn.newChat()) {
             conversation.render(chat);
         } else {
-            conversation.render(turn.prompt());
+            conversation.render(chat, turn.prompt());
         }
         conversation.communicating(chat, true);
         final Thread chatThread;
@@ -560,11 +596,11 @@ public class MainAppController implements Constants {
                 conversation.communicating(c, false);
                 closeStopConfirmationDialogFor(c);
             });
-            chatThread = new Thread(() -> fxActor.chat(chat, msg -> conversation.render(msg)));
+            chatThread = new Thread(() -> fxActor.chat(chat, msg -> conversation.render(chat, msg)));
         } else {
             chatThread = new Thread(() -> {
                 try {
-                    currentActor.chat(chat, msg -> conversation.render(msg));
+                    currentActor.chat(chat, msg -> conversation.render(chat, msg));
                 } finally {
                     conversation.communicating(chat, false);
                     closeStopConfirmationDialogFor(chat);
@@ -588,6 +624,47 @@ public class MainAppController implements Constants {
      */
     public boolean isCodingPhaseActive() {
         return currentActorType == ActorType.CODING;
+    }
+
+    private boolean isActivityActor(ActorType actorType) {
+        return actorType == ActorType.SCOPE
+            || actorType == ActorType.STORY
+            || actorType == ActorType.CODING;
+    }
+
+    private boolean prepareAgentForChat(Chat chat) {
+        if (!(currentActor instanceof AgentActorBase agentActor)) {
+            return true;
+        }
+        if (actorMemoryChat == chat) {
+            return true;
+        }
+        if (actorMemoryChat == null && agentActor.conversation().chats().isEmpty()) {
+            actorMemoryChat = chat;
+            return true;
+        }
+
+        try {
+            currentActor = createAgentActor(currentActorType);
+            actorMemoryChat = chat;
+            radialError = null;
+            updateHub();
+            return true;
+        } catch (RuntimeException e) {
+            LOG.log(Level.SEVERE, "Failed to reset " + currentActorType.label() + " for a new chat", e);
+            showRadialError(currentActorType.label() + " unavailable: " + e.getMessage());
+            return false;
+        }
+    }
+
+    private Actor createAgentActor(ActorType actorType) {
+        return switch (actorType) {
+            case LANGCHAIN4J -> createLangChain4jActor();
+            case SCOPE -> createScopeActor();
+            case STORY -> createStoryActor();
+            case CODING -> createCodingActor();
+            case FX -> throw new IllegalStateException("FXActor does not use agent memory");
+        };
     }
 
     void human(final Node node) {  // TODO refactor into a component in pace of a Node

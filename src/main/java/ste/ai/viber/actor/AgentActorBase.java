@@ -69,7 +69,8 @@ public abstract class AgentActorBase implements CancellableActor, Safe {
         requireNonNull(chat, "chat");
         requireNonNull(onMessage, "onMessage");
 
-        if (!conversation.chats().contains(chat)) {
+        final boolean firstInteractionWithChat = !conversation.chats().contains(chat);
+        if (firstInteractionWithChat) {
             conversation.addChat(chat);
         }
 
@@ -86,7 +87,10 @@ public abstract class AgentActorBase implements CancellableActor, Safe {
 
         try {
             PromptMessage prompt = Prompts.latest(chat);
-            TokenStream tokenStream = createTokenStream(prompt.content());
+            String userMessage = firstInteractionWithChat
+                ? Prompts.withHistory(chat, prompt)
+                : prompt.content();
+            TokenStream tokenStream = createTokenStream(userMessage);
             handleTokenStream(tokenStream, chat, onMessage, activeStream);
         } finally {
             if (!activeStream.isCancelled()) {

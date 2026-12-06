@@ -39,6 +39,7 @@ This index lists the user stories derived from `stories/scope.md`.
 | [US-000081](ui/US-000081/US-000081.md) | Quit Application with Keyboard Shortcut and Menu Item | DONE |
 | [US-000082](ui/US-000082/US-000082.md) | About Dialog | DONE |
 | [US-000083](ui/US-000083/US-000083.md) | Preserve Conversation Context When Switching Activities | DONE |
+| [US-000084](ui/US-000084/US-000084.md) | Show a New Messages Indicator When Scrolled Up | DONE |
 
 ### actor
 
