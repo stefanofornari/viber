@@ -267,6 +267,7 @@ public class ConversationPaneController implements Initializable {
         );
         confirmation.setTitle("Forget chat");
         confirmation.setHeaderText(null);
+        confirmation.getDialogPane().getStyleClass().add("dialog-pane");
         confirmation.setOnHidden(event -> {
             if (FORGET_BUTTON.equals(confirmation.getResult())
                 && (chat == null || forgetHandler.test(chat))) {
