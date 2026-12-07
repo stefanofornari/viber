@@ -40,6 +40,8 @@ This index lists the user stories derived from `stories/scope.md`.
 | [US-000082](ui/US-000082/US-000082.md) | About Dialog | DONE |
 | [US-000083](ui/US-000083/US-000083.md) | Preserve Conversation Context When Switching Activities | DONE |
 | [US-000084](ui/US-000084/US-000084.md) | Show a New Messages Indicator When Scrolled Up | DONE |
+| [US-000085](ui/prompt-history/US-000085/US-000085.md) | Persist Prompt History to Disk | DONE |
+| [US-000087](ui/prompt-history/US-000087/US-000087.md) | Navigate Prompt History with Ctrl+Arrow Keys in ViberFX | DONE |
 
 ### actor
 
@@ -123,6 +125,7 @@ This index lists the user stories derived from `stories/scope.md`.
 
 - [Scope Overview](scope.md)
 - [Chat UI Feature Scope: Scrolling, Radial Phase Selector, Chat Tab Lifecycle, Status Line, and Conversation Interruption](ui/scope.md)
+- [Prompt History Feature Scope](ui/prompt-history/scope.md)
 - [Scope Phase Feature](scope/scope.md)
 - [Story Phase Feature](story/scope.md)
 - [Coding Phase Feature](code/scope.md)

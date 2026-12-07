@@ -16,6 +16,8 @@ Prompt processing runs on a worker thread; UI state changes run on the JavaFX Ap
 
 **Status line** — the standalone ViberFX main window has a read-only status line at the bottom, below the conversation and prompt area, showing the project name and the project working directory. The project name is the first level-1 heading of `uzz/project/overview.md` (resolved against the working directory); when the file is missing, unreadable or has no such heading, the name of the working directory's folder is shown instead. The working directory is the JVM current working directory (`user.dir`), the same directory the actors' file tools are rooted at. The full absolute path is shown, truncated in the middle when it does not fit, with the full path in a tooltip. Both values are read once at startup.
 
+**Prompt history** — the standalone ViberFX main window keeps a global history of up to 200 prompts, persisted to disk across restarts. While the prompt input area is focused, Ctrl+ArrowUp and Ctrl+ArrowDown navigate the history; recalling an entry replaces the current input. Multi-line prompts are stored as a single entry. See [prompt-history/scope.md](prompt-history/scope.md).
+
 ## In-Scope Capabilities
 
 * **Chat Scrolling**:
@@ -92,6 +94,9 @@ Prompt processing runs on a worker thread; UI state changes run on the JavaFX Ap
   - [ ] Read both values once at startup; the status line does not refresh while the application is running.
   - [ ] A missing or unreadable `overview.md` is not an error: no dialog, no exception, and the main window still opens.
   - [ ] Leave the layout of the `SplitPane`, prompt row, radial slot and `scopePhaseIndicator` unchanged.
+
+* **Prompt History**:
+  - [ ] [Prompt history feature scope](prompt-history/scope.md)
 
 * **Integration**:
   - [ ] Add the `com.github.stefanofornari:fx-radial-menu:1.0-SNAPSHOT` Maven dependency.

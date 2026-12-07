@@ -139,6 +139,7 @@ public class MainAppController implements Constants {
     private Label radialHub;
     private RadialMode radialMode;
     private String radialError;
+    private PromptHistory promptHistory;
 
     // Stop confirmation dialog tracking for auto-close
     private Alert stopConfirmationDialog;
@@ -186,6 +187,9 @@ public class MainAppController implements Constants {
 
         statusLine(new ProjectInfo(Path.of(System.getProperty("user.dir"))));
 
+        promptHistory = new PromptHistory();
+        initializePromptHistoryNavigation();
+
         fxActorItem.setOnAction(e -> {
             switchToFXActor();
             onMenuActorSwitch(false);
@@ -214,9 +218,28 @@ public class MainAppController implements Constants {
             if (e.isControlDown() && e.getCode() == KeyCode.ENTER) {
                 handleSend();
                 e.consume();
+                return;
             }
             if (e.getCode() == KeyCode.ESCAPE) {
                 handleEscapeStopRequest();
+                e.consume();
+                return;
+            }
+            if (e.isControlDown() && e.getCode() == KeyCode.UP) {
+                final String previous = promptHistory.previous();
+                if (previous != null) {
+                    prompt.setText(previous);
+                    prompt.positionCaret(previous.length());
+                }
+                e.consume();
+                return;
+            }
+            if (e.isControlDown() && e.getCode() == KeyCode.DOWN) {
+                final String next = promptHistory.next();
+                if (next != null) {
+                    prompt.setText(next);
+                    prompt.positionCaret(next.length());
+                }
                 e.consume();
             }
         });
@@ -225,6 +248,14 @@ public class MainAppController implements Constants {
             if (e.getCode() == KeyCode.ESCAPE) {
                 handleEscapeStopRequest();
                 e.consume();
+            }
+        });
+    }
+
+    private void initializePromptHistoryNavigation() {
+        prompt.focusedProperty().addListener((obs, was, now) -> {
+            if (!now) {
+                promptHistory.resetNavigation();
             }
         });
     }
@@ -244,6 +275,7 @@ public class MainAppController implements Constants {
         alert.setTitle("Persistence unavailable");
         alert.setHeaderText(null);
         alert.setContentText("persistence not yet implemented");
+        alert.getDialogPane().getStyleClass().add("dialog-pane");
         alert.show();
         return false;
     }
@@ -571,6 +603,8 @@ public class MainAppController implements Constants {
             return;
         }
 
+        promptHistory.add(text);
+
         // Keep working on the same chat until it is archived
         if (isActivityActor(currentActorType)) {
             selectCurrentChat();
@@ -703,9 +737,10 @@ public class MainAppController implements Constants {
         final ButtonType stopButton = new ButtonType("stop conversation", ButtonBar.ButtonData.OK_DONE);
         final ButtonType neverMindButton = new ButtonType("never mind", ButtonBar.ButtonData.CANCEL_CLOSE);
 
-        final Alert alert = new Alert(Alert.AlertType.NONE);
-        alert.setTitle("Stop Conversation");
-        alert.setHeaderText(null);
+         final Alert alert = new Alert(Alert.AlertType.NONE);
+         alert.setTitle("Stop Conversation");
+         alert.setHeaderText(null);
+         alert.getDialogPane().getStyleClass().add("dialog-pane");
 
         // Create custom content with viber icon and message
         javafx.scene.image.Image viberIcon = new javafx.scene.image.Image(

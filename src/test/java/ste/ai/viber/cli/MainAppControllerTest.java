@@ -69,10 +69,12 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.within;
 import static org.assertj.core.api.BDDAssertions.then;
@@ -745,15 +747,19 @@ private DialogPane dialogPaneWithContent(String content) {
         return Window.getWindows().stream()
             .filter(Window::isShowing)
             .filter(window -> window.getScene() != null)
-            .map(window -> window.getScene().getRoot().lookup(".dialog-pane"))
-            .filter(DialogPane.class::isInstance)
-            .map(DialogPane.class::cast)
+            .flatMap(window -> {
+                Node root = window.getScene().getRoot();
+                if (root instanceof DialogPane dialogPane) {
+                    return Stream.of(dialogPane);
+                }
+                return Stream.ofNullable(root.lookup(".dialog-pane"))
+                    .filter(DialogPane.class::isInstance)
+                    .map(DialogPane.class::cast);
+            })
             .filter(dialog -> {
-                // Check both contentText and custom content (label text)
                 if (dialog.getContentText() != null && dialog.getContentText().contains(content)) {
                     return true;
                 }
-                // Check custom content node for label text
                 Node contentNode = dialog.getContent();
                 if (contentNode != null) {
                     return findLabels(contentNode).stream()
@@ -763,7 +769,8 @@ private DialogPane dialogPaneWithContent(String content) {
                 return false;
             })
             .findFirst()
-            .orElseThrow();
+            .orElseThrow(() -> new NoSuchElementException("No DialogPane with content: " + content + " found among windows: " +
+                Window.getWindows().stream().filter(Window::isShowing).count()));
     }
 
     private List<Label> findLabels(Node node) {

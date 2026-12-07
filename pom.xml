@@ -11,7 +11,7 @@
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <maven.compiler.release>25</maven.compiler.release>
+        <maven.compiler.release>26</maven.compiler.release>
         <exec.mainClass>ste.ai.viber.Main</exec.mainClass>
         <ikonli.version>12.4.0</ikonli.version>
         <langchain4j.version>1.24.0</langchain4j.version>
