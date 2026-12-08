@@ -28,7 +28,6 @@ import ste.llm.chat.model.ToolInvocationMessage;
 import ste.llm.tools.FileSystemTools;
 import ste.uzzo.agent.tools.AskTools;
 
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -136,7 +135,7 @@ class StoryActorTest {
         DummyStreamingChatModel model = new DummyStreamingChatModel();
         model.toolChoice = ToolChoice.REQUIRED;
 
-        FileSystemTools fsTools = new FileSystemTools(tempDir.toString());
+        FileSystemTools fsTools = new FileSystemTools(tempDir);
         StoryActor actor = new StoryActor(model, new DummyAskTools(), fsTools);
 
         Chat chat = new Chat(new PromptMessage("execute tool ReadFile"));

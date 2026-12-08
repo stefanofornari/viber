@@ -28,6 +28,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckMenuItem;
+import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.Tooltip;
@@ -59,13 +60,23 @@ import ste.fx.control.radialmenu.MenuItem;
 import ste.fx.control.radialmenu.RadialMenu;
 import ste.llm.chat.model.Chat;
 import ste.llm.chat.model.Conversation;
+import ste.llm.chat.model.ErrorMessage;
 import dev.langchain4j.model.chat.StreamingChatModel;
 import java.util.function.Supplier;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import ste.ai.viber.tools.ViberGUIAskTools;
+import ste.ai.viber.mcp.McpSession;
+import ste.ai.viber.mcp.McpStartup;
+import ste.ai.viber.mcp.McpToolProvider;
+import dev.langchain4j.service.tool.ToolProvider;
+import java.nio.file.Paths;
 import ste.llm.tools.FileSystemTools;
 import ste.llm.tools.Tool;
+import ste.uzzo.mcp.client.DiscoveredServer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -106,6 +117,12 @@ public class MainAppController implements Constants {
     Label workingDirectory;
 
     @FXML
+    Label mcpConnectionStatus;
+
+    @FXML
+    Button mcpReconnectButton;
+
+    @FXML
     CheckMenuItem fxActorItem;
 
     @FXML
@@ -140,6 +157,14 @@ public class MainAppController implements Constants {
     private RadialMode radialMode;
     private String radialError;
     private PromptHistory promptHistory;
+    private McpStartup mcpStartup = new McpStartup();
+    private McpSession mcpSession;
+    private ToolProvider mcpToolProvider;
+    private boolean mcpConnectionEstablished;
+    private boolean mcpShuttingDown;
+    private boolean mcpDiscoveryInProgress;
+    // Agent instances capture their tool provider, so refresh after each successful connection.
+    private boolean agentNeedsMcpRefresh;
 
     // Stop confirmation dialog tracking for auto-close
     private Alert stopConfirmationDialog;
@@ -186,6 +211,7 @@ public class MainAppController implements Constants {
         initializeRadialSelector();
 
         statusLine(new ProjectInfo(Path.of(System.getProperty("user.dir"))));
+        updateMcpConnectionStatus(null);
 
         promptHistory = new PromptHistory();
         initializePromptHistoryNavigation();
@@ -295,8 +321,18 @@ public class MainAppController implements Constants {
         final String path = project.workingDirectory().toString();
 
         projectName.setText("Project: " + project.name());
-        workingDirectory.setText("Project folder: " + path);
+        workingDirectory.setText(path);
         workingDirectory.setTooltip(new Tooltip(path));
+    }
+
+    private void updateMcpConnectionStatus(String serverName) {
+        boolean disconnected = serverName == null;
+        mcpConnectionStatus.setText(serverName == null
+            ? "MCP: None"
+            : "MCP: " + serverName);
+        mcpReconnectButton.setManaged(disconnected);
+        mcpReconnectButton.setVisible(disconnected);
+        mcpReconnectButton.setDisable(mcpDiscoveryInProgress);
     }
 
     void showAboutDialog() {
@@ -315,15 +351,204 @@ public class MainAppController implements Constants {
         return currentActorType.label();
     }
 
+    void discoverMcpServers() {
+        if (mcpShuttingDown || mcpDiscoveryInProgress) {
+            return;
+        }
+        mcpDiscoveryInProgress = true;
+        mcpReconnectButton.setDisable(true);
+        mcpStartup.discover().whenComplete((servers, error) -> Platform.runLater(() -> {
+            if (mcpShuttingDown) {
+                finishMcpDiscovery();
+                return;
+            }
+            if (error != null) {
+                LOG.log(Level.WARNING, "MCP server discovery failed", unwrap(error));
+                finishMcpDiscovery();
+                return;
+            }
+            if (servers.isEmpty()) {
+                finishMcpDiscovery();
+                return;
+            }
+
+            if (servers.size() == 1) {
+                connectToMcpServer(servers.getFirst());
+            } else {
+                chooseMcpServer(servers);
+            }
+        }));
+    }
+
+    void mcpStartup(McpStartup startup) {
+        this.mcpStartup = startup;
+    }
+
+    void closeMcpSession() {
+        mcpShuttingDown = true;
+        disconnectMcpSession();
+    }
+
+    @FXML
+    void reconnectMcpServer() {
+        if (mcpShuttingDown || mcpDiscoveryInProgress) {
+            return;
+        }
+        disconnectMcpSession();
+        discoverMcpServers();
+    }
+
+    void disconnectMcpSession() {
+        if (mcpSession != null) {
+            closeSession(mcpSession);
+            mcpSession = null;
+            mcpToolProvider = null;
+        }
+        mcpSession = null;
+        mcpToolProvider = null;
+        updateMcpConnectionStatus(null);
+    }
+
+    private void finishMcpDiscovery() {
+        mcpDiscoveryInProgress = false;
+        mcpReconnectButton.setDisable(false);
+    }
+
+    private void chooseMcpServer(List<DiscoveredServer> servers) {
+        List<String> choices = servers.stream()
+            .map(server -> server.name() + " (" + server.endpoint() + ")")
+            .toList();
+        ChoiceDialog<String> dialog = new ChoiceDialog<>(choices.getFirst(), choices);
+        dialog.setTitle("Connect to UzzoMCP");
+        dialog.setHeaderText("Choose an MCP server for this Viber session");
+        dialog.setContentText("Server:");
+        dialog.initModality(Modality.NONE);
+        dialog.setOnHidden(event -> Optional.ofNullable(dialog.getResult())
+            .map(choices::indexOf)
+            .filter(index -> index >= 0)
+            .map(servers::get)
+            .ifPresentOrElse(this::connectToMcpServer, this::finishMcpDiscovery));
+        if (owner != null && owner.getScene() != null) {
+            dialog.initOwner(owner);
+        }
+        dialog.show();
+    }
+
+    private void connectToMcpServer(DiscoveredServer server) {
+        mcpStartup.connect(server).whenComplete((connection, error) -> Platform.runLater(() -> {
+            if (error != null) {
+                LOG.log(Level.WARNING, "Could not connect to MCP server " + server.name(), unwrap(error));
+                finishMcpDiscovery();
+                return;
+            }
+            if (mcpShuttingDown) {
+                closeSession(connection.session());
+                finishMcpDiscovery();
+                return;
+            }
+            McpSession connectedSession = connection.session();
+            mcpSession = connectedSession;
+            mcpConnectionEstablished = true;
+            mcpToolProvider = new McpToolProvider(
+                connectedSession.toolProvider(),
+                failure -> reportMcpServerLost(connectedSession, server.name(), failure)
+            );
+            agentNeedsMcpRefresh = true;
+            finishMcpDiscovery();
+            updateMcpConnectionStatus(server.name());
+            switch (connection.registrationStatus()) {
+                case GRANTED -> {
+                }
+                case DENIED -> showMcpRegistrationWarning(
+                    "UzzoMCP access denied",
+                    "Viber is connected to " + server.name()
+                        + ", but access to the working directory was denied. Protected tools may return errors."
+                );
+                case FAILED -> {
+                    Exception failure = connection.registrationFailure();
+                    LOG.log(Level.WARNING, "Could not register Viber with MCP server " + server.name(), failure);
+                    String reason = failure.getMessage() == null
+                        ? failure.getClass().getSimpleName()
+                        : failure.getMessage();
+                    showMcpRegistrationWarning(
+                        "UzzoMCP registration failed",
+                        "Viber is connected to " + server.name()
+                            + ", but registration failed: " + reason
+                    );
+                }
+            }
+        }));
+    }
+
+    private void showMcpRegistrationWarning(String title, String message) {
+        Alert alert = new Alert(Alert.AlertType.WARNING);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        if (owner != null && owner.getScene() != null) {
+            alert.initOwner(owner);
+        }
+        alert.show();
+    }
+
+    private void reportMcpServerLost(McpSession lostSession, String serverName, Throwable failure) {
+        Platform.runLater(() -> {
+            if (mcpSession != lostSession) {
+                return;
+            }
+            LOG.log(Level.WARNING, "Lost connection to MCP server " + serverName, failure);
+            mcpSession = null;
+            mcpToolProvider = null;
+            updateMcpConnectionStatus(null);
+            CompletableFuture.runAsync(() -> closeSession(lostSession));
+
+            String reason = failure.getMessage() == null
+                ? failure.getClass().getSimpleName()
+                : failure.getMessage();
+            Alert alert = new Alert(Alert.AlertType.ERROR);
+            alert.setTitle("MCP server connection lost");
+            alert.setHeaderText(null);
+            alert.setContentText("The MCP server connection was lost (" + serverName + "): " + reason);
+            if (owner != null && owner.getScene() != null) {
+                alert.initOwner(owner);
+            }
+            alert.show();
+        });
+    }
+
+    private void closeSession(McpSession session) {
+        try {
+            session.close();
+        } catch (Exception e) {
+            LOG.log(Level.WARNING, "Could not close the MCP session", e);
+        }
+    }
+
+    private Throwable unwrap(Throwable error) {
+        return error instanceof CompletionException && error.getCause() != null
+            ? error.getCause()
+            : error;
+    }
+
     public ScopeActor createScopeActor() {
         if (!hasApiKey()) {
             return null;
         }
-        return new ScopeActor(chatModel(), new ViberGUIAskTools(this::human), fileSystemTools());
+        return new ScopeActor(
+            chatModel(),
+            new ViberGUIAskTools(this::human),
+            mcpToolProvider == null ? fileSystemTools() : null,
+            mcpToolProvider
+        );
     }
 
     private StoryActor createStoryActor() {
-        return new StoryActor(chatModel(), new ViberGUIAskTools(this::human), fileSystemTools());
+        return new StoryActor(
+            chatModel(),
+            new ViberGUIAskTools(this::human),
+            mcpToolProvider == null ? fileSystemTools() : null,
+            mcpToolProvider
+        );
     }
 
     /**
@@ -336,11 +561,25 @@ public class MainAppController implements Constants {
         if (!hasApiKey()) {
             throw new IllegalStateException("An API key is required to initialize CodingActor");
         }
-        return new CodingActor(chatModel(), new ViberGUIAskTools(this::human), fileSystemTools());
+        return new CodingActor(
+            chatModel(),
+            new ViberGUIAskTools(this::human),
+            mcpToolProvider == null ? fileSystemTools() : null,
+            mcpToolProvider
+        );
     }
 
     private LangChain4jActor createLangChain4jActor() {
-        return new LangChain4jActor(chatModel(), defaultTools(), options.systemPrompt());
+        if (mcpToolProvider == null) {
+            return new LangChain4jActor(chatModel(), defaultTools(), options.systemPrompt());
+        }
+        return new LangChain4jActor(
+            chatModel(),
+            List.of(),
+            options.systemPrompt(),
+            new ViberGUIAskTools(this::human),
+            mcpToolProvider
+        );
     }
 
     private boolean hasApiKey() {
@@ -353,7 +592,7 @@ public class MainAppController implements Constants {
 
     private static FileSystemTools fileSystemTools() {
         try {
-            return new FileSystemTools(".");
+            return new FileSystemTools(Paths.get("."));
         } catch (Exception e) {
             throw new RuntimeException("Failed to initialize FileSystemTools", e);
         }
@@ -509,6 +748,7 @@ public class MainAppController implements Constants {
             this.currentActor = fxActor;
             this.currentActorType = ActorType.FX;
             this.actorMemoryChat = null;
+            this.agentNeedsMcpRefresh = false;
             updateActorMenuSelection();
             conversation.render(conversationModel);
             radialError = null;
@@ -542,6 +782,7 @@ public class MainAppController implements Constants {
             this.currentActor = actor;
             this.currentActorType = type;
             this.actorMemoryChat = conversation.selectedChat();
+            this.agentNeedsMcpRefresh = false;
             updateActorMenuSelection();
             if (type == ActorType.LANGCHAIN4J) {
                 conversation.render(actor.conversation());
@@ -582,6 +823,7 @@ public class MainAppController implements Constants {
             this.currentActor = actor;
             this.currentActorType = ActorType.CODING;
             this.actorMemoryChat = conversation.selectedChat();
+            this.agentNeedsMcpRefresh = false;
             radialError = null;
             updateActorMenuSelection();
             closeDevModeWindow();
@@ -608,6 +850,27 @@ public class MainAppController implements Constants {
         // Keep working on the same chat until it is archived
         if (isActivityActor(currentActorType)) {
             selectCurrentChat();
+        }
+        if (mcpConnectionEstablished && mcpSession == null) {
+            final ConversationManager.Turn turn = conversationManager.prompt(text);
+            final Chat chat = turn.chat();
+            if (turn.newChat()) {
+                conversation.render(chat);
+            } else {
+                conversation.render(chat, turn.prompt());
+            }
+            ErrorMessage disconnected = new ErrorMessage(
+                "MCP server is disconnected. Reconnect before sending prompts.",
+                null
+            );
+            chat.addMessage(disconnected);
+            conversation.render(chat, disconnected);
+            prompt.clear();
+            prompt.requestFocus();
+            return;
+        }
+        if (!refreshAgentForMcpConnection()) {
+            return;
         }
         if (!prepareAgentForChat(conversation.selectedChat())) {
             return;
@@ -686,6 +949,29 @@ public class MainAppController implements Constants {
             return true;
         } catch (RuntimeException e) {
             LOG.log(Level.SEVERE, "Failed to reset " + currentActorType.label() + " for a new chat", e);
+            showRadialError(currentActorType.label() + " unavailable: " + e.getMessage());
+            return false;
+        }
+    }
+
+    private boolean refreshAgentForMcpConnection() {
+        if (!agentNeedsMcpRefresh) {
+            return true;
+        }
+        if (!(currentActor instanceof AgentActorBase)) {
+            agentNeedsMcpRefresh = false;
+            return true;
+        }
+        try {
+            Actor refreshedActor = createAgentActor(currentActorType);
+            currentActor = refreshedActor;
+            actorMemoryChat = null;
+            agentNeedsMcpRefresh = false;
+            radialError = null;
+            updateHub();
+            return true;
+        } catch (RuntimeException e) {
+            LOG.log(Level.SEVERE, "Failed to refresh " + currentActorType.label() + " with MCP tools", e);
             showRadialError(currentActorType.label() + " unavailable: " + e.getMessage());
             return false;
         }

@@ -1,0 +1,179 @@
+package ste.ai.viber.mcp;
+
+import static org.assertj.core.api.BDDAssertions.then;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+
+import dev.langchain4j.service.tool.ToolProvider;
+import dev.langchain4j.service.tool.ToolProviderResult;
+
+import org.junit.jupiter.api.Test;
+
+import ste.uzzo.mcp.client.DiscoveredServer;
+
+class McpStartupTest {
+
+    @Test
+    void discovers_servers_on_a_background_executor() throws Exception {
+        try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
+            Thread caller = Thread.currentThread();
+            AtomicReference<Thread> discoveryThread = new AtomicReference<>();
+            DiscoveredServer server = new DiscoveredServer("Uzzo", "127.0.0.1", 8990, "/mcp", "");
+            McpStartup startup = new McpStartup(executor, () -> {
+                discoveryThread.set(Thread.currentThread());
+                return List.of(server);
+            }, ignored -> new TestMcpSession());
+
+            List<DiscoveredServer> result = startup.discover().get(2, TimeUnit.SECONDS);
+
+            then(result).containsExactly(server);
+            then(discoveryThread.get()).isNotSameAs(caller);
+        }
+    }
+
+    @Test
+    void connects_to_only_the_selected_server_on_a_background_executor() throws Exception {
+        try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
+            DiscoveredServer server = new DiscoveredServer("Uzzo", "127.0.0.1", 8990, "/mcp", "");
+            TestMcpSession session = new TestMcpSession();
+            AtomicReference<DiscoveredServer> connectedServer = new AtomicReference<>();
+            AtomicReference<Thread> connectionThread = new AtomicReference<>();
+            McpStartup startup = new McpStartup(executor, List::of, selected -> {
+                connectedServer.set(selected);
+                connectionThread.set(Thread.currentThread());
+                return session;
+            }, () -> Path.of("/work/acme"));
+
+            McpStartup.Connection result = startup.connect(server).get(2, TimeUnit.SECONDS);
+
+            then(result.session()).isSameAs(session);
+            then(connectedServer.get()).isSameAs(server);
+            then(connectionThread.get()).isNotSameAs(Thread.currentThread());
+            then(session.registrationThread).isNotSameAs(Thread.currentThread());
+        }
+    }
+
+    @Test
+    void registers_viber_with_the_read_write_grant_for_the_working_directory() throws Exception {
+        try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
+            TestMcpSession session = new TestMcpSession();
+            McpStartup startup = new McpStartup(executor, List::of, ignored -> session, () -> Path.of("/work/acme"));
+            DiscoveredServer server = new DiscoveredServer("Uzzo", "127.0.0.1", 8990, "/mcp", "");
+
+            McpStartup.Connection connection = startup.connect(server).get(2, TimeUnit.SECONDS);
+
+            then(session.agentName).isEqualTo("Viber");
+            then(session.agentId).matches("[0-9a-fA-F-]{36}");
+            then(session.baseDirectory).isEqualTo(Path.of("/work/acme"));
+            then(session.grants).containsExactly("fs:rw:/work/acme");
+            then(connection.registrationStatus()).isEqualTo(McpStartup.RegistrationStatus.GRANTED);
+        }
+    }
+
+    @Test
+    void a_denied_grant_keeps_the_mcp_session_connected() throws Exception {
+        try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
+            TestMcpSession session = new TestMcpSession();
+            session.grantAccepted = false;
+            McpStartup startup = new McpStartup(executor, List::of, ignored -> session, () -> Path.of("/work/acme"));
+            DiscoveredServer server = new DiscoveredServer("Uzzo", "127.0.0.1", 8990, "/mcp", "");
+
+            McpStartup.Connection connection = startup.connect(server).get(2, TimeUnit.SECONDS);
+
+            then(connection.session()).isSameAs(session);
+            then(connection.registrationStatus()).isEqualTo(McpStartup.RegistrationStatus.DENIED);
+            then(connection.registrationFailure()).isNull();
+        }
+    }
+
+    @Test
+    void a_registration_failure_keeps_the_mcp_session_and_reports_the_error() throws Exception {
+        try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
+            TestMcpSession session = new TestMcpSession();
+            IllegalStateException failure = new IllegalStateException("registration rejected");
+            session.registrationFailure = failure;
+            McpStartup startup = new McpStartup(executor, List::of, ignored -> session, () -> Path.of("/work/acme"));
+            DiscoveredServer server = new DiscoveredServer("Uzzo", "127.0.0.1", 8990, "/mcp", "");
+
+            McpStartup.Connection connection = startup.connect(server).get(2, TimeUnit.SECONDS);
+
+            then(connection.session()).isSameAs(session);
+            then(connection.registrationStatus()).isEqualTo(McpStartup.RegistrationStatus.FAILED);
+            then(connection.registrationFailure()).isSameAs(failure);
+        }
+    }
+
+    @Test
+    void discovery_returns_no_servers_without_attempting_a_connection() throws Exception {
+        try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
+            AtomicReference<DiscoveredServer> connectedServer = new AtomicReference<>();
+            McpStartup startup = new McpStartup(executor, List::of, server -> {
+                connectedServer.set(server);
+                return new TestMcpSession();
+            });
+
+            List<DiscoveredServer> result = startup.discover().get(2, TimeUnit.SECONDS);
+
+            then(result).isEmpty();
+            then(connectedServer.get()).isNull();
+        }
+    }
+
+    @Test
+    void connection_failures_are_reported_to_the_caller() throws Exception {
+        try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
+            IllegalStateException failure = new IllegalStateException("server unavailable");
+            McpStartup startup = new McpStartup(executor, List::of, server -> {
+                throw failure;
+            });
+            DiscoveredServer server = new DiscoveredServer("Uzzo", "127.0.0.1", 8990, "/mcp", "");
+
+            Throwable reported = null;
+            try {
+                startup.connect(server).get(2, TimeUnit.SECONDS);
+            } catch (ExecutionException e) {
+                reported = e.getCause();
+            }
+
+            then(reported).isSameAs(failure);
+        }
+    }
+
+    private static final class TestMcpSession implements McpSession {
+        private boolean grantAccepted = true;
+        private Exception registrationFailure;
+        private String agentName;
+        private String agentId;
+        private Path baseDirectory;
+        private List<String> grants;
+        private Thread registrationThread;
+
+        @Override
+        public ToolProvider toolProvider() {
+            return request -> ToolProviderResult.builder().build();
+        }
+
+        @Override
+        public boolean registerAgent(String name, String id, Path basedir, List<String> requestedGrants) throws Exception {
+            registrationThread = Thread.currentThread();
+            agentName = name;
+            agentId = id;
+            baseDirectory = basedir;
+            grants = requestedGrants;
+            if (registrationFailure != null) {
+                throw registrationFailure;
+            }
+            return grantAccepted;
+        }
+
+        @Override
+        public void close() {
+        }
+    }
+}

@@ -19,6 +19,7 @@ import dev.langchain4j.model.chat.StreamingChatModel;
 import picocli.CommandLine;
 
 import java.io.InputStreamReader;
+import java.nio.file.Paths;
 
 import ste.ai.viber.renderer.StringRenderer;
 import ste.llm.chat.model.Conversation;
@@ -28,6 +29,7 @@ import ste.llm.tools.InputTool;
 public class ViberApplication extends Application {
 
     private static final Logger LOG = Logger.getLogger(ViberApplication.class.getName());
+    private MainAppController mainAppController;
 
     public static HostServices HOST = null;
 
@@ -64,9 +66,11 @@ public class ViberApplication extends Application {
             Conversation conversation = new Conversation();
 
             MainAppWindow window = new MainAppWindow(conversation, options, primaryStage);
+            mainAppController = window.getController();
             primaryStage.setScene(newScene(window.getRoot()));
             configureMainWindow(primaryStage, Screen.getPrimary().getVisualBounds());
             primaryStage.show();
+            mainAppController.discoverMcpServers();
 
             if (options.isShowLog()) {
                 ste.ai.viber.log.LogViewerWindow.show();
@@ -116,7 +120,7 @@ public class ViberApplication extends Application {
         try {
             return new LangChain4jActor(
                 chatModel,
-                List.of(new InputTool(), new FileSystemTools(System.getProperty("user.dir"))),
+                List.of(new InputTool(), new FileSystemTools(Paths.get(System.getProperty("user.dir")))),
                 options.systemPrompt()
             );
         } catch (Exception e) {
@@ -126,6 +130,13 @@ public class ViberApplication extends Application {
 
     public static void main(String[] args) {
         Application.launch(ViberApplication.class, args);
+    }
+
+    @Override
+    public void stop() {
+        if (mainAppController != null) {
+            mainAppController.closeMcpSession();
+        }
     }
 
     // --------------------------------------------------------- private methods
