@@ -1,0 +1,49 @@
+# Chat canvas: notes
+
+Chat management moves from tabs to a canvas of chat columns. The rest of the
+application does not change.
+
+Mockup: screen "C · Viber chat canvas" in
+https://claude.ai/artifact/2EE1dckE4JvdzHgQatim9p
+
+## Decisions on existing stories
+
+| Story | Decision |
+|---|---|
+| US-000001 | `Chat` gets a title, nothing else for now. A chat may start empty. |
+| US-000014, 018, 020, 042, 043, 084 | Accepted: columns replace tabs. |
+| US-000061 | Can probably be discarded. |
+| US-000062 | Unchanged: forget asks for confirmation. |
+| US-000077, 078, 079 | Activity indicator goes in the column header. |
+| US-000021, 035, 048, 054, 060, 083 | Unchanged: one input area below the canvas, with the radial menu, acting on the active chat. |
+| US-000063, 081, 082, 094, 095 | Unchanged. |
+| US-000026, 033 | The active chat must be clearly indicated (needs a new story). |
+
+## Features with no user story
+
+To be scoped later. In the implementation they should look as in the mockup,
+even where they do not work yet.
+
+| Feature | In the mockup |
+|---|---|
+| Active chat indication | Dark border, shadow, "Active" badge, "To:" line above the prompt. |
+| Breadcrumbs | Conversation switcher, parent chats, position "n/total" with previous/next and jump list. |
+| Conversation switching | Menu on the first breadcrumb. |
+| Action tab | Vertical bar outside the top right of each chat: focus, collapse, wrap-up, summarize, forget. |
+| Focus | Shows one chat, collapses the others. |
+| Collapse | Chat becomes a 200x200 square with number, title and message count. Click to expand. |
+| Wrap-up | Dialog with title and summary; new chat opens next to the source, source marked "Wrapped up". |
+| Summarize | Replaces the chat content with a summary. |
+| Context usage bar | Thin bar on top of each chat. |
+| Zoom and fit view | Controls at the bottom right of the canvas. |
+| Pan | Drag the empty canvas. |
+| Sticky header and action tab | Stay visible while scrolling a long chat. |
+
+## Open points
+
+- Breadcrumb parents and the "Wrapped up" badge need a parent and a status on
+  `Chat`, beyond the title.
+- US-000083 says a new chat gets no memory from other chats; wrap-up passes a
+  summary. Say whether that is allowed.
+- `Chat` (in uzzo-llm) currently requires a first prompt, so an empty chat has
+  no model object until the first prompt is sent.
