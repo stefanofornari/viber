@@ -26,23 +26,22 @@ even where they do not work yet.
 
 | Feature | In the mockup |
 |---|---|
-| Active chat indication | Dark border, shadow, "Active" badge, "To:" line above the prompt. |
+| Active chat indication | Dark border, shadow, "To:" line above the prompt. No status label: the header shows only `#n title`. |
 | Breadcrumbs | Conversation switcher, parent chats, position "n/total" with previous/next and jump list. |
 | Conversation switching | Menu on the first breadcrumb. |
 | Action tab | Vertical bar outside the top right of each chat: focus, collapse, wrap-up, summarize, forget. |
 | Focus | Shows one chat, collapses the others. |
 | Collapse | Chat becomes a 200x200 square with number, title and message count. Click to expand. |
-| Wrap-up | Dialog with title and summary; new chat opens next to the source, source marked "Wrapped up". |
+| Wrap-up | Dialog with title and summary; new chat opens next to the source. |
 | Summarize | Replaces the chat content with a summary. |
-| Context usage bar | Thin bar on top of each chat. |
+| Memory usage bar | Thin bar on top of each chat, measuring the memory consumed by that chat. |
 | Zoom and fit view | Controls at the bottom right of the canvas. |
 | Pan | Drag the empty canvas. |
 | Sticky header and action tab | Stay visible while scrolling a long chat. |
 
 ## Open points
 
-- Breadcrumb parents and the "Wrapped up" badge need a parent and a status on
-  `Chat`, beyond the title.
+- Breadcrumb parents need a parent on `Chat`, beyond the title.
 - US-000083 says a new chat gets no memory from other chats; wrap-up passes a
   summary. Say whether that is allowed.
 - `Chat` (in uzzo-llm) currently requires a first prompt, so an empty chat has
