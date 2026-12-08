@@ -20,10 +20,11 @@ package ste.ai.viber.actor;
 import dev.langchain4j.memory.chat.MessageWindowChatMemory;
 import dev.langchain4j.model.chat.StreamingChatModel;
 import dev.langchain4j.service.TokenStream;
+import dev.langchain4j.service.tool.ToolProvider;
+import java.nio.file.Paths;
 import ste.ai.viber.tools.ViberGUIAskTools;
 import ste.llm.tools.FileSystemTools;
 import ste.llm.chat.model.Chat;
-import ste.llm.chat.model.ChatMessage;
 import ste.llm.chat.model.ToolExecutionMessage;
 import ste.uzzo.agent.UzzoAgentBuilder;
 import ste.uzzo.agent.code.UzzoCodeAgent;
@@ -67,19 +68,45 @@ public class CodingActor extends AgentActorBase {
      * @param fileSystemTools the tools exposed to the coding agent
      */
     public CodingActor(final StreamingChatModel chatModel, final AskTools askTools, final FileSystemTools fileSystemTools) {
+        this(chatModel, askTools, fileSystemTools, null);
+    }
+
+    /**
+     * Creates a coding actor with either local filesystem tools or an MCP tool provider.
+     *
+     * @param chatModel the streaming chat model used by the coding agent
+     * @param askTools the tools used by the coding agent to interact with the user
+     * @param fileSystemTools local filesystem tools, or null when MCP tools replace them
+     * @param mcpToolProvider MCP tools, or null when using local filesystem tools
+     */
+    public CodingActor(
+        final StreamingChatModel chatModel,
+        final AskTools askTools,
+        final FileSystemTools fileSystemTools,
+        final ToolProvider mcpToolProvider
+    ) {
         super();
         requireNonNull(chatModel, "chatModel");
         requireNonNull(askTools, "askTools");
-        requireNonNull(fileSystemTools, "fileSystemTools");
+        if (fileSystemTools == null && mcpToolProvider == null) {
+            requireNonNull(fileSystemTools, "fileSystemTools");
+        }
 
         this.askTools = askTools;
         this.fileSystemTools = fileSystemTools;
 
-        agent = UzzoAgentBuilder.CodeAgentBuilder()
+        var builder = UzzoAgentBuilder.CodeAgentBuilder()
             .streamingChatModel(chatModel)
-            .chatMemory(MessageWindowChatMemory.withMaxMessages(Integer.MAX_VALUE))
-            .tools(askTools, fileSystemTools)
-            .build();
+            .chatMemory(MessageWindowChatMemory.withMaxMessages(Integer.MAX_VALUE));
+        if (fileSystemTools != null) {
+            builder.tools(askTools, fileSystemTools);
+        } else {
+            builder.tools(askTools);
+        }
+        if (mcpToolProvider != null) {
+            builder.toolProviders(mcpToolProvider);
+        }
+        agent = builder.build();
     }
 
     @Override
@@ -107,7 +134,7 @@ public class CodingActor extends AgentActorBase {
      */
     private static FileSystemTools defaultFileSystemTools() {
         try {
-            return new FileSystemTools(System.getProperty("user.dir"));
+            return new FileSystemTools(Paths.get(System.getProperty("user.dir")));
         } catch (RuntimeException e) {
             throw e;
         } catch (Exception e) {

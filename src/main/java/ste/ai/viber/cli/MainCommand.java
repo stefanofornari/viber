@@ -9,6 +9,7 @@ import ste.ai.viber.actor.StdInStdOutActor;
 import ste.ai.viber.cli.command.CLIOptions;
 
 import java.io.InputStreamReader;
+import java.nio.file.Paths;
 import java.util.List;
 
 import java.util.concurrent.Callable;
@@ -90,7 +91,7 @@ public class MainCommand implements Callable<Integer> {
         try {
             return new LangChain4jActor(
                 chatModel,
-                List.of(new InputTool(), new FileSystemTools(System.getProperty("user.dir"))),
+                List.of(new InputTool(), new FileSystemTools(Paths.get(System.getProperty("user.dir")))),
                 options.systemPrompt()
             );
         } catch (Exception e) {

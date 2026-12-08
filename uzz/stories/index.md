@@ -121,9 +121,24 @@ This index lists the user stories derived from `stories/scope.md`.
 | [US-000075](storyeditor/US-000075/US-000075.md) | UserStoryEditor in the Manual Actor Dev Mode Window | DONE |
 | [US-000076](storyeditor/US-000076/US-000076.md) | Constrain Dependencies to Existing User Stories (deferred) | TODO |
 
+### mcp
+
+| ID | Title | Status |
+|----|-------|--------|
+| [US-000088](mcp/US-000088/US-000088.md) | Discover an MCP Server and Establish Startup Tool Availability | DONE |
+| [US-000089](mcp/US-000089/US-000089.md) | Choose an MCP Server | DONE |
+| [US-000090](mcp/US-000090/US-000090.md) | Register Viber and Report an MCP Grant or Registration Failure | DONE |
+| [US-000091](mcp/US-000091/US-000091.md) | Replace Built-In Actor Tools with MCP Server Tools | DONE |
+| [US-000092](mcp/US-000092/US-000092.md) | Render MCP Tool Calls and Results | DONE |
+| [US-000093](mcp/US-000093/US-000093.md) | Stay Disconnected When the MCP Server Is Lost | DONE |
+| [US-000094](mcp/US-000094/US-000094.md) | Reconnect to an MCP Server | DONE |
+| [US-000095](mcp/US-000095/US-000095.md) | Show MCP Connection Status | DONE |
+| [US-000096](mcp/US-000096/US-000096.md) | End the MCP Session at Viber Exit | DONE |
+
 ## Scope Reference
 
 - [Scope Overview](scope.md)
+- [UzzoMCP Feature Scope](mcp/scope.md)
 - [Chat UI Feature Scope: Scrolling, Radial Phase Selector, Chat Tab Lifecycle, Status Line, and Conversation Interruption](ui/scope.md)
 - [Prompt History Feature Scope](ui/prompt-history/scope.md)
 - [Scope Phase Feature](scope/scope.md)

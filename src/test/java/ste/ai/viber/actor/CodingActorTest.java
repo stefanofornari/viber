@@ -98,7 +98,7 @@ class CodingActorTest {
     void chat_exposes_file_system_tools_to_code_agent(@TempDir Path tempDir) throws Exception {
         DummyStreamingChatModel model = new DummyStreamingChatModel();
         model.toolChoice = ToolChoice.REQUIRED;
-        CodingActor actor = new CodingActor(model, new DummyAskTools(), new FileSystemTools(tempDir.toString()));
+        CodingActor actor = new CodingActor(model, new DummyAskTools(), new FileSystemTools(tempDir));
         Chat chat = new Chat(new PromptMessage("execute tool ReadFile"));
         List<ChatMessage> emitted = new ArrayList<>();
 

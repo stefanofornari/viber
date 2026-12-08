@@ -6,15 +6,27 @@ UzzoMCP exposes tools over Streamable HTTP at `/mcp`. A client starts an MCP ses
 
 The client library provides `ServerToolProvider`, a LangChain4j `ToolProvider`. Creating one connects to the server and initializes an MCP session. LangChain4j lists the server's tools and makes them available to the model; the model can request a tool call during the agent's conversation.
 
-The build produces `target/uzzo-mcp-client-<version>.jar`. It contains the `com.uzzomcp.client` classes, so add it and its client dependencies to the agent application. The client library uses LangChain4j MCP; JmDNS is needed when using server discovery.
+Use the client library as the Maven dependency `com.github.stefanofornari:uzzo-mcp-client:<version>`. It contains only the `ste.uzzo.mcp.client` classes and declares LangChain4j MCP and JmDNS as transitive dependencies.
+
+Add it to a Maven agent application:
+
+```xml
+<dependency>
+    <groupId>com.github.stefanofornari</groupId>
+    <artifactId>uzzo-mcp-client</artifactId>
+    <version>${uzzo-mcp.version}</version>
+</dependency>
+```
+
+And use it as in the snippet below.
 
 ```java
 import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
 
-import com.uzzomcp.client.RegistrationResult;
-import com.uzzomcp.client.ServerToolProvider;
+import ste.uzzo.mcp.client.RegistrationResult;
+import ste.uzzo.mcp.client.ServerToolProvider;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.service.AiServices;
 
@@ -61,9 +73,9 @@ When the agent should let the user choose a server, discover the candidates firs
 import java.time.Duration;
 import java.util.List;
 
-import com.uzzomcp.client.DiscoveredServer;
-import com.uzzomcp.client.ServerDiscovery;
-import com.uzzomcp.client.ServerToolProvider;
+import ste.uzzo.mcp.client.DiscoveredServer;
+import ste.uzzo.mcp.client.ServerDiscovery;
+import ste.uzzo.mcp.client.ServerToolProvider;
 
 List<DiscoveredServer> servers = ServerDiscovery.discover(Duration.ofSeconds(3));
 servers.forEach(server ->

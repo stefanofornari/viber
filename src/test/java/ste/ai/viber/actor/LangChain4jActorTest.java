@@ -93,7 +93,7 @@ class LangChain4jActorTest {
     void chat_with_filesystem_tools_creates_actor_successfully() throws Exception {
         DummyStreamingChatModel model = new DummyStreamingChatModel();
         java.nio.file.Path tempDir = java.nio.file.Files.createTempDirectory("viber-test");
-        FileSystemTools fsTools = new FileSystemTools(tempDir.toString());
+        FileSystemTools fsTools = new FileSystemTools(tempDir);
         LangChain4jActor actor = new LangChain4jActor(
             model,
             List.of(fsTools),

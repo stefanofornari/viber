@@ -11,9 +11,11 @@
 <?import javafx.scene.control.SeparatorMenuItem?>
 <?import javafx.scene.control.SplitPane?>
 <?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
 <?import ste.ai.viber.renderer.GUIRenderer?>
 
 <VBox fx:id="root" spacing="10" xmlns:fx="http://javafx.com/fxml/1" fx:controller="ste.ai.viber.cli.MainAppController">
@@ -64,6 +66,11 @@
             <children>
                 <Label fx:id="projectName" styleClass="text-small" />
                 <Label fx:id="workingDirectory" styleClass="text-small, text-muted" textOverrun="CENTER_ELLIPSIS" maxWidth="Infinity" HBox.hgrow="ALWAYS" />
+                <Label fx:id="mcpConnectionStatus" styleClass="text-small, text-muted" />
+                <Button fx:id="mcpReconnectButton" styleClass="flat, button-circle, button-icon" onAction="#reconnectMcpServer" accessibleText="Reconnect to MCP server">
+                    <graphic><FontIcon iconLiteral="fth-rotate-cw" iconSize="12" /></graphic>
+                    <tooltip><Tooltip text="Reconnect to MCP server" /></tooltip>
+                </Button>
             </children>
         </HBox>
     </children>
