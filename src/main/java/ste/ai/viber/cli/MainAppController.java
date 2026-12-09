@@ -322,6 +322,8 @@ public class MainAppController implements Constants {
         alert.setHeaderText(null);
         alert.setContentText("persistence not yet implemented");
         alert.getDialogPane().getStyleClass().add("dialog-pane");
+        alert.getDialogPane().getStylesheets().add(
+            getClass().getResource("/ste/ai/viber/ui/viber.css").toExternalForm());
         alert.show();
         return false;
     }
