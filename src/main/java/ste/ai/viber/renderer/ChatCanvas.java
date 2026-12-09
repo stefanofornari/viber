@@ -305,6 +305,7 @@ public class ChatCanvas extends ScrollPane implements Safe {
             tip.setShowDelay(javafx.util.Duration.millis(250));
             button.setTooltip(tip);
             button.setId(id);
+            button.setFocusTraversable(false);
             button.getStyleClass().addAll("flat", "chat-action");
             button.setAccessibleText(tooltip);
             button.setOnAction(e -> action.run());
