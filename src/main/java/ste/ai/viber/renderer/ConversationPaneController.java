@@ -164,11 +164,11 @@ public class ConversationPaneController implements Safe {
         return canvas.chats().isEmpty() ? null : controllerOf(canvas.chats().getLast());
     }
 
-    private Chat chatOf(ChatCanvas.ChatColumn column) {
+    Chat chatOf(ChatCanvas.ChatColumn column) {
         return ((ChatEntry) column.data()).chat();
     }
 
-    private ChatPaneController controllerOf(ChatCanvas.ChatColumn column) {
+    ChatPaneController controllerOf(ChatCanvas.ChatColumn column) {
         return ((ChatEntry) column.data()).controller();
     }
 }
