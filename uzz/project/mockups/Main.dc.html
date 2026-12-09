@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Conversation with branching chats</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#3b6290}a:hover{color:#2e3440}
+button{font:inherit;color:inherit;cursor:pointer}
+button:hover{filter:brightness(0.96)}
+input{font:inherit;color:inherit}
+</style>
+</helmet>
+<div style="position: relative; height: 100vh; min-height: 680px; display: flex; flex-direction: column; font-family: Inter, system-ui, sans-serif; font-size: 14px; color: #2e3440; background: #ffffff; overflow: hidden">
+
+  <header style="display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 10px 16px; border-bottom: 1px solid #d8dee9">
+    <div style="font-weight: 700; font-size: 15px">Add CSV export to reports</div>
+    <div style="color: #4c566a; font-size: 13px">{{chatCount}} chats</div>
+    <div style="flex-grow: 1"></div>
+    <div style="display: flex; gap: 2px; padding: 3px; background: #eceff4; border-radius: 10px">
+      <button onClick="{{showChat}}" style="border: 0; border-radius: 8px; padding: 6px 16px; font-weight: 600; background: {{chatTabBg}}">Chat</button>
+      <button onClick="{{showMap}}" style="border: 0; border-radius: 8px; padding: 6px 16px; font-weight: 600; background: {{mapTabBg}}">Map</button>
+    </div>
+  </header>
+
+  <div style="display: flex; flex-grow: 1; min-height: 0">
+
+    <nav aria-label="Chats" style="width: 248px; flex-shrink: 0; display: flex; flex-direction: column; gap: 4px; padding: 12px 10px; background: #f5f7fa; border-right: 1px solid #d8dee9; overflow-y: auto">
+      <sc-for list="{{tree}}" as="c" hint-placeholder-count="4">
+        <button onClick="{{c.open}}" style="display: flex; align-items: flex-start; gap: 8px; text-align: left; border: 1px solid {{c.border}}; background: {{c.bg}}; border-radius: 10px; padding: 9px 10px; margin-left: {{c.indent}}">
+          <span style="width: 9px; height: 9px; margin-top: 5px; border-radius: 50%; flex-shrink: 0; background: {{c.color}}"></span>
+          <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+            <span style="font-weight: 600; font-size: 13px">{{c.name}}</span>
+            <span style="font-size: 12px; color: #4c566a">{{c.meta}}</span>
+          </span>
+        </button>
+      </sc-for>
+      <button onClick="{{newChat}}" style="margin-top: 8px; min-height: 44px; border: 1px dashed #9aa5b8; background: transparent; border-radius: 10px; font-weight: 600">+ New chat from here</button>
+    </nav>
+
+    <sc-if value="{{isChat}}" hint-placeholder-val="{{true}}">
+      <main style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column">
+        <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px 24px; border-bottom: 1px solid #eceff4">
+          <span style="width: 11px; height: 11px; border-radius: 50%; background: {{cur.color}}"></span>
+          <h1 style="margin: 0; font-size: 17px">{{cur.name}}</h1>
+          <span style="font-size: 12px; color: #4c566a">{{cur.lineage}}</span>
+          <div style="flex-grow: 1"></div>
+          <button onClick="{{wrapUp}}" style="border: 0; background: #3b6290; color: #ffffff; border-radius: 8px; padding: 8px 14px; font-weight: 600">{{wrapLabel}}</button>
+        </div>
+
+        <div style="flex-grow: 1; overflow-y: auto; padding: 20px 24px; display: flex; flex-direction: column; gap: 16px">
+          <sc-for list="{{messages}}" as="m" hint-placeholder-count="3">
+            <div style="display: flex; flex-direction: column; gap: 6px; align-self: {{m.align}}; max-width: 640px">
+              <div style="background: {{m.bg}}; border: 1px solid {{m.border}}; border-radius: 14px; padding: 12px 16px; line-height: 1.55">
+                <div style="font-size: 12px; font-weight: 600; color: #4c566a; margin-bottom: 4px">{{m.who}}</div>
+                <div style="white-space: pre-wrap">{{m.text}}</div>
+                <sc-if value="{{m.hasCode}}" hint-placeholder-val="{{false}}">
+                  <pre style="margin: 10px 0 0; padding: 12px; background: #2e3440; color: #eceff4; border-radius: 8px; overflow-x: auto; font: 12px/1.6 'JetBrains Mono', monospace">{{m.code}}</pre>
+                </sc-if>
+              </div>
+              <sc-if value="{{m.isAi}}" hint-placeholder-val="{{true}}">
+                <div style="display: flex; gap: 4px; flex-wrap: wrap">
+                  <button onClick="{{m.pin}}" style="border: 0; background: #eceff4; border-radius: 6px; padding: 4px 10px; font-size: 12px">{{m.pinLabel}}</button>
+                  <button onClick="{{m.branch}}" style="border: 0; background: #eceff4; border-radius: 6px; padding: 4px 10px; font-size: 12px">Branch from here</button>
+                </div>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+
+        <div style="padding: 10px 24px 16px; display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; gap: 6px; flex-wrap: wrap">
+            <sc-for list="{{actions}}" as="a" hint-placeholder-count="4">
+              <button onClick="{{a.run}}" style="border: 1px solid #c5cddb; background: #ffffff; border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 500">{{a.label}}</button>
+            </sc-for>
+          </div>
+          <div style="display: flex; gap: 8px; border: 2px solid {{cur.color}}; border-radius: 14px; padding: 6px">
+            <input aria-label="Message" value="{{draft}}" onChange="{{setDraft}}" onKeyDown="{{onKey}}" placeholder="{{placeholder}}" style="flex-grow: 1; min-width: 0; border: 0; outline: none; padding: 8px 10px; background: transparent">
+            <button onClick="{{send}}" style="border: 0; background: #2e3440; color: #ffffff; border-radius: 10px; padding: 8px 18px; font-weight: 600">Send</button>
+          </div>
+          <div style="font-size: 12px; color: #4c566a">Sends to <strong>{{cur.name}}</strong> with {{activeCount}} context items. Nothing from other chats is included unless listed on the right.</div>
+        </div>
+      </main>
+
+      <aside aria-label="Context of this chat" style="width: 312px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px; background: #f5f7fa; border-left: 1px solid #d8dee9; overflow-y: auto">
+        <div style="display: flex; justify-content: space-between; align-items: baseline">
+          <h2 style="margin: 0; font-size: 14px">Context of this chat</h2>
+          <span style="font-size: 12px; color: #4c566a">{{tokens}}</span>
+        </div>
+        <div style="height: 6px; background: #d8dee9; border-radius: 3px; overflow: hidden"><div style="height: 6px; width: {{meter}}; background: {{cur.color}}"></div></div>
+
+        <sc-for list="{{context}}" as="i" hint-placeholder-count="3">
+          <div style="background: #ffffff; border: 1px solid #d8dee9; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px">
+            <label style="display: flex; gap: 8px; align-items: flex-start">
+              <input type="checkbox" checked="{{i.on}}" onChange="{{i.toggle}}" style="margin-top: 2px">
+              <span style="display: flex; flex-direction: column; gap: 2px; opacity: {{i.opacity}}">
+                <span style="font-weight: 600; font-size: 13px">{{i.title}}</span>
+                <span style="font-size: 12px; color: #4c566a">{{i.meta}}</span>
+              </span>
+            </label>
+            <sc-if value="{{i.stale}}" hint-placeholder-val="{{false}}">
+              <button onClick="{{i.update}}" style="align-self: flex-start; border: 0; background: #fbe9d7; color: #7a3f12; border-radius: 6px; padding: 5px 10px; font-size: 12px; font-weight: 600">Changed at source · Update copy</button>
+            </sc-if>
+          </div>
+        </sc-for>
+
+        <sc-if value="{{hasPullable}}" hint-placeholder-val="{{true}}">
+          <h3 style="margin: 8px 0 0; font-size: 13px; color: #4c566a">Pull in from other chats</h3>
+          <sc-for list="{{pullable}}" as="p" hint-placeholder-count="2">
+            <button onClick="{{p.add}}" style="display: flex; gap: 8px; text-align: left; align-items: center; background: transparent; border: 1px dashed #9aa5b8; border-radius: 10px; padding: 8px 10px">
+              <span style="width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: {{p.color}}"></span>
+              <span style="display: flex; flex-direction: column"><span style="font-size: 13px; font-weight: 500">+ {{p.title}}</span><span style="font-size: 12px; color: #4c566a">{{p.from}}</span></span>
+            </button>
+          </sc-for>
+        </sc-if>
+      </aside>
+    </sc-if>
+
+    <sc-if value="{{isMap}}" hint-placeholder-val="{{false}}">
+      <main style="flex: 1 1 0; min-width: 0; overflow: auto; padding: 24px">
+        <h1 style="margin: 0 0 4px; font-size: 18px">How context flowed</h1>
+        <p style="margin: 0 0 20px; color: #4c566a">Each indent is a branch. Click a chat to resume it with its own context.</p>
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <sc-for list="{{tree}}" as="c" hint-placeholder-count="4">
+            <div style="margin-left: {{c.mapIndent}}; max-width: 520px; display: flex; flex-direction: column; gap: 6px">
+              <div style="font-size: 12px; color: #4c566a">{{c.carried}}</div>
+              <button onClick="{{c.open}}" style="text-align: left; background: #ffffff; border: 1px solid #c5cddb; border-top: 4px solid {{c.color}}; border-radius: 10px; padding: 12px 16px; display: flex; flex-direction: column; gap: 4px">
+                <span style="font-weight: 700">{{c.name}}</span>
+                <span style="font-size: 13px; color: #4c566a">{{c.meta}}</span>
+                <span style="font-size: 13px">{{c.outputs}}</span>
+              </button>
+            </div>
+          </sc-for>
+        </div>
+      </main>
+    </sc-if>
+  </div>
+
+  <sc-if value="{{branching}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; background: rgba(46,52,64,0.45); display: flex; align-items: center; justify-content: center; padding: 16px">
+      <div role="dialog" aria-label="Start a new chat" style="width: 560px; max-width: 100%; max-height: 100%; overflow-y: auto; box-sizing: border-box; background: #ffffff; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 24px 60px rgba(46,52,64,0.3)">
+        <h2 style="margin: 0; font-size: 18px">New chat from “{{cur.name}}”</h2>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 13px">What do you want to do next?
+          <input value="{{newName}}" onChange="{{setName}}" placeholder="e.g. Document the export feature" style="border: 1px solid #c5cddb; border-radius: 8px; padding: 10px 12px; font-weight: 400">
+        </label>
+        <div style="font-weight: 600; font-size: 13px">What comes with you?</div>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap">
+          <sc-for list="{{presets}}" as="p" hint-placeholder-count="3">
+            <button onClick="{{p.apply}}" style="border: 1px solid #c5cddb; background: {{p.bg}}; border-radius: 999px; padding: 6px 14px; font-size: 13px">{{p.label}}</button>
+          </sc-for>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <sc-for list="{{picks}}" as="i" hint-placeholder-count="3">
+            <label style="display: flex; gap: 10px; align-items: center; border: 1px solid #d8dee9; border-radius: 10px; padding: 9px 12px">
+              <input type="checkbox" checked="{{i.on}}" onChange="{{i.toggle}}">
+              <span style="flex-grow: 1; font-size: 13px; font-weight: 500">{{i.title}}</span>
+              <span style="font-size: 12px; color: #4c566a">{{i.meta}}</span>
+            </label>
+          </sc-for>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px">
+          <span style="font-size: 13px; color: #4c566a">Starts with {{pickTokens}}</span>
+          <div style="flex-grow: 1"></div>
+          <button onClick="{{cancel}}" style="border: 0; background: #eceff4; border-radius: 8px; padding: 9px 16px">Cancel</button>
+          <button onClick="{{create}}" style="border: 0; background: #3b6290; color: #ffffff; border-radius: 8px; padding: 9px 16px; font-weight: 600">Start chat</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const it = (id, title, kind, tk, extra) => Object.assign({ id, title, kind, tk, on: true }, extra || {});
+    this.state = {
+      cur: 'impl', view: 'chat', draft: {}, branch: null, nextN: 1,
+      chats: [
+        { id: 'design', name: 'Design the export format', parent: null, done: true, color: '#3b6290',
+          ctx: [it('req', 'Requirements.md', 'File', 1800), it('fmt', 'Decision: RFC 4180, UTF-8, ; separator', 'Decision', 120), it('sum1', 'Summary: export format', 'Summary', 300)],
+          msgs: [{ me: true, text: 'Users need to export the monthly report. What format should we use?' }, { text: 'CSV following RFC 4180, UTF-8 with BOM so Excel opens it correctly. Since your users are in Italy, make ";" the default separator.' }] },
+        { id: 'impl', name: 'Implement CsvExporter', parent: 'design', done: false, color: '#9a5322',
+          ctx: [it('sum1', 'Summary: export format', 'Summary', 300, { from: 'design' }), it('fmt', 'Decision: RFC 4180, UTF-8, ; separator', 'Decision', 120, { from: 'design', stale: true }), it('rep', 'Report.java', 'File', 2400), it('exp', 'CsvExporter.java', 'Output', 900)],
+          msgs: [{ me: true, text: 'Write a CsvExporter for the Report class.' }, { text: 'Here is a first version. It streams rows, so large reports are not held in memory.', code: 'public final class CsvExporter {\n    public void export(Report r, Writer out) throws IOException {\n        for (Row row : r.rows()) {\n            out.write(join(row.cells()));\n            out.write("\\r\\n");\n        }\n    }\n}' }] },
+        { id: 'tests', name: 'Test quoting edge cases', parent: 'impl', done: false, color: '#2b6c6c',
+          ctx: [it('exp', 'CsvExporter.java', 'Output', 900, { from: 'impl' }), it('fmt', 'Decision: RFC 4180, UTF-8, ; separator', 'Decision', 120, { from: 'design' }), it('t', 'CsvExporterTest.java', 'Output', 700)],
+          msgs: [{ me: true, text: 'Which quoting cases should we test?' }, { text: 'Cells containing the separator, double quotes, line breaks, leading spaces, and null values.' }] },
+        { id: 'ui', name: 'Add the Export button', parent: 'design', done: false, color: '#755285',
+          ctx: [it('sum1', 'Summary: export format', 'Summary', 300, { from: 'design' }), it('fx', 'ReportView.fxml', 'File', 1100)],
+          msgs: [{ me: true, text: 'Where should the Export button go?' }, { text: 'In the report toolbar, right aligned, next to Print. Disable it while the report is loading.' }] }
+      ]
+    };
+  }
+  chat(id) { return this.state.chats.find((c) => c.id === id); }
+  update(id, fn) { this.setState((s) => ({ chats: s.chats.map((c) => (c.id === id ? fn(c) : c)) })); }
+  fmtTk(n) { return n >= 1000 ? (n / 1000).toFixed(1) + 'k tokens' : n + ' tokens'; }
+  say(text, reply) {
+    const id = this.state.cur;
+    this.update(id, (c) => ({ ...c, done: false, msgs: c.msgs.concat([{ me: true, text }, { text: reply }]) }));
+  }
+  send() {
+    const id = this.state.cur;
+    const text = (this.state.draft[id] || '').trim();
+    if (!text) return;
+    const n = this.chat(id).ctx.filter((i) => i.on).length;
+    this.say(text, '(Mock reply) Answered using only the ' + n + ' items in this chat context.');
+    this.setState((s) => ({ draft: { ...s.draft, [id]: '' } }));
+  }
+  openBranch(extra) {
+    const c = this.chat(this.state.cur);
+    const items = extra && !c.ctx.some((i) => i.id === extra.id) ? c.ctx.concat([extra]) : c.ctx;
+    const picks = {};
+    items.forEach((i) => { picks[i.id] = i.kind !== 'File' && i.on; });
+    this.setState({ branch: { items, picks, name: '', preset: 'smart' } });
+  }
+  preset(p) {
+    this.setState((s) => {
+      const picks = {};
+      s.branch.items.forEach((i) => { picks[i.id] = p === 'all' ? true : p === 'none' ? false : i.kind !== 'File'; });
+      return { branch: { ...s.branch, picks, preset: p } };
+    });
+  }
+  create() {
+    const b = this.state.branch;
+    const from = this.state.cur;
+    const n = this.state.nextN;
+    const id = 'new' + n;
+    const colors = ['#3f6b2f', '#8c3b4a', '#5a5a9a'];
+    const ctx = b.items.filter((i) => b.picks[i.id]).map((i) => ({ ...i, on: true, stale: false, from: i.from || from }));
+    this.setState((s) => ({ nextN: n + 1, cur: id, view: 'chat', branch: null,
+      chats: s.chats.concat([{ id, name: b.name.trim() || 'Untitled chat ' + n, parent: from, done: false, color: colors[(n - 1) % 3], ctx, msgs: [] }]) }));
+  }
+  wrapUp() {
+    const c = this.chat(this.state.cur);
+    const sid = 'sum-' + c.id;
+    const existing = c.ctx.find((i) => i.kind === 'Summary' && !i.from);
+    const sum = existing || { id: sid, title: 'Summary: ' + c.name, kind: 'Summary', tk: 250, on: true };
+    if (!existing) this.update(c.id, (x) => ({ ...x, done: true, ctx: x.ctx.concat([sum]) }));
+    else this.update(c.id, (x) => ({ ...x, done: true }));
+    this.openBranch(existing ? null : sum);
+  }
+  renderVals() {
+    const s = this.state;
+    const cur = this.chat(s.cur);
+    const depth = (c) => (c.parent ? 1 + depth(this.chat(c.parent)) : 0);
+    const ordered = [];
+    const walk = (parent) => s.chats.filter((c) => c.parent === parent).forEach((c) => { ordered.push(c); walk(c.id); });
+    walk(null);
+    const tree = ordered.map((c) => {
+      const d = depth(c);
+      const inherited = c.ctx.filter((i) => i.from);
+      const own = c.ctx.filter((i) => !i.from);
+      return {
+        name: c.name, color: c.color,
+        meta: (c.done ? 'Wrapped up' : 'Open') + ' · ' + c.ctx.length + ' context items',
+        indent: d * 14 + 'px', mapIndent: d * 56 + 'px',
+        bg: c.id === s.cur ? '#ffffff' : 'transparent', border: c.id === s.cur ? c.color : 'transparent',
+        carried: c.parent ? '↳ carried: ' + (inherited.map((i) => i.title).join(', ') || 'nothing (fresh start)') : 'Start of the conversation',
+        outputs: own.length ? 'Added here: ' + own.map((i) => i.title).join(', ') : 'Nothing added yet',
+        open: () => this.setState({ cur: c.id, view: 'chat' })
+      };
+    });
+    const messages = cur.msgs.map((m, n) => {
+      const pid = 'pin-' + cur.id + '-' + n;
+      const pinned = cur.ctx.some((i) => i.id === pid);
+      return {
+        who: m.me ? 'You' : 'Assistant', text: m.text, code: m.code || '', hasCode: !!m.code, isAi: !m.me,
+        align: m.me ? 'flex-end' : 'flex-start', bg: m.me ? '#e5ecf6' : '#ffffff', border: m.me ? '#e5ecf6' : '#d8dee9',
+        pinLabel: pinned ? 'Pinned ✓' : 'Pin to context',
+        pin: () => { if (!pinned) this.update(cur.id, (c) => ({ ...c, ctx: c.ctx.concat([{ id: pid, title: 'Pinned: ' + m.text.slice(0, 34) + '…', kind: 'Note', tk: 150, on: true }]) })); },
+        branch: () => this.openBranch(pinned ? null : { id: pid, title: 'This reply: ' + m.text.slice(0, 30) + '…', kind: 'Note', tk: 150, on: true })
+      };
+    });
+    const context = cur.ctx.map((i) => ({
+      title: i.title, on: i.on, stale: !!i.stale, opacity: i.on ? '1' : '0.55',
+      meta: i.kind + ' · ' + this.fmtTk(i.tk) + (i.from ? ' · from ' + this.chat(i.from).name : ' · added here'),
+      toggle: () => this.update(cur.id, (c) => ({ ...c, ctx: c.ctx.map((x) => (x.id === i.id ? { ...x, on: !x.on } : x)) })),
+      update: () => this.update(cur.id, (c) => ({ ...c, ctx: c.ctx.map((x) => (x.id === i.id ? { ...x, stale: false } : x)) }))
+    }));
+    const have = {};
+    cur.ctx.forEach((i) => { have[i.id] = true; });
+    const pullable = [];
+    s.chats.filter((c) => c.id !== cur.id).forEach((c) => c.ctx.filter((i) => !i.from && i.kind !== 'File').forEach((i) => {
+      if (!have[i.id]) pullable.push({ title: i.title, from: 'from ' + c.name, color: c.color,
+        add: () => this.update(cur.id, (x) => ({ ...x, ctx: x.ctx.concat([{ ...i, on: true, from: c.id }]) })) });
+    }));
+    const total = cur.ctx.filter((i) => i.on).reduce((a, i) => a + i.tk, 0);
+    const act = (label, reply) => ({ label, run: () => this.say(label, '(Mock reply) ' + reply) });
+    const b = s.branch;
+    const picks = b ? b.items.map((i) => ({
+      title: i.title, meta: i.kind + ' · ' + this.fmtTk(i.tk), on: !!b.picks[i.id],
+      toggle: () => this.setState((st) => ({ branch: { ...st.branch, preset: 'custom', picks: { ...st.branch.picks, [i.id]: !st.branch.picks[i.id] } } }))
+    })) : [];
+    return {
+      chatCount: s.chats.length, tree,
+      isChat: s.view === 'chat', isMap: s.view === 'map',
+      chatTabBg: s.view === 'chat' ? '#ffffff' : 'transparent', mapTabBg: s.view === 'map' ? '#ffffff' : 'transparent',
+      showChat: () => this.setState({ view: 'chat' }), showMap: () => this.setState({ view: 'map' }),
+      cur: { name: cur.name, color: cur.color, lineage: cur.parent ? 'branched from ' + this.chat(cur.parent).name : 'first chat' },
+      wrapLabel: cur.done ? 'Continue in a new chat →' : 'Wrap up & continue →',
+      wrapUp: () => this.wrapUp(), newChat: () => this.openBranch(null),
+      messages,
+      actions: [act('Explain', 'Explanation of the current result.'), act('Refactor', 'Refactored version of the current result.'), act('Write tests', 'Tests for the current result.'), act('Review', 'Review notes on the current result.')],
+      draft: s.draft[s.cur] || '', placeholder: 'Message “' + cur.name + '”…',
+      setDraft: (e) => { const v = e.target.value; this.setState((st) => ({ draft: { ...st.draft, [st.cur]: v } })); },
+      onKey: (e) => { if (e.key === 'Enter') this.send(); },
+      send: () => this.send(),
+      activeCount: cur.ctx.filter((i) => i.on).length,
+      context, tokens: this.fmtTk(total), meter: Math.min(100, total / 160) + '%',
+      pullable, hasPullable: pullable.length > 0,
+      branching: !!b, picks,
+      newName: b ? b.name : '',
+      setName: (e) => { const v = e.target.value; this.setState((st) => ({ branch: { ...st.branch, name: v } })); },
+      presets: [['smart', 'Results & decisions'], ['all', 'Everything'], ['none', 'Fresh start']].map(([k, label]) => ({ label, bg: b && b.preset === k ? '#dbe5f3' : '#ffffff', apply: () => this.preset(k) })),
+      pickTokens: b ? this.fmtTk(b.items.filter((i) => b.picks[i.id]).reduce((a, i) => a + i.tk, 0)) : '',
+      cancel: () => this.setState({ branch: null }),
+      create: () => this.create()
+    };
+  }
+}
+</script>
+</body>
+</html>

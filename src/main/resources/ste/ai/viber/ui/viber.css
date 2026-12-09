@@ -555,6 +555,29 @@
 .chat-actions {
     -fx-padding: 4px;
     -fx-background-color: derive(-fx-viber-color-bg, -3%);
+    -fx-border-color: -color-border-muted;
+    -fx-border-width: 2px 2px 2px 0;
+    -fx-border-radius: 0 4px 4px 0;
+    -fx-background-radius: 0 4px 4px 0;
+}
+
+.chat-actions:active {
+    -fx-border-color: -color-fg-default;
+}
+
+.chat-actions > .button.chat-action {
+    -fx-min-width: 30px;
+    -fx-pref-width: 30px;
+    -fx-max-width: 30px;
+    -fx-min-height: 30px;
+    -fx-pref-height: 30px;
+    -fx-max-height: 30px;
+    -fx-padding: 0;
+    -fx-background-radius: 0;
+}
+
+.chat-actions > .button.chat-action.danger .ikonli-font-icon {
+    -fx-icon-color: -color-danger-fg;
 }
 
 .chat-square,
@@ -570,4 +593,33 @@
 
 .new-chat-square {
     -fx-border-style: dashed;
+}
+
+
+/*******************************************************************************
+   Canvas bar: breadcrumbs and zoom
+*******************************************************************************/
+.canvas-bar {
+    -fx-padding: 4px 10px;
+    -fx-background-color: derive(-fx-viber-color-bg, -3%);
+    -fx-border-color: transparent transparent -color-border-muted transparent;
+}
+
+.canvas-bar .crumb {
+    -fx-background-color: transparent;
+    -fx-padding: 2px 4px;
+}
+
+.canvas-bar .crumb.current {
+    -fx-font-weight: bold;
+}
+
+.canvas-bar .zoom-label {
+    -fx-min-width: 48px;
+    -fx-alignment: center;
+}
+
+.prompt-target {
+    -fx-font-size: 12px;
+    -fx-text-fill: -color-fg-default;
 }

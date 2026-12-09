@@ -403,6 +403,30 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
     }
 
     @Test
+    void prompt_area_tells_which_chat_receives_the_prompt() {
+        Conversation conversation = new Conversation()
+            .addChat(new Chat(new PromptMessage("first")))
+            .addChat(new Chat(new PromptMessage("second")));
+        MainAppController controller = loadController(conversation, null);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(controller.promptTarget.getText()).isEqualTo("To: #2 second");
+
+        interact(() -> controller.conversation.select(controller.conversation.chats().get(0)));
+
+        then(controller.promptTarget.getText()).isEqualTo("To: #1 first");
+    }
+
+    @Test
+    void main_window_shows_breadcrumbs_and_zoom_above_the_canvas() {
+        MainAppController controller = loadController(null);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(controller.getRoot().lookup("#breadcrumbs")).isNotNull();
+        then(controller.getRoot().lookup("#zoomIn")).isNotNull();
+    }
+
+    @Test
     void confirmed_forget_shows_persistence_placeholder_without_closing_the_column() {
         Conversation conversation = new Conversation().addChat(new Chat(new PromptMessage("Hello")));
         MainAppController controller = loadController(conversation, null);
