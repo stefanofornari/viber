@@ -222,7 +222,9 @@ public class GUIRenderer extends ChatCanvas implements Renderer, Safe {
     private ChatPaneView loadChatPane() throws IOException {
         FXMLLoader loader = new FXMLLoader(getClass().getResource("ChatPane.fxml"));
         Parent chatNode = loader.load();
-        return new ChatPaneView(chatNode, loader.getController());
+        final ChatPaneController controller = loader.getController();
+        controller.autoHeight();
+        return new ChatPaneView(chatNode, controller);
     }
 
     private record ChatPaneView(Parent node, ChatPaneController controller) {

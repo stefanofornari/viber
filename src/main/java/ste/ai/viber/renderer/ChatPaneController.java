@@ -132,6 +132,18 @@ public class ChatPaneController {
         hideNewMessagesIndicator();
     }
 
+    /**
+     * Makes the pane as high as its messages and removes its scrollbars, so
+     * that the chat takes all the space it needs and the canvas scrolls.
+     */
+    void autoHeight() {
+        chatScrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        chatScrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        messagesContainer.setMinHeight(80);
+        chatScrollPane.prefViewportHeightProperty().bind(messagesContainer.heightProperty());
+        root.setPrefHeight(javafx.scene.layout.Region.USE_COMPUTED_SIZE);
+    }
+
     ScrollPane chatScrollPane() {
         return chatScrollPane;
     }
