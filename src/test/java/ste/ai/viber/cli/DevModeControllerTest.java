@@ -647,7 +647,7 @@ class DevModeControllerTest extends org.testfx.framework.junit5.ApplicationTest 
             then(pane.getParent()).isNull();
             then(chat[0].messages().getLast()).isInstanceOf(ToolExecutionMessage.class);
             then(chat[0].messages().getLast().content()).isEqualTo(testCase.expectedResult());
-            Parent renderedMainChat = (Parent) mainRenderer.getTabs().getFirst().getContent();
+            Parent renderedMainChat = (Parent) mainRenderer.chats().getFirst().content();
             then(renderedMainChat.lookupAll(".message-tool-response")).hasSize(1);
             then(renderedMainChat.lookupAll(".message-tool")).isEmpty();
             then(devModeRenderer.lookupAll(".message-tool-response")).isEmpty();
