@@ -290,6 +290,13 @@ class GUIRendererTest extends org.testfx.framework.junit5.ApplicationTest {
     }
 
     private Button forgetButton(GUIRenderer renderer, int index) {
+        interact(() -> {
+            if (renderer.getScene() == null) {
+                ste.ai.viber.test.FXTestSupport.styled(new Scene(new StackPane(renderer), 700, 500));
+                renderer.applyCss();
+                renderer.layout();
+            }
+        });
         return (Button) renderer.lookupAll("#forget").toArray()[index];
     }
 
