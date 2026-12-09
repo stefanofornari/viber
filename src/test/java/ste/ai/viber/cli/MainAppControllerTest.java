@@ -423,8 +423,8 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
         MainAppController controller = loadController(null);
         WaitForAsyncUtils.waitForFxEvents();
 
-        then(controller.getRoot().lookup("#breadcrumbs")).isNotNull();
-        then(controller.getRoot().lookup("#zoomIn")).isNotNull();
+        then(controller.canvasBarSlot.lookup("#breadcrumbs")).isNotNull();
+        then(controller.canvasBarSlot.lookup("#zoomIn")).isNotNull();
     }
 
     @Test
@@ -643,7 +643,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
         then(controller.getCurrentActorType()).isEqualTo("StoryActor");
 
         // When human() is called with a QuestionsPane (simulating AskTool invocation)
-        VBox inputArea = (VBox) ((SplitPane) ((VBox) controller.getRoot()).getChildren().get(1)).getItems().get(1);
+        VBox inputArea = controller.inputArea;
         HBox promptRow = (HBox) inputArea.getChildren().get(0);
         TextArea prompt = (TextArea) promptRow.getChildren().get(1);
 
@@ -665,7 +665,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
         WaitForAsyncUtils.waitForFxEvents();
 
         SplitPane splitPane = (SplitPane) ((VBox) controller.getRoot()).getChildren().get(1);
-        then(splitPane.getItems().get(0)).isInstanceOf(GUIRenderer.class);
+        then(controller.conversation.getParent()).isSameAs(splitPane.getItems().get(0));
     }
 
     @Test
@@ -675,7 +675,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
         WaitForAsyncUtils.waitForFxEvents();
 
         SplitPane splitPane = (SplitPane) ((VBox) controller.getRoot()).getChildren().get(1);
-        then(splitPane.getItems().get(0)).isInstanceOf(GUIRenderer.class);
+        then(controller.conversation.getParent()).isSameAs(splitPane.getItems().get(0));
     }
 
     @Test
@@ -686,7 +686,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
 
         then(root.getChildren()).hasAtLeastOneElementOfType(SplitPane.class);
         then(splitPane.getItems()).hasSize(2);
-        then(splitPane.getItems().get(0)).isInstanceOf(GUIRenderer.class);
+        then(controller.conversation.getParent()).isSameAs(splitPane.getItems().get(0));
         then(splitPane.getItems().get(1)).isInstanceOf(VBox.class);
         then(splitPane.getDividerPositions()[0]).isEqualTo(0.75);
     }
@@ -1014,6 +1014,17 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
     }
 
     private Button forgetButton(GUIRenderer renderer, int index) {
+        interact(() -> {
+            if (renderer.getScene() == null) {
+                javafx.scene.Parent top = renderer;
+                while (top.getParent() != null) {
+                    top = top.getParent();
+                }
+                ste.ai.viber.test.FXTestSupport.styled(new Scene(top, 700, 500));
+                top.applyCss();
+                top.layout();
+            }
+        });
         return (Button) renderer.lookupAll("#forget").toArray()[index];
     }
 
@@ -1955,7 +1966,7 @@ private DialogPane dialogPaneWithContent(String content) {
         then(questionAsked.await(5, TimeUnit.SECONDS)).isTrue();
         WaitForAsyncUtils.waitForFxEvents();
 
-        VBox inputArea = (VBox) ((SplitPane) ((VBox) controller.getRoot()).getChildren().get(1)).getItems().get(1);
+        VBox inputArea = controller.inputArea;
         then(inputArea.getChildren().stream().anyMatch(QuestionsPane.class::isInstance)).isTrue();
 
         interact(() -> controller.prompt.fireEvent(keyEvent(KeyCode.ESCAPE)));
@@ -2098,8 +2109,8 @@ private DialogPane dialogPaneWithContent(String content) {
         VBox root = (VBox) controller.getRoot();
         then(root.getChildren()).hasAtLeastOneElementOfType(SplitPane.class);
         SplitPane splitPane = (SplitPane) root.getChildren().get(1);
-        then(splitPane.getItems().get(0)).isInstanceOf(GUIRenderer.class);
-        VBox inputArea = (VBox) splitPane.getItems().get(1);
+        then(controller.conversation.getParent()).isSameAs(splitPane.getItems().get(0));
+        VBox inputArea = controller.inputArea;
         HBox promptRow = (HBox) inputArea.getChildren().get(0);
         TextArea prompt = (TextArea) promptRow.getChildren().get(1);
         then(prompt.getId()).isEqualTo("prompt");
@@ -2143,7 +2154,7 @@ private DialogPane dialogPaneWithContent(String content) {
         MainAppController controller = loadController(new Conversation(), null);
         VBox root = (VBox) controller.getRoot();
         SplitPane splitPane = (SplitPane) root.getChildren().get(1);
-        VBox inputArea = (VBox) splitPane.getItems().get(1);
+        VBox inputArea = controller.inputArea;
         HBox promptRow = (HBox) inputArea.getChildren().get(0);
         TextArea prompt = (TextArea) promptRow.getChildren().get(1);
         QuestionsPane pane = new QuestionsPane();
