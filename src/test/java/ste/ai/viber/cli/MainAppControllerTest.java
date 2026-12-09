@@ -52,6 +52,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.testfx.util.WaitForAsyncUtils;
 import ste.ai.viber.cli.command.CLIOptions;
+import ste.ai.viber.renderer.ChatCanvas;
 import ste.ai.viber.renderer.GUIRenderer;
 import ste.ai.viber.renderer.QuestionsPane;
 import ste.ai.viber.renderer.QuestionsPane.Question;
@@ -395,52 +396,27 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
         MainAppController controller = loadController(null);
         WaitForAsyncUtils.waitForFxEvents();
 
-        then(controller.conversation.getTabs()).hasSize(1);
-        HBox header = (HBox) controller.conversation.getTabs().get(0).getGraphic();
-        then(((Label) header.getChildren().get(1)).getText()).startsWith("Chat 1");
-        Button archive = tabButton(controller.conversation, 0, "chat-tab-archive-button");
-        Button forget = tabButton(controller.conversation, 0, "chat-tab-forget-button");
-        then(archive).isNotNull();
+        then(controller.conversation.chats()).hasSize(1);
+        then(controller.conversation.chats().get(0).title()).isEqualTo("New chat");
+        Button forget = forgetButton(controller.conversation, 0);
         then(forget).isNotNull();
-        then(archive.isFocusTraversable()).isFalse();
         then(forget.isFocusTraversable()).isFalse();
     }
 
     @Test
-    void archive_button_shows_persistence_not_yet_implemented_message() {
+    void confirmed_forget_shows_persistence_placeholder_without_closing_the_column() {
         Conversation conversation = new Conversation().addChat(new Chat(new PromptMessage("Hello")));
         MainAppController controller = loadController(conversation, null);
         WaitForAsyncUtils.waitForFxEvents();
 
-        Button archiveButton = tabButton(controller.conversation, 0, "chat-tab-archive-button");
-        interact(archiveButton::fire);
-        WaitForAsyncUtils.waitForFxEvents();
-
-        AtomicReference<DialogPane> dialogPane = new AtomicReference<>();
-        interact(() -> dialogPane.set(dialogPaneWithContent("persistence not yet implemented")));
-
-        then(dialogPane.get()).isNotNull();
-        then(dialogPane.get().getContentText()).isEqualTo("persistence not yet implemented");
-
-        interact(() -> ((Button) dialogPane.get().lookupButton(ButtonType.OK)).fire());
-        WaitForAsyncUtils.waitForFxEvents();
-        then(controller.conversation.getTabs()).hasSize(1);
-    }
-
-    @Test
-    void confirmed_forget_shows_persistence_placeholder_without_closing_the_tab() {
-        Conversation conversation = new Conversation().addChat(new Chat(new PromptMessage("Hello")));
-        MainAppController controller = loadController(conversation, null);
-        WaitForAsyncUtils.waitForFxEvents();
-
-        Button forgetButton = tabButton(controller.conversation, 0, "chat-tab-forget-button");
+        Button forgetButton = forgetButton(controller.conversation, 0);
         interact(forgetButton::fire);
         WaitForAsyncUtils.waitForFxEvents();
 
         AtomicReference<DialogPane> confirmation = new AtomicReference<>();
         interact(() -> confirmation.set(dialogPaneWithContent("completely discarded")));
         then(confirmation.get()).isNotNull();
-        then(controller.conversation.getTabs()).hasSize(1);
+        then(controller.conversation.chats()).hasSize(1);
 
         interact(() -> dialogButton(confirmation.get(), "Forget").fire());
         WaitForAsyncUtils.waitForFxEvents();
@@ -451,7 +427,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
         interact(() -> ((Button) unavailable.get().lookupButton(ButtonType.OK)).fire());
         WaitForAsyncUtils.waitForFxEvents();
 
-        then(controller.conversation.getTabs()).hasSize(1);
+        then(controller.conversation.chats()).hasSize(1);
     }
 
     @Test
@@ -556,14 +532,14 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
             options
         );
         WaitForAsyncUtils.waitForFxEvents();
-        interact(() -> controller.conversation.getSelectionModel().select(0));
+        interact(() -> controller.conversation.select(controller.conversation.chats().get(0)));
 
         CheckMenuItem storyItem = (CheckMenuItem) getActorMenuItem(controller, 3);
         interact(storyItem::fire);
         WaitForAsyncUtils.waitForFxEvents();
 
         then(controller.getCurrentActorType()).isEqualTo("StoryActor");
-        then(controller.conversation.getTabs()).hasSize(2);
+        then(controller.conversation.chats()).hasSize(2);
         then(controller.conversation.selectedChat()).isSameAs(chat);
         then(conversationManager(controller).isCurrent(chat)).isTrue();
         then(chat.messages()).containsExactlyElementsOf(messages);
@@ -771,7 +747,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
         WaitForAsyncUtils.waitForFxEvents();
 
         then(controller.getCurrentActorType()).isEqualTo("StoryActor");
-        then(controller.conversation.getTabs()).hasSize(1);
+        then(controller.conversation.chats()).hasSize(1);
         then(controller.conversation.selectedChat()).isSameAs(chat);
         then(conversationManager(controller).isCurrent(chat)).isTrue();
         then(chat.messages()).containsExactlyElementsOf(messages);
@@ -1013,14 +989,8 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
         return (Actor) field.get(controller);
     }
 
-    private Button tabButton(GUIRenderer renderer, int tabIndex, String styleClass) {
-        HBox actions = (HBox) renderer.getTabs().get(tabIndex).getGraphic();
-        return actions.getChildren().stream()
-            .filter(Button.class::isInstance)
-            .map(Button.class::cast)
-            .filter(button -> button.getStyleClass().contains(styleClass))
-            .findFirst()
-            .orElseThrow();
+    private Button forgetButton(GUIRenderer renderer, int index) {
+        return (Button) renderer.lookupAll("#forget").toArray()[index];
     }
 
 private DialogPane awaitDialogWithContent(String content) throws Exception {
@@ -1352,7 +1322,7 @@ private DialogPane dialogPaneWithContent(String content) {
         AtomicBoolean connectionAttempted = new AtomicBoolean();
         Button reconnect = (Button) controller.getRoot().lookup("#mcpReconnectButton");
         WaitForAsyncUtils.waitForFxEvents();
-        List<javafx.scene.control.Tab> existingTabs = List.copyOf(controller.conversation.getTabs());
+        List<ChatCanvas.ChatColumn> existingColumns = List.copyOf(controller.conversation.chats());
 
         try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
             controller.mcpStartup(new McpStartup(executor, () -> {
@@ -1373,7 +1343,7 @@ private DialogPane dialogPaneWithContent(String content) {
             then(connectionAttempted.get()).isFalse();
             then(((Label) controller.getRoot().lookup("#mcpConnectionStatus")).getText()).isEqualTo("MCP: None");
             then(reconnect.isVisible()).isTrue();
-            then(controller.conversation.getTabs()).containsExactlyElementsOf(existingTabs);
+            then(controller.conversation.chats()).containsExactlyElementsOf(existingColumns);
         }
     }
 
@@ -1518,7 +1488,7 @@ private DialogPane dialogPaneWithContent(String content) {
             interact(controller::discoverMcpServers);
             then(firstRegistered.await(2, TimeUnit.SECONDS)).isTrue();
             WaitForAsyncUtils.waitForFxEvents();
-            List<javafx.scene.control.Tab> existingTabs = List.copyOf(controller.conversation.getTabs());
+            List<ChatCanvas.ChatColumn> existingColumns = List.copyOf(controller.conversation.chats());
 
             interact(controller::reconnectMcpServer);
             DialogPane choice = awaitDialogWithContent("Server:");
@@ -1531,7 +1501,7 @@ private DialogPane dialogPaneWithContent(String content) {
             then(connections.get()).isEqualTo(2);
             then(firstSessionClosed.get()).isTrue();
             then(reconnectDiscoverySawClosedSession.get()).isTrue();
-            then(controller.conversation.getTabs()).containsExactlyElementsOf(existingTabs);
+            then(controller.conversation.chats()).containsExactlyElementsOf(existingColumns);
             then(((Label) controller.getRoot().lookup("#mcpConnectionStatus")).getText()).isEqualTo("MCP: Uzzo");
             then(((Button) controller.getRoot().lookup("#mcpReconnectButton")).isVisible()).isFalse();
 
@@ -1754,12 +1724,12 @@ private DialogPane dialogPaneWithContent(String content) {
                 }
             });
             WaitForAsyncUtils.waitForFxEvents();
-            then(ring(controller).isVisible()).as("round " + round).isTrue();
+            then(ring(controller)).as("round " + round).isTrue();
 
             gate.get().countDown();
             Thread.sleep(200);
             WaitForAsyncUtils.waitForFxEvents();
-            then(ring(controller).isVisible()).as("round " + round + " done").isFalse();
+            then(ring(controller)).as("round " + round + " done").isFalse();
         }
     }
 
@@ -1797,7 +1767,7 @@ private DialogPane dialogPaneWithContent(String content) {
 
         then(actor.started.await(5, TimeUnit.SECONDS)).isTrue();
         WaitForAsyncUtils.waitForFxEvents();
-        then(ring(controller).isVisible()).isTrue();
+        then(ring(controller)).isTrue();
 
         interact(() -> controller.conversation.fireEvent(keyEvent(KeyCode.ESCAPE)));
         WaitForAsyncUtils.waitForFxEvents();
@@ -1806,7 +1776,7 @@ private DialogPane dialogPaneWithContent(String content) {
         WaitForAsyncUtils.waitForFxEvents();
 
         then(actor.stopped.get()).isTrue();
-        then(ring(controller).isVisible()).isFalse();
+        then(ring(controller)).isFalse();
     }
 
     @Test
@@ -1858,7 +1828,7 @@ private DialogPane dialogPaneWithContent(String content) {
 
         then(actor.stopped.get()).isTrue();
         then(hasOpenStopDialog()).isFalse();
-        then(ring(controller).isVisible()).isFalse();
+        then(ring(controller)).isFalse();
     }
 
     @Test
@@ -1885,13 +1855,13 @@ private DialogPane dialogPaneWithContent(String content) {
         Thread.sleep(100);
         WaitForAsyncUtils.waitForFxEvents();
 
-        then(controller.conversation.getTabs()).hasSize(2);
-        // Select first chat tab
-        interact(() -> controller.conversation.getSelectionModel().select(0));
+        then(controller.conversation.chats()).hasSize(2);
+        // Select first chat column
+        interact(() -> controller.conversation.select(controller.conversation.chats().get(0)));
         WaitForAsyncUtils.waitForFxEvents();
 
-        then(ringAt(controller, 0).isVisible()).isTrue();
-        then(ringAt(controller, 1).isVisible()).isTrue();
+        then(ringAt(controller, 0)).isTrue();
+        then(ringAt(controller, 1)).isTrue();
 
         interact(() -> controller.conversation.fireEvent(keyEvent(KeyCode.ESCAPE)));
         WaitForAsyncUtils.waitForFxEvents();
@@ -1900,8 +1870,8 @@ private DialogPane dialogPaneWithContent(String content) {
         WaitForAsyncUtils.waitForFxEvents();
 
         then(actor.cancelledChats).containsExactly(firstChat);
-        then(ringAt(controller, 0).isVisible()).isFalse();
-        then(ringAt(controller, 1).isVisible()).isTrue();
+        then(ringAt(controller, 0)).isFalse();
+        then(ringAt(controller, 1)).isTrue();
 
         actor.finish();
     }
@@ -1974,7 +1944,7 @@ private DialogPane dialogPaneWithContent(String content) {
         WaitForAsyncUtils.waitForFxEvents();
 
         then(inputArea.getChildren().stream().anyMatch(QuestionsPane.class::isInstance)).isFalse();
-        then(ring(controller).isVisible()).isFalse();
+        then(ring(controller)).isFalse();
         then(modelCalls.get()).isEqualTo(1);
     }
 
@@ -1985,9 +1955,8 @@ private DialogPane dialogPaneWithContent(String content) {
             .anyMatch(w -> w.getScene().getRoot().lookup(".dialog-pane") != null);
     }
 
-    private javafx.scene.Node ringAt(MainAppController controller, int tabIndex) {
-        HBox header = (HBox) controller.conversation.getTabs().get(tabIndex).getGraphic();
-        return header.getChildren().get(0);
+    private boolean ringAt(MainAppController controller, int index) {
+        return controller.conversation.chats().get(index).busy();
     }
 
     private CancellableTestActor installCancellableActor(MainAppController controller) throws Exception {
@@ -2067,9 +2036,8 @@ private DialogPane dialogPaneWithContent(String content) {
         }
     }
 
-        private javafx.scene.Node ring(MainAppController controller) {
-        HBox header = (HBox) controller.conversation.getTabs().get(0).getGraphic();
-        return header.getChildren().get(0);
+    private boolean ring(MainAppController controller) {
+        return controller.conversation.chats().get(0).busy();
     }
 
     private MainAppController loadController() {
