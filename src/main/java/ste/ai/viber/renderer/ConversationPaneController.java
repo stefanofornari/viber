@@ -124,6 +124,11 @@ public class ConversationPaneController implements Safe {
         confirmation.setTitle("Forget chat");
         confirmation.setHeaderText(null);
         confirmation.getDialogPane().getStyleClass().add("dialog-pane");
+        confirmation.getDialogPane().getStylesheets().add(
+            getClass().getResource("/ste/ai/viber/ui/viber.css").toExternalForm());
+        if (canvas.getScene() != null && canvas.getScene().getWindow() != null) {
+            confirmation.initOwner(canvas.getScene().getWindow());
+        }
         confirmation.setOnHidden(event -> {
             if (FORGET_BUTTON.equals(confirmation.getResult())
                 && (chat == null || forgetHandler == null || forgetHandler.test(chat))) {
