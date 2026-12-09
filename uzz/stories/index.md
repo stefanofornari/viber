@@ -42,6 +42,10 @@ This index lists the user stories derived from `stories/scope.md`.
 | [US-000084](ui/US-000084/US-000084.md) | Show a New Messages Indicator When Scrolled Up | DONE |
 | [US-000085](ui/prompt-history/US-000085/US-000085.md) | Persist Prompt History to Disk | DONE |
 | [US-000087](ui/prompt-history/US-000087/US-000087.md) | Navigate Prompt History with Ctrl+Arrow Keys in ViberFX | DONE |
+| [US-000097](ui/US-000097/US-000097.md) | SoundPlayer Core Service | TODO |
+| [US-000098](ui/US-000098/US-000098.md) | Sound Settings Persistence | TODO |
+| [US-000099](ui/US-000099/US-000099.md) | Sound Settings Panel | TODO |
+| [US-000100](ui/US-000100/US-000100.md) | Sound Notification on LLM Round-Trip Completion | TODO |
 
 ### actor
 

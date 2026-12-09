@@ -52,7 +52,8 @@ public final class McpToolProvider implements ToolProvider {
         ASK_SINGLE_CHOICE,
         ASK_MULTIPLE_CHOICE,
         ASK_CONFIRMATION,
-        "activate_skill"
+        "activate_skill",
+        "RegisterAgent"
     );
 
     private final ToolProvider delegate;
