@@ -5,7 +5,10 @@ import java.util.List;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import atlantafx.base.controls.RingProgressIndicator;
+import javafx.scene.Group;
 import javafx.scene.Node;
+import javafx.scene.control.ContentDisplay;
+import javafx.scene.transform.Scale;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.Tooltip;
 import org.kordamp.ikonli.feather.Feather;
@@ -30,13 +33,20 @@ import ste.lazyjava.safe.Safe;
 public class ChatCanvas extends ScrollPane implements Safe {
 
     public static final double SQUARE_SIZE = 200;
+    public static final double NEW_CHAT_SIZE = 100;
     public static final double COLUMN_WIDTH = 380;
+    public static final double MIN_ZOOM = 0.55;
+    public static final double MAX_ZOOM = 1.35;
+    public static final double ZOOM_STEP = 0.1;
 
     private final HBox track = new HBox(20);
     private final List<ChatColumn> columns = new ArrayList<>();
     private final Button newChatButton = new Button("New Chat");
     private ChatColumn active;
     private ChatColumn focused;
+    private double zoom = 1;
+    private final Scale zoomScale = new Scale(1, 1, 0, 0);
+    private final List<Runnable> changeListeners = new ArrayList<>();
     private Runnable newChatHandler = () -> { };
 
     /** Creates an empty canvas that only shows the "New Chat" square. */
@@ -44,16 +54,21 @@ public class ChatCanvas extends ScrollPane implements Safe {
         getStyleClass().add("chat-canvas");
         track.getStyleClass().add("chat-canvas-track");
         track.setAlignment(Pos.TOP_LEFT);
+        track.setFillHeight(false);
+        track.getTransforms().add(zoomScale);
         track.setPadding(new Insets(18, 24, 18, 24));
         newChatButton.getStyleClass().add("new-chat-square");
         newChatButton.setId("newChatSquare");
-        newChatButton.setPrefSize(SQUARE_SIZE, SQUARE_SIZE);
-        newChatButton.setMinSize(SQUARE_SIZE, SQUARE_SIZE);
+        newChatButton.setGraphic(FontIcon.of(Feather.PLUS, 26));
+        newChatButton.setContentDisplay(ContentDisplay.TOP);
+        newChatButton.setGraphicTextGap(8);
+        newChatButton.setTooltip(new Tooltip("New chat"));
+        newChatButton.setPrefSize(NEW_CHAT_SIZE, NEW_CHAT_SIZE);
+        newChatButton.setMinSize(NEW_CHAT_SIZE, NEW_CHAT_SIZE);
         newChatButton.setOnAction(e -> newChatHandler.run());
         track.getChildren().add(newChatButton);
-        setContent(track);
-        newChatButton.setMaxSize(SQUARE_SIZE, SQUARE_SIZE);
-        setFitToHeight(true);
+        setContent(new Group(track));
+        newChatButton.setMaxSize(NEW_CHAT_SIZE, NEW_CHAT_SIZE);
         setPannable(true);
     }
 
@@ -82,6 +97,58 @@ public class ChatCanvas extends ScrollPane implements Safe {
         track.getChildren().add(columns.size() - 1, column.view());
         activate(column);
         return column;
+    }
+
+    /**
+     * Registers a listener called whenever the chats, the active chat or a
+     * chat title change.
+     *
+     * @param listener the listener, never null
+     */
+    public void onChange(Runnable listener) {
+        requireNonNull(listener, "listener");
+        changeListeners.add(listener);
+    }
+
+    private void changed() {
+        changeListeners.forEach(Runnable::run);
+    }
+
+    /** @return the current zoom factor, 1 meaning 100% */
+    public double zoom() {
+        return zoom;
+    }
+
+    /**
+     * Sets the zoom factor, limited to the range {@link #MIN_ZOOM}..{@link #MAX_ZOOM}.
+     *
+     * @param factor the new zoom factor
+     */
+    public void zoom(double factor) {
+        zoom = Math.round(Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, factor)) * 100) / 100.0;
+        zoomScale.setX(zoom);
+        zoomScale.setY(zoom);
+        changed();
+    }
+
+    /** Zooms the canvas so that all the chats fit the visible width, never enlarging. */
+    public void fit() {
+        final double width = track.prefWidth(-1);
+        zoom(width <= 0 ? 1 : Math.min(1, getViewportBounds().getWidth() / width));
+    }
+
+    /**
+     * Scrolls the canvas horizontally so that the given chat is visible.
+     *
+     * @param column a chat of this canvas
+     */
+    public void reveal(ChatColumn column) {
+        requireNonNull(column, "column");
+        final double total = track.getBoundsInLocal().getWidth() * zoom;
+        final double visible = getViewportBounds().getWidth();
+        if (total > visible) {
+            setHvalue(Math.max(0, Math.min(1, column.view().getBoundsInParent().getMinX() * zoom / (total - visible))));
+        }
     }
 
     /** Removes all chats from the canvas. */
@@ -127,6 +194,7 @@ public class ChatCanvas extends ScrollPane implements Safe {
             }
         }
         columns.forEach(ChatColumn::refresh);
+        changed();
     }
 
     /**
@@ -144,6 +212,7 @@ public class ChatCanvas extends ScrollPane implements Safe {
     private void activate(ChatColumn column) {
         active = column;
         columns.forEach(ChatColumn::refresh);
+        changed();
     }
 
     private void focusOn(ChatColumn column) {
@@ -152,6 +221,7 @@ public class ChatCanvas extends ScrollPane implements Safe {
             activate(column);
         }
         columns.forEach(ChatColumn::refresh);
+        changed();
     }
 
     /** One chat on the canvas: a column, or a square when collapsed. */
@@ -163,6 +233,7 @@ public class ChatCanvas extends ScrollPane implements Safe {
         private final Button square = new Button();
         private final Label titleLabel = new Label();
         private final Region memoryBar = new Region();
+        private final VBox actions = new VBox();
         private final RingProgressIndicator ring = new RingProgressIndicator(0, false);
         private Runnable forgetHandler = () -> { };
         private Object data;
@@ -190,17 +261,26 @@ public class ChatCanvas extends ScrollPane implements Safe {
             final VBox header = new VBox(memoryBar, new HBox(8, ring, titleLabel));
             header.getStyleClass().add("chat-column-header");
 
+            final Button focus = actionButton("focus", "Focus on this chat", Feather.MAXIMIZE, () -> focusOn(this));
             final Button collapse = actionButton("collapse", "Collapse", Feather.MINUS, () -> collapsed(true));
-            final Button focus = actionButton("focus", "Focus", Feather.MAXIMIZE, () -> focusOn(this));
-            final Button forget = actionButton("forget", "Forget", Feather.TRASH_2, () -> forgetHandler.run());
-            final VBox actions = new VBox(4, focus, collapse, forget);
+            final Button wrapUp = actionButton("wrapUp", "Wrap-up in a new chat (TODO)", Feather.ARROW_RIGHT, () -> { });
+            final Button summarize = actionButton("summarize", "Summarize (TODO)", Feather.ALIGN_LEFT, () -> { });
+            final Button forget = actionButton("forget", "Forget (delete this chat)", Feather.TRASH_2, () -> forgetHandler.run());
+            forget.getStyleClass().add("danger");
+            actions.getChildren().addAll(focus, collapse, wrapUp, summarize, forget);
             actions.getStyleClass().add("chat-actions");
+            actions.setSpacing(4);
             actions.setAlignment(Pos.TOP_CENTER);
+            actions.setFillWidth(false);
 
             VBox.setVgrow(content, Priority.ALWAYS);
             column.getChildren().addAll(header, content);
-            final HBox withActions = new HBox(column, actions);
+            VBox.setMargin(actions, Insets.EMPTY);
+            final VBox tab = new VBox(actions);
+            tab.setPadding(new Insets(12, 0, 0, 0));
+            final HBox withActions = new HBox(column, tab);
             withActions.setAlignment(Pos.TOP_LEFT);
+            withActions.setFillHeight(false);
 
             square.getStyleClass().add("chat-square");
             square.setPrefSize(SQUARE_SIZE, SQUARE_SIZE);
@@ -220,8 +300,10 @@ public class ChatCanvas extends ScrollPane implements Safe {
         }
 
         private Button actionButton(String id, String tooltip, Feather icon, Runnable action) {
-            final Button button = new Button(null, FontIcon.of(icon));
-            button.setTooltip(new Tooltip(tooltip));
+            final Button button = new Button(null, FontIcon.of(icon, 15));
+            final Tooltip tip = new Tooltip(tooltip);
+            tip.setShowDelay(javafx.util.Duration.millis(250));
+            button.setTooltip(tip);
             button.setId(id);
             button.getStyleClass().addAll("flat", "chat-action");
             button.setAccessibleText(tooltip);
@@ -273,6 +355,7 @@ public class ChatCanvas extends ScrollPane implements Safe {
             requireNonBlank(title, "title");
             this.title = title;
             refresh();
+            changed();
         }
 
         /** @return the content node of this chat */
@@ -351,7 +434,9 @@ public class ChatCanvas extends ScrollPane implements Safe {
             column.getParent().setManaged(!closed);
             square.setVisible(closed);
             square.setManaged(closed);
-            column.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("active"), active());
+            final javafx.css.PseudoClass activeState = javafx.css.PseudoClass.getPseudoClass("active");
+            column.pseudoClassStateChanged(activeState, active());
+            actions.pseudoClassStateChanged(activeState, active());
         }
     }
 }
