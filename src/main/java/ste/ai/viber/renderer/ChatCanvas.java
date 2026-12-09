@@ -2,10 +2,13 @@ package ste.ai.viber.renderer;
 
 import java.util.ArrayList;
 import java.util.List;
+import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import atlantafx.base.controls.RingProgressIndicator;
+import javafx.scene.Cursor;
 import javafx.scene.Group;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.Node;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.transform.Scale;
@@ -70,6 +73,26 @@ public class ChatCanvas extends ScrollPane implements Safe {
         setContent(new Group(track));
         newChatButton.setMaxSize(NEW_CHAT_SIZE, NEW_CHAT_SIZE);
         setPannable(true);
+        // the cursor is set on the viewport: ScrollPane panning overwrites the cursor of the scroll pane itself
+        skinProperty().addListener((o, previous, skin) -> grabCursor(lookup(".viewport")));
+        // after the pointer leaves the window JavaFX does not refresh an unchanged cursor on re-entry
+        addEventFilter(MouseEvent.MOUSE_ENTERED, e -> refreshCursor(e.isPrimaryButtonDown()));
+        addEventFilter(MouseEvent.MOUSE_PRESSED, e -> grabCursor(Cursor.CLOSED_HAND));
+        addEventFilter(MouseEvent.MOUSE_RELEASED, e -> grabCursor(Cursor.OPEN_HAND));
+    }
+
+    private void grabCursor(Node viewport) {
+        ifNotNull(viewport, () -> viewport.setCursor(Cursor.OPEN_HAND));
+    }
+
+    private void refreshCursor(boolean grabbing) {
+        grabCursor(Cursor.DEFAULT);
+        Platform.runLater(() -> Platform.runLater(
+            () -> grabCursor(grabbing ? Cursor.CLOSED_HAND : Cursor.OPEN_HAND)));
+    }
+
+    private void grabCursor(Cursor cursor) {
+        ifNotNull(lookup(".viewport"), () -> lookup(".viewport").setCursor(cursor));
     }
 
     /**

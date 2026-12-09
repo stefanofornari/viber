@@ -186,6 +186,16 @@ public class MainAppController implements Constants {
     // Stop confirmation dialog tracking for auto-close
     private Alert stopConfirmationDialog;
     private Chat currentStopChat;
+    private ChatCanvas.ChatColumn routedColumn;
+
+    private void routePromptToActiveChat() {
+        final ChatCanvas.ChatColumn active = conversation.activeChat();
+        // a column being created has no chat yet: it is routed once it is complete
+        if (active != routedColumn && (active == null || active.data() != null)) {
+            routedColumn = active;
+            conversationManager.select(conversation.selectedChat());
+        }
+    }
 
     private void updatePromptTarget() {
         final ChatCanvas.ChatColumn active = conversation.activeChat();
@@ -198,6 +208,8 @@ public class MainAppController implements Constants {
         canvasBarSlot.getChildren().setAll(new CanvasBar(this.conversation));
         promptTarget.setPadding(new javafx.geometry.Insets(4, 10, 0, RADIAL_SIZE + 20));
         this.conversation.onChange(this::updatePromptTarget);
+        this.conversation.onChange(this::routePromptToActiveChat);
+        this.conversation.newChatHandler(this::startNewChat);
         updatePromptTarget();
         inputArea.getChildren().addListener((ListChangeListener<Node>) change -> updateAskToolLayout());
 
@@ -720,6 +732,12 @@ public class MainAppController implements Constants {
         }
         resetRadialHighlight();
         updateHub();
+    }
+
+    private void startNewChat() {
+        conversationManager.reset();
+        conversation.newChat();
+        javafx.application.Platform.runLater(prompt::requestFocus);
     }
 
     private void selectCurrentChat() {

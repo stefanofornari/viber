@@ -113,14 +113,12 @@ public class GUIRenderer extends ChatCanvas implements Renderer, Safe {
     }
 
     /**
-     * Opens a new empty chat tab (unless one is already waiting) and selects it, so
+     * Opens a new empty chat column and selects it, so
      * that the next chat goes there.
      */
     public void newChat() {
         Platform.runLater(() -> {
-            if (!conversationPaneController.hasEmptyChat()) {
-                renderEmptyChat();
-            }
+            renderEmptyChat();
             conversationPaneController.selectLast();
         });
     }
@@ -155,7 +153,6 @@ public class GUIRenderer extends ChatCanvas implements Renderer, Safe {
             // Append a new column for the chat to the existing conversation
             int index = conversationPaneController.getChatCount() + 1;
             renderChat(chat, index);
-            conversationPaneController.selectLast();
         });
     }
 

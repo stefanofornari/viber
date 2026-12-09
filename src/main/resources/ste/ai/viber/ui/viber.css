@@ -595,6 +595,16 @@
     -fx-border-style: dashed;
 }
 
+.new-chat-square:hover {
+    -fx-background-color: -color-fg-default;
+    -fx-text-fill: -fx-viber-color-bg;
+    -fx-border-color: -color-fg-default;
+}
+
+.new-chat-square:hover .ikonli-font-icon {
+    -fx-icon-color: -fx-viber-color-bg;
+}
+
 
 /*******************************************************************************
    Canvas bar: breadcrumbs and zoom
