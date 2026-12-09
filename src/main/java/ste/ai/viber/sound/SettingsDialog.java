@@ -166,6 +166,8 @@ public class SettingsDialog extends Alert {
         volumeSlider.valueProperty().addListener((obs, oldVal, newVal) -> updateVolumeLabel());
         muteCheckBox.selectedProperty().addListener((obs, oldVal, newVal) -> updateVolumeLabel());
         soundChoiceBox.disableProperty().bind(muteCheckBox.selectedProperty());
+        playTestButton.disableProperty().bind(
+            muteCheckBox.selectedProperty().or(soundChoiceBox.valueProperty().isNull()));
         playTestButton.setOnAction(e -> playSelectedSound());
     }
 
@@ -176,7 +178,7 @@ public class SettingsDialog extends Alert {
         }
         String soundName = selectedSoundName();
         if (soundName != null) {
-            soundPlayer.playTest(soundName);
+            soundPlayer.playTest(soundName, (int) volumeSlider.getValue());
         }
     }
 

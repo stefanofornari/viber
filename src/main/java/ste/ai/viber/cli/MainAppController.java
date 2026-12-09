@@ -360,10 +360,8 @@ public class MainAppController implements Constants {
     }
 
     void showSettingsDialog() {
-        if (settingsDialog == null) {
-            settingsDialog = new SettingsDialog(owner, soundPlayer, soundSettings);
-        }
-        settingsDialog.show();
+        settingsDialog = new SettingsDialog(owner, soundPlayer, soundSettings);
+        settingsDialog.showAndWait();
         if (settingsDialog.confirmed()) {
             settingsDialog.apply();
         }
