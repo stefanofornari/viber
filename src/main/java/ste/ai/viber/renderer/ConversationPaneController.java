@@ -28,7 +28,6 @@ public class ConversationPaneController implements Safe {
 
     private final ChatCanvas canvas;
     private Predicate<Chat> forgetHandler;
-    private ChatCanvas.ChatColumn emptyChat;
     private final Set<Chat> communicating = Collections.newSetFromMap(new IdentityHashMap<>());
 
     /**
@@ -40,23 +39,24 @@ public class ConversationPaneController implements Safe {
     }
 
     public void addChat(Node chatNode, String title, Chat chat, ChatPaneController chatController) {
-        ChatCanvas.ChatColumn column = emptyChat;
-        if (column == null) {
+        // the first prompt of an empty chat goes to the active empty chat, if any
+        ChatCanvas.ChatColumn column = canvas.activeChat();
+        if (column == null || chatOf(column) != null) {
             column = canvas.addChat(title, chatNode);
         } else {
-            emptyChat = null;
             column.title(title);
             column.content(chatNode);
         }
         column.data(new ChatEntry(chat, chatController));
         setUp(column, chat);
+        canvas.select(column);
     }
 
     public void addEmptyChat(Node chatNode, String title, ChatPaneController chatController) {
         final ChatCanvas.ChatColumn column = canvas.addChat(title, chatNode);
         column.data(new ChatEntry(null, chatController));
         setUp(column, null);
-        emptyChat = column;
+        canvas.select(column);
     }
 
     private void setUp(ChatCanvas.ChatColumn column, Chat chat) {
@@ -133,16 +133,9 @@ public class ConversationPaneController implements Safe {
             if (FORGET_BUTTON.equals(confirmation.getResult())
                 && (chat == null || forgetHandler == null || forgetHandler.test(chat))) {
                 canvas.remove(column);
-                if (emptyChat == column) {
-                    emptyChat = null;
-                }
             }
         });
         confirmation.show();
-    }
-
-    public boolean hasEmptyChat() {
-        return emptyChat != null;
     }
 
     public void selectLast() {
@@ -153,11 +146,10 @@ public class ConversationPaneController implements Safe {
 
     public void clear() {
         canvas.clear();
-        emptyChat = null;
     }
 
     public int getChatCount() {
-        return canvas.chats().size() - (emptyChat == null ? 0 : 1);
+        return (int) canvas.chats().stream().filter(column -> chatOf(column) != null).count();
     }
 
     public Chat selectedChat() {
@@ -170,7 +162,7 @@ public class ConversationPaneController implements Safe {
     }
 
     Chat chatOf(ChatCanvas.ChatColumn column) {
-        return ((ChatEntry) column.data()).chat();
+        return column.data() instanceof ChatEntry entry ? entry.chat() : null;
     }
 
     ChatPaneController controllerOf(ChatCanvas.ChatColumn column) {

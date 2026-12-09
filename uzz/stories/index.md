@@ -23,7 +23,7 @@ This index lists the user stories derived from `stories/scope.md`.
 | [US-000015](ui/US-000015/US-000015.md) | CLI-triggered JavaFX Conversation Rendering | DONE |
 | [US-000018](ui/US-000018/US-000018.md) | ViberFX Standalone Application Entry Point | DONE |
 | [US-000019](ui/US-000019/US-000019.md) | GUI Prompt Input Area | DONE |
-| [US-000020](ui/US-000020/US-000020.md) | New Chat GUI Action | TODO |
+| [US-000020](ui/US-000020/US-000020.md) | New Chat GUI Action | DONE |
 | [US-000021](ui/US-000021/US-000021.md) | Actor Selection Menu | DONE |
 | [US-000022](ui/US-000022/US-000022.md) | Actor Settings Configuration | TODO |
 | [US-000030](ui/US-000030/US-000030.md) | Tool Invocation and Execution Result Rendering | DONE |
