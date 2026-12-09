@@ -89,6 +89,14 @@ public class GUIRenderer extends ChatCanvas implements Renderer, Safe {
      * @param chat the chat to check
      * @return true if the chat is currently communicating
      */
+    ChatPaneController controllerOf(ChatColumn column) {
+        return conversationPaneController.controllerOf(column);
+    }
+
+    Chat chatOf(ChatColumn column) {
+        return conversationPaneController.chatOf(column);
+    }
+
     public boolean isCommunicating(Chat chat) {
         return conversationPaneController.isCommunicating(chat);
     }
