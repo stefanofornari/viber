@@ -520,3 +520,64 @@
     -fx-border-color: -color-border-muted transparent transparent transparent;
     -fx-border-width: 1 0 0 0;
 }
+
+/*******************************************************************************
+   Chat canvas
+*******************************************************************************/
+.chat-canvas,
+.chat-canvas > .viewport,
+.chat-canvas-track {
+    -fx-background-color: -fx-viber-color-bg;
+}
+
+.chat-column {
+    -fx-background-color: -fx-viber-color-bg;
+    -fx-border-color: -color-border-muted;
+    -fx-border-width: 2px;
+    -fx-border-radius: 4px;
+    -fx-background-radius: 4px;
+}
+
+.chat-column:active {
+    -fx-border-color: -color-fg-default;
+    -fx-effect: dropshadow(gaussian, rgba(39, 30, 28, 0.18), 16, 0, 0, 6);
+}
+
+.chat-column-header {
+    -fx-background-color: derive(-fx-viber-color-bg, -3%);
+    -fx-border-color: transparent transparent -color-border-muted transparent;
+}
+
+.chat-column-header > HBox {
+    -fx-padding: 8px;
+}
+
+.chat-column-title {
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-text-fill: -color-fg-default;
+}
+
+.memory-bar {
+    -fx-background-color: -fx-viber-color-accent-3;
+}
+
+.chat-actions {
+    -fx-padding: 4px;
+    -fx-background-color: derive(-fx-viber-color-bg, -3%);
+}
+
+.chat-square,
+.new-chat-square {
+    -fx-background-color: -fx-viber-color-bg;
+    -fx-border-color: -color-border-muted;
+    -fx-border-width: 2px;
+    -fx-text-fill: -color-fg-default;
+    -fx-font-weight: bold;
+    -fx-wrap-text: true;
+    -fx-text-alignment: center;
+}
+
+.new-chat-square {
+    -fx-border-style: dashed;
+}
