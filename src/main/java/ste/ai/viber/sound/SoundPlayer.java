@@ -114,21 +114,37 @@ public class SoundPlayer {
      * @param soundName the sound name (e.g. "chime"), or {@code null} to do nothing
      */
     public void playTest(String soundName) {
+        playTest(soundName, volume);
+    }
+
+    /**
+     * Same as {@link #playTest(String)} but at the given volume (0–100),
+     * without changing the player's configured volume.
+     *
+     * @param soundName the sound name, or {@code null} to do nothing
+     * @param volume volume level from 0 to 100
+     */
+    public void playTest(String soundName, int volume) {
         if (soundName == null) {
             return;
         }
-        playClip(soundName, volume / 100.0);
+        playClip(soundName, Math.max(0, Math.min(100, volume)) / 100.0);
     }
 
     private synchronized void playClip(String soundName, double volume) {
         try {
-            AudioClip clip = clip(soundName);
-            clip.setVolume(volume);
-            clip.play();
-            playing = clip;
+            playing = start(soundName, volume);
         } catch (Exception e) {
             LOG.warning("Could not play sound " + soundName + ": " + e.getMessage());
         }
+    }
+
+    /** Starts playback at the given volume (0.0–1.0); overridable for tests. */
+    AudioClip start(String soundName, double volume) {
+        AudioClip clip = clip(soundName);
+        clip.setVolume(volume);
+        clip.play();
+        return clip;
     }
 
     private AudioClip clip(String soundName) {
