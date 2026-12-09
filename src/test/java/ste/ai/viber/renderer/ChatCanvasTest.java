@@ -41,6 +41,20 @@ class ChatCanvasTest extends org.testfx.framework.junit5.ApplicationTest {
     }
 
     @Test
+    void canvas_shows_an_open_hand_that_closes_while_dragging_and_reopens_on_release() {
+        final javafx.scene.Node viewport = canvas.lookup(".viewport");
+        then(viewport.getCursor()).isEqualTo(javafx.scene.Cursor.OPEN_HAND);
+
+        moveTo(canvas);
+        press(javafx.scene.input.MouseButton.PRIMARY);
+        moveBy(40, 0);
+        then(viewport.getCursor()).isEqualTo(javafx.scene.Cursor.CLOSED_HAND);
+
+        release(javafx.scene.input.MouseButton.PRIMARY);
+        then(viewport.getCursor()).isEqualTo(javafx.scene.Cursor.OPEN_HAND);
+    }
+
+    @Test
     void new_chat_square_calls_the_handler() {
         final AtomicInteger calls = new AtomicInteger();
         interact(() -> canvas.newChatHandler(calls::incrementAndGet));
