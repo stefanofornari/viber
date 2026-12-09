@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Viber chat canvas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#271e1c}a:hover{color:#3d3230}
+button{font:inherit;color:inherit;cursor:pointer;border-radius:4px}
+button:hover{background:#fcfbf8 !important;color:#271e1c !important}
+button.wedge:hover{background:#271e1c !important;color:#f9f6f1 !important}
+button:disabled{opacity:0.4;cursor:default}
+input,textarea{font:inherit;color:inherit}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</helmet>
+<div style="position: relative; height: 100vh; min-height: 680px; display: flex; flex-direction: column; font-family: 'Segoe UI', system-ui, sans-serif; font-size: 13px; color: #271e1c; background: #f9f6f1; overflow: hidden">
+
+  <header style="display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 6px 10px; border-bottom: 1px solid #d2cabc">
+    <div style="position: relative">
+      <button onClick="{{toggleConv}}" style="border: 1px solid transparent; background: transparent; padding: 5px 10px; font-weight: 700">{{convTitle}} ▾</button>
+      <sc-if value="{{convMenu}}" hint-placeholder-val="{{false}}">
+        <div style="position: absolute; top: 100%; left: 0; z-index: 30; min-width: 260px; display: flex; flex-direction: column; background: #dcd9d1; border: 1px solid #d2cabc; border-radius: 4px; padding: 4px">
+          <sc-for list="{{convItems}}" as="o" hint-placeholder-count="2">
+            <button onClick="{{o.go}}" style="text-align: left; border: 0; background: {{o.bg}}; padding: 7px 10px">{{o.label}}</button>
+          </sc-for>
+        </div>
+      </sc-if>
+    </div>
+    <sc-for list="{{ancestors}}" as="a" hint-placeholder-count="2">
+      <span aria-hidden="true">›</span>
+      <button onClick="{{a.go}}" style="border: 0; background: transparent; padding: 5px 8px">{{a.label}}</button>
+    </sc-for>
+    <span aria-hidden="true">›</span>
+    <div style="position: relative; display: flex; align-items: center; gap: 2px; background: #f2efea; border: 1px solid #d2cabc; border-radius: 4px; padding: 2px">
+      <button onClick="{{prev}}" disabled="{{noPrev}}" aria-label="Previous chat" style="border: 0; background: transparent; padding: 3px 8px">‹</button>
+      <button onClick="{{toggleJump}}" style="border: 0; background: #fcfbf8; padding: 3px 10px; font-weight: 700">{{position}} · {{activeTitle}} ▾</button>
+      <button onClick="{{next}}" disabled="{{noNext}}" aria-label="Next chat" style="border: 0; background: transparent; padding: 3px 8px">›</button>
+      <sc-if value="{{jumpMenu}}" hint-placeholder-val="{{false}}">
+        <div style="position: absolute; top: 100%; left: 0; z-index: 30; min-width: 280px; display: flex; flex-direction: column; background: #dcd9d1; border: 1px solid #d2cabc; border-radius: 4px; padding: 4px">
+          <sc-for list="{{jumpItems}}" as="o" hint-placeholder-count="3">
+            <button onClick="{{o.go}}" style="text-align: left; border: 0; background: {{o.bg}}; padding: 7px 10px">{{o.label}}</button>
+          </sc-for>
+        </div>
+      </sc-if>
+    </div>
+  </header>
+
+  <div style="position: relative; flex: 1 1 0; min-height: 0">
+    <main ref="{{setScroller}}" onMouseDown="{{panStart}}" onMouseMove="{{panMove}}" onMouseUp="{{panEnd}}" onMouseLeave="{{panEnd}}" style="width: 100%; height: 100%; overflow: auto; cursor: grab; background-image: radial-gradient(#d2cabc 1.2px, transparent 1.2px); background-size: 24px 24px">
+      <div style="display: flex; align-items: flex-start; gap: 20px; width: max-content; padding: 0 24px; zoom: {{zoom}}">
+
+        <sc-for list="{{columns}}" as="c" hint-placeholder-count="3">
+          <div style="flex-shrink: 0; align-self: stretch; display: flex; align-items: flex-start; margin: 18px 0">
+            <sc-if value="{{c.collapsed}}" hint-placeholder-val="{{false}}">
+              <button onClick="{{c.expand}}" aria-label="{{c.expandLabel}}" style="position: sticky; top: 18px; width: 200px; height: 200px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 14px; background: #f9f6f1; border: 2px solid #d2cabc">
+                <span style="display: flex; align-items: center; gap: 6px; font-size: 12px">
+                  <sc-if value="{{c.busy}}" hint-placeholder-val="{{false}}"><span role="img" aria-label="Communicating" style="width: 12px; height: 12px; border: 2px solid #d2cabc; border-top-color: #271e1c; border-radius: 50%; animation: spin 0.9s linear infinite"></span></sc-if>
+                  #{{c.n}} · {{c.reason}}
+                </span>
+                <span style="display: flex; flex-direction: column; gap: 4px; text-align: center"><span style="font-weight: 700">{{c.title}}</span><span style="font-size: 12px">{{c.count}}</span></span>
+                <span style="font-size: 12px; font-weight: 700">Click to expand</span>
+              </button>
+            </sc-if>
+
+            <sc-if value="{{c.open}}" hint-placeholder-val="{{true}}">
+              <div style="display: flex; align-items: flex-start; align-self: stretch">
+                <section onClick="{{c.select}}" aria-label="{{c.title}}" style="width: 380px; background: #f9f6f1; border: 2px solid {{c.border}}; border-radius: 4px; box-shadow: {{c.shadow}}">
+                  <div style="position: sticky; top: 0; z-index: 3; background: #f2efea; border-bottom: 1px solid #d2cabc">
+                    <div role="img" aria-label="{{c.usageLabel}}" title="{{c.usageLabel}}" style="height: 6px; background: #e8e5e0"><div style="height: 6px; width: {{c.usage}}; background: {{c.usageColor}}"></div></div>
+                    <div style="padding: 8px 12px; display: flex; align-items: center; gap: 8px">
+                        <sc-if value="{{c.busy}}" hint-placeholder-val="{{false}}"><span role="img" aria-label="Communicating" style="width: 12px; height: 12px; border: 2px solid #d2cabc; border-top-color: #271e1c; border-radius: 50%; animation: spin 0.9s linear infinite"></span></sc-if>
+                      <button onClick="{{c.select}}" style="text-align: left; border: 0; background: transparent; padding: 0; font-weight: 700; font-size: 13px">#{{c.n}} {{c.title}}</button>
+                    </div>
+                  </div>
+
+                  <div style="display: flex; flex-direction: column; gap: 10px; padding: 10px; min-height: 80px">
+                    <sc-if value="{{c.empty}}" hint-placeholder-val="{{false}}"><div style="text-align: center; padding: 20px; font-size: 14px">Type a prompt below to start.</div></sc-if>
+                    <sc-for list="{{c.msgs}}" as="m" hint-placeholder-count="2">
+                      <article style="border-left: 3px solid {{m.accent}}; border-radius: 0; background: #f9f6f1">
+                        <button onClick="{{m.toggle}}" style="width: 100%; display: flex; gap: 8px; text-align: left; border: 0; border-radius: 0; background: #f2efea; padding: 7px 8px; font-weight: 700; font-size: 12px"><span aria-hidden="true">{{m.arrow}}</span>{{m.heading}}</button>
+                        <sc-if value="{{m.shown}}" hint-placeholder-val="{{true}}">
+                          <div style="padding: 10px; line-height: 1.55; display: flex; flex-direction: column; gap: 8px">
+                            <sc-if value="{{m.isTool}}" hint-placeholder-val="{{false}}">
+                              <span style="align-self: flex-start; border: 1px solid #e5e4e2; border-left: 3px solid #2B91B1; padding: 2px 6px; font-size: 12px">{{m.arg}}</span>
+                            </sc-if>
+                            <div style="white-space: pre-wrap">{{m.text}}</div>
+                          </div>
+                        </sc-if>
+                      </article>
+                    </sc-for>
+                  </div>
+                </section>
+
+                <div style="position: sticky; top: 30px; margin-top: 12px">
+                  <div role="toolbar" aria-label="Chat actions" aria-orientation="vertical" style="display: flex; flex-direction: column; gap: 4px; padding: 4px; background: #f2efea; border: 2px solid {{c.border}}; border-left: 0; border-radius: 0 4px 4px 0">
+                    <button onClick="{{c.focusOnly}}" aria-label="{{c.focusLabel}}" title="{{c.focusLabel}}" style="width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border: 0; padding: 0; background: {{c.focusBg}}"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V4h4M4 4l5 5M20 8V4h-4M20 4l-5 5M4 16v4h4M4 20l5-5M20 16v4h-4M20 20l-5-5"></path></svg></button>
+                    <button onClick="{{c.collapse}}" aria-label="Collapse" title="Collapse" style="width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border: 0; padding: 0; background: transparent"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12H4"></path></svg></button>
+                    <button onClick="{{c.wrapUp}}" aria-label="Wrap-up in a new chat" title="Wrap-up in a new chat" style="width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border: 0; padding: 0; background: transparent"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 12h12M13 7l5 5-5 5"></path></svg></button>
+                    <button onClick="{{c.summarize}}" aria-label="Summarize" title="Summarize (replace this chat with a summary)" style="width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border: 0; padding: 0; background: transparent"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h12M4 18h8"></path></svg></button>
+                    <button onClick="{{c.forget}}" aria-label="Forget" title="Forget (delete this chat)" style="width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border: 0; padding: 0; background: transparent; color: #a8164f"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V3h6v4"></path></svg></button>
+                  </div>
+                </div>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+
+        <button onClick="{{newChat}}" style="position: sticky; top: 18px; margin: 18px 0; width: 200px; height: 200px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: #f9f6f1; border: 2px dashed #d2cabc; font-weight: 700">
+          <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"></path></svg>
+          New Chat
+        </button>
+      </div>
+    </main>
+    <div style="position: absolute; right: 18px; bottom: 12px; display: flex; gap: 2px; background: #f2efea; border: 1px solid #d2cabc; border-radius: 4px; padding: 3px">
+      <button onClick="{{zoomOut}}" aria-label="Zoom out" style="border: 0; background: transparent; padding: 4px 10px">−</button>
+      <button onClick="{{zoomReset}}" aria-label="Reset zoom" style="border: 0; background: transparent; padding: 4px 6px; min-width: 48px">{{zoomLabel}}</button>
+      <button onClick="{{zoomIn}}" aria-label="Zoom in" style="border: 0; background: transparent; padding: 4px 10px">+</button>
+      <button onClick="{{fit}}" style="border: 0; background: transparent; padding: 4px 10px">Fit view</button>
+    </div>
+  </div>
+
+  <div style="display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-top: 1px solid #d2cabc">
+    <div role="group" aria-label="Workflow mode" style="position: relative; width: 104px; height: 104px; flex-shrink: 0">
+      <sc-for list="{{wedges}}" as="w" hint-placeholder-count="4">
+        <button class="wedge" onClick="{{w.pick}}" style="position: absolute; left: {{w.x}}; top: {{w.y}}; width: 51px; height: 51px; padding: {{w.pad}}; font-size: 11px; border: 1px solid #d2cabc; border-radius: {{w.radius}}; background: {{w.bg}}; color: {{w.fg}}">{{w.label}}</button>
+      </sc-for>
+      <span style="position: absolute; left: 30px; top: 30px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #f9f6f1; border: 1px solid #d2cabc; font-size: 11px; pointer-events: none">{{mode}}</span>
+    </div>
+    <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+      <div style="font-size: 12px">To: <strong>#{{activeN}} {{activeTitle}}</strong></div>
+      <div style="display: flex; gap: 8px; align-items: flex-end">
+        <textarea aria-label="Prompt" rows="4" value="{{draft}}" onChange="{{setDraft}}" onKeyDown="{{onKey}}" placeholder="Type a prompt..." style="flex: 1 1 0; min-width: 0; resize: none; background: #fcfbf8; border: 1px solid #d2cabc; border-radius: 4px; padding: 8px 10px"></textarea>
+        <button onClick="{{send}}" style="background: #271e1c; color: #f9f6f1; border: 1px solid #271e1c; padding: 7px 16px">Send</button>
+      </div>
+      <sc-if value="{{hasPhase}}" hint-placeholder-val="{{false}}"><div style="font-size: 12px">{{mode}} phase</div></sc-if>
+    </div>
+  </div>
+
+  <footer style="display: flex; align-items: center; gap: 10px; padding: 2px 10px 4px; border-top: 1px solid #d2cabc; font-size: 12px">
+    <span>Viber</span>
+    <span style="flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis">/home/ste/projects/viber</span>
+    <span>{{mcp}}</span>
+    <sc-if value="{{mcpDown}}" hint-placeholder-val="{{true}}">
+      <button onClick="{{reconnect}}" aria-label="Reconnect to MCP server" title="Reconnect to MCP server" style="width: 20px; height: 20px; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: transparent"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 4v6h-6M20 14a8 8 0 1 1-2-8l3 4"></path></svg></button>
+    </sc-if>
+  </footer>
+
+  <sc-if value="{{wrapOpen}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; z-index: 40; background: rgba(39,30,28,0.35); display: flex; align-items: center; justify-content: center; padding: 16px">
+      <div role="dialog" aria-label="Wrap-up in a new chat" style="width: 480px; max-width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; background: #f9f6f1; border: 1px solid #d2cabc; border-radius: 4px; padding: 18px">
+        <div style="font-weight: 700; font-size: 15px">Wrap-up “{{wrapFrom}}”</div>
+        <label style="display: flex; flex-direction: column; gap: 4px">Title of the new chat
+          <input value="{{wrapTitle}}" onChange="{{setWrapTitle}}" style="background: #fcfbf8; border: 1px solid #d2cabc; border-radius: 4px; padding: 7px 10px">
+        </label>
+        <label style="display: flex; flex-direction: column; gap: 4px">Summary carried to the new chat
+          <textarea rows="4" value="{{wrapSummary}}" onChange="{{setWrapSummary}}" style="background: #fcfbf8; border: 1px solid #d2cabc; border-radius: 4px; padding: 7px 10px; resize: none"></textarea>
+        </label>
+        <div style="display: flex; justify-content: flex-end; gap: 8px">
+          <button onClick="{{cancel}}" style="background: #f2efea; border: 1px solid #d2cabc; padding: 6px 14px">Cancel</button>
+          <button onClick="{{confirmWrap}}" style="background: #271e1c; color: #f9f6f1; border: 1px solid #271e1c; padding: 6px 14px">Wrap-up</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{forgetOpen}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; z-index: 40; background: rgba(39,30,28,0.35); display: flex; align-items: center; justify-content: center; padding: 16px">
+      <div role="dialog" aria-label="Forget chat" style="width: 400px; max-width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; background: #f9f6f1; border: 1px solid #d2cabc; border-radius: 4px; padding: 18px">
+        <div style="font-weight: 700; font-size: 15px">Forget “{{forgetName}}”?</div>
+        <div>The conversation of this chat will be completely discarded.</div>
+        <div style="display: flex; justify-content: flex-end; gap: 8px">
+          <button onClick="{{cancel}}" style="background: #f2efea; border: 1px solid #d2cabc; padding: 6px 14px">Cancel</button>
+          <button onClick="{{confirmForget}}" style="background: #271e1c; color: #f9f6f1; border: 1px solid #271e1c; padding: 6px 14px">Forget</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const q = (text) => ({ type: 'prompt', text });
+    const a = (text) => ({ type: 'reply', text });
+    const chat = (id, title, parent, wrapped, msgs) => ({ id, title, parent, wrapped, msgs, collapsed: false });
+    this.setScroller = (el) => { this.scroller = el; };
+    this.state = {
+      conv: 0, seq: 10, zoom: 1, only: null, menu: null, mode: 'Explore', draft: '', busy: {}, folded: {}, wrap: null, forget: null, mcp: false,
+      convs: [
+        { title: 'Project Atlas — Cloud Storage', active: 'c3', chats: [
+          chat('c1', 'Requirements & Constraints', null, true, [
+            q('We are designing a multi-region object store. Help set the hard constraints before choosing a database.'),
+            a('Two baselines:\n• P99 metadata read under 45 ms, 11-nines durability, GDPR regional pinning.\n• 80/20 read-heavy, peaking at 140k reads/s.')]),
+          chat('c2', 'Database Engine Selection', 'c1', true, [
+            q('Evaluate metadata store and blob storage pairings.'),
+            { type: 'tool', name: 'readFile', arg: 'path: docs/workload.md', text: 'Peak 140k reads/s, 35k multipart writes/s.' },
+            a('FoundationDB for strongly consistent metadata, with Reed-Solomon (8+4) erasure-coded NVMe nodes for the bytes.'),
+            q('Draft a partition key layout that avoids hot spots.'),
+            a('Put a hash prefix before the lexicographical key:\n/tenant/{hash(bucket)%256}/prefix/version\n\nWrites spread over 256 shards and prefix scans stay contiguous per bucket.')]),
+          chat('c3', 'API & Edge Caching Design', 'c2', false, [
+            q('Design the edge gateway. How do we authenticate and cache hot objects without breaking regional pinning?'),
+            { type: 'thought', text: 'Auth must not need an origin round trip. Cache keys need the region lock.' },
+            a('• Verify Ed25519 capability tokens at the edge.\n• Tag cache keys with the region, so EU objects replicate only across EU locations, with 60 s stale-while-revalidate.')])
+        ] },
+        { title: 'Onboarding Redesign', active: 'l1', chats: [
+          chat('l1', 'Funnel Drop-off Audit', null, false, [q('46% of signups leave at the setup wizard. What do we change first?'), a('Offer a sandbox before asking for an account.')])
+        ] }
+      ]
+    };
+  }
+  conv() { return this.state.convs[this.state.conv]; }
+  patchConv(fn, i) { this.setState((s) => ({ convs: s.convs.map((v, k) => (k === (i === undefined ? s.conv : i) ? fn(v) : v)) })); }
+  patchChat(id, fn, i) { this.patchConv((v) => ({ ...v, chats: v.chats.map((c) => (c.id === id ? fn(c) : c)) }), i); }
+  reveal(id) {
+    setTimeout(() => {
+      const el = this.scroller;
+      if (!el) return;
+      let left = 0;
+      for (const c of this.conv().chats) {
+        if (c.id === id) break;
+        const closed = c.collapsed || (this.state.only && this.state.only !== c.id);
+        left += (closed ? 200 : 422) + 20;
+      }
+      el.scrollTo({ left: left * this.state.zoom, behavior: 'smooth' });
+    }, 60);
+  }
+  go(id) {
+    this.setState((s) => ({ menu: null, only: s.only === id ? id : null }));
+    this.patchConv((v) => ({ ...v, active: id, chats: v.chats.map((c) => (c.id === id ? { ...c, collapsed: false } : c)) }));
+    this.reveal(id);
+  }
+  select(id) { if (this.conv().active !== id) this.patchConv((v) => ({ ...v, active: id })); }
+  collapse(id) {
+    this.setState({ only: null });
+    this.patchConv((v) => {
+      const chats = v.chats.map((c) => (c.id === id ? { ...c, collapsed: true } : c));
+      const other = chats.find((c) => !c.collapsed);
+      return { ...v, chats, active: v.active === id ? (other ? other.id : null) : v.active };
+    });
+  }
+  send() {
+    const text = this.state.draft.trim();
+    const v = this.conv();
+    const i = this.state.conv;
+    const id = v.active;
+    if (!text || !id) return;
+    this.setState((s) => ({ draft: '', busy: { ...s.busy, [id]: true } }));
+    this.patchChat(id, (c) => ({ ...c, wrapped: false, title: c.msgs.length || c.title !== 'New chat' ? c.title : text.slice(0, 32), msgs: c.msgs.concat([{ type: 'prompt', text }]) }));
+    setTimeout(() => {
+      this.setState((s) => ({ busy: { ...s.busy, [id]: false } }));
+      this.patchChat(id, (c) => ({ ...c, msgs: c.msgs.concat([{ type: 'reply', text: '(Mock reply in ' + this.state.mode + ' mode.)' }]) }), i);
+    }, 1800);
+  }
+  addChat(title, parent, msgs, after) {
+    const id = 'n' + this.state.seq;
+    this.setState((s) => ({ seq: s.seq + 1, only: null, wrap: null, menu: null }));
+    this.patchConv((v) => {
+      const chats = v.chats.map((c) => (c.id === after ? { ...c, wrapped: true } : c));
+      const at = after ? chats.findIndex((c) => c.id === after) + 1 : chats.length;
+      chats.splice(at, 0, { id, title, parent, wrapped: false, msgs, collapsed: false });
+      return { ...v, chats, active: id };
+    });
+    this.reveal(id);
+  }
+  confirmForget() {
+    const id = this.state.forget;
+    this.setState({ forget: null, only: null });
+    this.patchConv((v) => {
+      const gone = v.chats.find((c) => c.id === id);
+      const at = v.chats.indexOf(gone);
+      const chats = v.chats.filter((c) => c.id !== id).map((c) => (c.parent === id ? { ...c, parent: gone.parent } : c));
+      const near = chats[Math.min(at, chats.length - 1)];
+      return { ...v, chats, active: v.active === id ? (near ? near.id : null) : v.active };
+    });
+  }
+  renderVals() {
+    const s = this.state;
+    const v = this.conv();
+    const at = v.chats.findIndex((c) => c.id === v.active);
+    const active = v.chats[at];
+    const colors = { prompt: '#C01E6A', reply: '#F2692A', thought: '#2B91B1', tool: '#FBD13D' };
+    const columns = v.chats.map((c, k) => {
+      const isActive = c.id === v.active;
+      const collapsed = c.collapsed || (!!s.only && s.only !== c.id);
+      const chars = c.msgs.reduce((n, m) => n + m.text.length, 0);
+      const pct = Math.min(100, Math.max(4, Math.round(chars / 9)));
+      return {
+        n: k + 1, title: c.title, collapsed, open: !collapsed, busy: !!s.busy[c.id], empty: c.msgs.length === 0,
+        reason: c.collapsed ? 'Collapsed' : 'Focus mode', count: c.msgs.length + ' messages', expandLabel: 'Expand ' + c.title,
+        border: isActive ? '#271e1c' : '#d2cabc', shadow: isActive ? '0 8px 24px rgba(39,30,28,0.18)' : 'none',
+        usage: pct + '%', usageLabel: 'Memory used by this chat: ' + pct + '%', usageColor: pct >= 85 ? '#cc0000' : pct >= 60 ? '#F2692A' : '#2B91B1',
+        msgs: c.msgs.map((m, j) => {
+          const key = c.id + ':' + j;
+          const folded = s.folded[key] === undefined ? m.type === 'tool' || m.type === 'thought' : s.folded[key];
+          const heading = m.type === 'prompt' ? 'VIBER / PROMPT' : m.type === 'reply' ? 'ACTOR / REPLY' : m.type === 'thought' ? 'ACTOR / THOUGHT' : m.name + ' ✔';
+          return { heading, accent: colors[m.type], text: m.text, arg: m.arg || '', isTool: m.type === 'tool', shown: !folded, arrow: folded ? '▸' : '▾',
+            toggle: () => this.setState((st) => ({ folded: { ...st.folded, [key]: !folded } })) };
+        }),
+        select: () => this.select(c.id),
+        expand: () => this.go(c.id),
+        collapse: (e) => { e.stopPropagation(); this.collapse(c.id); },
+        focusLabel: s.only === c.id ? 'Show all chats' : 'Focus', focusBg: s.only === c.id ? '#dcd9d1' : 'transparent',
+        focusOnly: () => { this.select(c.id); this.setState((st) => ({ only: st.only === c.id ? null : c.id })); this.reveal(c.id); },
+        wrapUp: () => {
+          const last = c.msgs.filter((m) => m.type === 'reply').pop();
+          this.setState({ wrap: { id: c.id, from: c.title, title: c.title + ' → next', summary: last ? last.text : '' } });
+        },
+        summarize: () => { if (c.msgs.length) this.patchChat(c.id, (x) => ({ ...x, msgs: [{ type: 'reply', text: 'Summary of ' + x.title + ':\n' + x.msgs[x.msgs.length - 1].text }] })); },
+        forget: (e) => { e.stopPropagation(); this.setState({ forget: c.id }); }
+      };
+    });
+    const ancestors = [];
+    for (let c = active; c && c.parent; ) {
+      const p = v.chats.find((x) => x.id === c.parent);
+      if (!p) break;
+      ancestors.unshift({ label: p.title, go: () => this.go(p.id) });
+      c = p;
+    }
+    const w = s.wrap;
+    const forgetting = v.chats.find((c) => c.id === s.forget);
+    const wedge = (label, x, y, radius, pad) => ({ label, x, y, radius, pad, bg: s.mode === label ? '#271e1c' : '#f9f6f1', fg: s.mode === label ? '#f9f6f1' : '#271e1c', pick: () => this.setState({ mode: label }) });
+    return {
+      setScroller: this.setScroller, columns, ancestors, zoom: s.zoom, zoomLabel: Math.round(s.zoom * 100) + '%',
+      zoomOut: () => this.setState((st) => ({ zoom: Math.max(0.55, Math.round((st.zoom - 0.1) * 100) / 100) })),
+      zoomIn: () => this.setState((st) => ({ zoom: Math.min(1.35, Math.round((st.zoom + 0.1) * 100) / 100) })),
+      zoomReset: () => this.setState({ zoom: 1 }),
+      fit: () => {
+        const el = this.scroller;
+        if (!el) return;
+        this.setState((st) => ({ zoom: Math.min(1, Math.max(0.55, Math.round((el.clientWidth / (el.scrollWidth || 1)) * st.zoom * 100) / 100)) }));
+        el.scrollTo({ left: 0, top: 0 });
+      },
+      panStart: (e) => {
+        if (e.target.closest('section, button, [role="toolbar"]') || !this.scroller) return;
+        this.pan = { x: e.clientX, y: e.clientY, left: this.scroller.scrollLeft, top: this.scroller.scrollTop };
+        e.preventDefault();
+      },
+      panMove: (e) => {
+        if (!this.pan) return;
+        this.scroller.scrollLeft = this.pan.left - (e.clientX - this.pan.x);
+        this.scroller.scrollTop = this.pan.top - (e.clientY - this.pan.y);
+      },
+      panEnd: () => { this.pan = null; },
+      convTitle: v.title, convMenu: s.menu === 'conv', jumpMenu: s.menu === 'jump',
+      toggleConv: () => this.setState((st) => ({ menu: st.menu === 'conv' ? null : 'conv' })),
+      toggleJump: () => this.setState((st) => ({ menu: st.menu === 'jump' ? null : 'jump' })),
+      convItems: s.convs.map((x, i) => ({ label: x.title, bg: i === s.conv ? '#fcfbf8' : 'transparent', go: () => this.setState({ conv: i, menu: null, only: null }) })),
+      jumpItems: v.chats.map((c, k) => ({ label: '#' + (k + 1) + '  ' + c.title, bg: c.id === v.active ? '#fcfbf8' : 'transparent', go: () => this.go(c.id) })),
+      position: (at + 1) + '/' + v.chats.length, activeN: at + 1, activeTitle: active ? active.title : 'no chat selected',
+      noPrev: at <= 0, noNext: at < 0 || at >= v.chats.length - 1,
+      prev: () => { if (at > 0) this.go(v.chats[at - 1].id); },
+      next: () => { if (at >= 0 && at < v.chats.length - 1) this.go(v.chats[at + 1].id); },
+      newChat: () => this.addChat('New chat', null, []),
+      wedges: [wedge('Scope', '0px', '0px', '100% 0 0 0', '10px 0 0 8px'), wedge('Story', '53px', '0px', '0 100% 0 0', '10px 8px 0 0'), wedge('Code', '53px', '53px', '0 0 100% 0', '0 8px 10px 0'), wedge('Explore', '0px', '53px', '0 0 0 100%', '0 0 10px 8px')],
+      mode: s.mode, hasPhase: s.mode !== 'Explore',
+      draft: s.draft, setDraft: (e) => this.setState({ draft: e.target.value }),
+      onKey: (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.send(); } },
+      send: () => this.send(),
+      mcp: s.mcp ? 'MCP: UzzoMCP' : 'MCP: None', mcpDown: !s.mcp, reconnect: () => this.setState({ mcp: true }),
+      wrapOpen: !!w, wrapFrom: w ? w.from : '', wrapTitle: w ? w.title : '', wrapSummary: w ? w.summary : '',
+      setWrapTitle: (e) => { const val = e.target.value; this.setState((st) => ({ wrap: { ...st.wrap, title: val } })); },
+      setWrapSummary: (e) => { const val = e.target.value; this.setState((st) => ({ wrap: { ...st.wrap, summary: val } })); },
+      confirmWrap: () => this.addChat(w.title.trim() || 'New chat', w.id, w.summary.trim() ? [{ type: 'thought', text: 'Summary carried over: ' + w.summary.trim() }] : [], w.id),
+      forgetOpen: !!forgetting, forgetName: forgetting ? forgetting.title : '', confirmForget: () => this.confirmForget(),
+      cancel: () => this.setState({ wrap: null, forget: null })
+    };
+  }
+}
+</script>
+</body>
+</html>

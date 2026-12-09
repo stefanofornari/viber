@@ -54,6 +54,8 @@ import ste.ai.viber.actor.LangChain4jActor;
 import ste.ai.viber.actor.ScopeActor;
 import ste.ai.viber.actor.StoryActor;
 import ste.ai.viber.cli.command.CLIOptions;
+import ste.ai.viber.renderer.CanvasBar;
+import ste.ai.viber.renderer.ChatCanvas;
 import ste.ai.viber.renderer.GUIRenderer;
 import ste.ai.viber.renderer.QuestionsPane;
 import ste.fx.control.radialmenu.MenuItem;
@@ -109,6 +111,12 @@ public class MainAppController implements Constants {
 
     @FXML
     VBox inputArea;
+
+    @FXML
+    VBox canvasBarSlot;
+
+    @FXML
+    Label promptTarget;
 
     @FXML
     HBox statusLine;
@@ -179,9 +187,18 @@ public class MainAppController implements Constants {
     private Alert stopConfirmationDialog;
     private Chat currentStopChat;
 
+    private void updatePromptTarget() {
+        final ChatCanvas.ChatColumn active = conversation.activeChat();
+        promptTarget.setText(active == null ? "To: -" : "To: #" + active.number() + " " + active.title());
+    }
+
     public void initialize(Conversation conversation, CLIOptions options, Stage owner) {
         this.conversationModel = conversation;
         this.options = options;
+        canvasBarSlot.getChildren().setAll(new CanvasBar(this.conversation));
+        promptTarget.setPadding(new javafx.geometry.Insets(4, 10, 0, RADIAL_SIZE + 20));
+        this.conversation.onChange(this::updatePromptTarget);
+        updatePromptTarget();
         inputArea.getChildren().addListener((ListChangeListener<Node>) change -> updateAskToolLayout());
 
         if (!hasApiKey()) {

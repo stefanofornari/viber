@@ -48,8 +48,16 @@
         </MenuBar>
         <SplitPane dividerPositions="0.75" orientation="VERTICAL" VBox.vgrow="ALWAYS">
             <items>
-                <GUIRenderer fx:id="conversation" />
-                <VBox fx:id="inputArea">
+                <VBox>
+                    <children>
+                        <VBox fx:id="canvasBarSlot" />
+                        <GUIRenderer fx:id="conversation" VBox.vgrow="ALWAYS" />
+                    </children>
+                </VBox>
+                <VBox>
+                    <children>
+                        <Label fx:id="promptTarget" styleClass="prompt-target" />
+                <VBox fx:id="inputArea" VBox.vgrow="ALWAYS">
                     <children>
                         <HBox fx:id="promptRow" spacing="10.0" styleClass="prompt-row" alignment="TOP_LEFT" VBox.vgrow="ALWAYS">
                             <children>
@@ -57,6 +65,8 @@
                                 <TextArea fx:id="prompt" promptText="Type a prompt..." prefRowCount="4" wrapText="true" styleClass="text-normal" HBox.hgrow="ALWAYS" />
                             </children>
                         </HBox>
+                    </children>
+                </VBox>
                     </children>
                 </VBox>
             </items>

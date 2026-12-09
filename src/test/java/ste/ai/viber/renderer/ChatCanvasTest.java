@@ -98,4 +98,54 @@ class ChatCanvasTest extends org.testfx.framework.junit5.ApplicationTest {
     void chat_without_title_is_rejected() {
         thenThrownBy(() -> canvas.addChat(" ", new Pane())).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void new_chat_square_is_half_the_size_of_a_collapsed_chat_and_has_a_plus_icon() {
+        final javafx.scene.control.Button newChat = (javafx.scene.control.Button) canvas.lookup("#newChatSquare");
+
+        then(newChat.getPrefWidth()).isEqualTo(ChatCanvas.SQUARE_SIZE / 2);
+        then(newChat.getPrefHeight()).isEqualTo(ChatCanvas.SQUARE_SIZE / 2);
+        then(newChat.getGraphic()).isNotNull();
+    }
+
+    @Test
+    void action_tab_has_square_buttons_in_order_with_tooltips() {
+        interact(() -> canvas.addChat("first", new Pane()));
+
+        final javafx.scene.layout.VBox actions = (javafx.scene.layout.VBox) canvas.lookup(".chat-actions");
+
+        then(actions.getChildren()).extracting(n -> n.getId())
+            .containsExactly("focus", "collapse", "wrapUp", "summarize", "forget");
+        for (javafx.scene.Node node : actions.getChildren()) {
+            final javafx.scene.control.Button button = (javafx.scene.control.Button) node;
+            then(button.getTooltip()).isNotNull();
+            then(button.getMinWidth()).isEqualTo(button.getMinHeight());
+        }
+        then(((javafx.scene.control.Button) canvas.lookup("#wrapUp")).getTooltip().getText()).contains("TODO");
+        then(((javafx.scene.control.Button) canvas.lookup("#summarize")).getTooltip().getText()).contains("TODO");
+    }
+
+    @Test
+    void zoom_is_limited_to_its_range() {
+        interact(() -> canvas.zoom(5));
+        then(canvas.zoom()).isEqualTo(ChatCanvas.MAX_ZOOM);
+
+        interact(() -> canvas.zoom(0.01));
+        then(canvas.zoom()).isEqualTo(ChatCanvas.MIN_ZOOM);
+    }
+
+    @Test
+    void listeners_are_notified_when_chats_or_active_chat_change() {
+        final AtomicInteger calls = new AtomicInteger();
+        interact(() -> {
+            canvas.onChange(calls::incrementAndGet);
+            canvas.addChat("first", new Pane());
+        });
+        final int afterAdd = calls.get();
+
+        interact(() -> canvas.chats().get(0).title("renamed"));
+
+        then(afterAdd).isGreaterThan(0);
+        then(calls.get()).isGreaterThan(afterAdd);
+    }
 }
