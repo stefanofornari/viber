@@ -212,7 +212,6 @@ public class MainAppController implements Constants {
             }
         }
 
-        this.conversation.archiveHandler(this::archive);
         this.conversation.forgetHandler(this::persistenceNotImplemented);
         this.conversation.render(conversation);
 
@@ -299,16 +298,6 @@ public class MainAppController implements Constants {
                 promptHistory.resetNavigation();
             }
         });
-    }
-
-    private boolean archive(Chat chat) {
-        boolean archived = persistenceNotImplemented(chat);
-        if (conversationManager.isCurrent(chat)) {
-            // the next prompt starts a new chat, in a new tab
-            conversationManager.reset();
-            conversation.newChat();
-        }
-        return archived;
     }
 
     private boolean persistenceNotImplemented(Chat chat) {
