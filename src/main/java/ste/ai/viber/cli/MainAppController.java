@@ -72,6 +72,9 @@ import ste.ai.viber.tools.ViberGUIAskTools;
 import ste.ai.viber.mcp.McpSession;
 import ste.ai.viber.mcp.McpStartup;
 import ste.ai.viber.mcp.McpToolProvider;
+import ste.ai.viber.sound.SoundPlayer;
+import ste.ai.viber.sound.SoundSettings;
+import ste.ai.viber.sound.SettingsDialog;
 import dev.langchain4j.service.tool.ToolProvider;
 import java.nio.file.Paths;
 import ste.llm.tools.FileSystemTools;
@@ -138,6 +141,9 @@ public class MainAppController implements Constants {
     CheckMenuItem codingActorItem;
 
     @FXML
+    javafx.scene.control.MenuItem settingsMenuItem;
+
+    @FXML
     javafx.scene.control.MenuItem quitMenuItem;
 
     @FXML
@@ -163,6 +169,9 @@ public class MainAppController implements Constants {
     private boolean mcpConnectionEstablished;
     private boolean mcpShuttingDown;
     private boolean mcpDiscoveryInProgress;
+    private SoundPlayer soundPlayer;
+    private SoundSettings soundSettings;
+    private SettingsDialog settingsDialog;
     // Agent instances capture their tool provider, so refresh after each successful connection.
     private boolean agentNeedsMcpRefresh;
 
@@ -213,6 +222,10 @@ public class MainAppController implements Constants {
         statusLine(new ProjectInfo(Path.of(System.getProperty("user.dir"))));
         updateMcpConnectionStatus(null);
 
+        soundSettings = new SoundSettings();
+        soundPlayer = new SoundPlayer();
+        soundSettings.applyTo(soundPlayer);
+
         promptHistory = new PromptHistory();
         initializePromptHistoryNavigation();
 
@@ -239,6 +252,7 @@ public class MainAppController implements Constants {
 
         quitMenuItem.setOnAction(e -> Platform.exit());
         aboutMenuItem.setOnAction(e -> showAboutDialog());
+        settingsMenuItem.setOnAction(e -> showSettingsDialog());
 
         prompt.setOnKeyPressed(e -> {
             if (e.isControlDown() && e.getCode() == KeyCode.ENTER) {
@@ -337,6 +351,26 @@ public class MainAppController implements Constants {
 
     void showAboutDialog() {
         new AboutDialog(owner, Path.of(System.getProperty("user.dir"))).show();
+    }
+
+    void showSettingsDialog() {
+        if (settingsDialog == null) {
+            settingsDialog = new SettingsDialog(owner, soundPlayer, soundSettings);
+        }
+        settingsDialog.show();
+        if (settingsDialog.confirmed()) {
+            settingsDialog.apply();
+        }
+    }
+
+    private void maybePlaySoundAfterRoundTrip(Chat chat) {
+        if (soundPlayer.muted() || soundSettings.soundName() == null) {
+            return;
+        }
+        if (owner != null && owner.isFocused()) {
+            return;
+        }
+        soundPlayer.play(soundSettings.soundName());
     }
 
     Label radialHub() {
@@ -892,6 +926,7 @@ public class MainAppController implements Constants {
             fxActor.communicationEndHandler(c -> {
                 conversation.communicating(c, false);
                 closeStopConfirmationDialogFor(c);
+                maybePlaySoundAfterRoundTrip(c);
             });
             chatThread = new Thread(() -> fxActor.chat(chat, msg -> conversation.render(chat, msg)));
         } else {
@@ -901,6 +936,7 @@ public class MainAppController implements Constants {
                 } finally {
                     conversation.communicating(chat, false);
                     closeStopConfirmationDialogFor(chat);
+                    maybePlaySoundAfterRoundTrip(chat);
                 }
             });
         }

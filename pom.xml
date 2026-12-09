@@ -147,17 +147,10 @@
             <artifactId>ikonli-material2-pack</artifactId>
         </dependency>
         <dependency>
-            <groupId>dev.toonformat</groupId>
-            <artifactId>jtoon</artifactId>
-            <version>2.0.2</version>
-        </dependency>
-
-        <dependency>
             <groupId>info.picocli</groupId>
             <artifactId>picocli</artifactId>
             <version>4.7.5</version>
         </dependency>
-
         <dependency>
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-jdk14</artifactId>
@@ -208,7 +201,7 @@
             <type>jar</type>
         </dependency>
         <dependency>
-            <groupId>ste.uzzo.mcp</groupId>
+            <groupId>com.github.stefanofornari</groupId>
             <artifactId>uzzo-mcp-client</artifactId>
             <version>0.0.0-SNAPSHOT</version>
         </dependency>
@@ -217,7 +210,6 @@
             <artifactId>fx-radial-menu</artifactId>
             <version>0.0.0-SNAPSHOT</version>
         </dependency>
-
 
         <!--
           TEST DEPENDENCIES

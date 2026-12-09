@@ -1,0 +1,17 @@
+/* Sound settings dialog styling */
+
+.sound-choice-box .context-menu > .list-view {
+    -fx-max-height: 200px;
+}
+
+.sound-test-button {
+    -fx-padding: 6.0 8.0;
+    -fx-min-width: 34.0;
+    -fx-min-height: 34.0;
+    -fx-max-width: 34.0;
+    -fx-max-height: 34.0;
+}
+
+.sound-test-button .font-icon {
+    -fx-icon-size: 16px;
+}

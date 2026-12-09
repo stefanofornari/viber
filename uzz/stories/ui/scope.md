@@ -18,6 +18,8 @@ Prompt processing runs on a worker thread; UI state changes run on the JavaFX Ap
 
 **Prompt history** — the standalone ViberFX main window keeps a global history of up to 200 prompts, persisted to disk across restarts. While the prompt input area is focused, Ctrl+ArrowUp and Ctrl+ArrowDown navigate the history; recalling an entry replaces the current input. Multi-line prompts are stored as a single entry. See [prompt-history/scope.md](prompt-history/scope.md).
 
+**Sound notification** — Viber plays a configurable sound when a chat round-trip with the LLM completes and the chat becomes ready for input again. The user can select a WAV file or mute the sound via a Settings panel accessible from the File menu. The sound plays only when the Viber window is not in the foreground. The sound player is available as a shared service so other components (e.g., AskTools while waiting for an answer) can also play it.
+
 ## In-Scope Capabilities
 
 * **Chat Scrolling**:
@@ -98,6 +100,16 @@ Prompt processing runs on a worker thread; UI state changes run on the JavaFX Ap
 * **Prompt History**:
   - [ ] [Prompt history feature scope](prompt-history/scope.md)
 
+* **Sound Notification**:
+  - [ ] Play a configurable WAV sound via `javax.sound.sampled.Clip` when an LLM round-trip completes and the chat becomes ready for input
+  - [ ] Play the sound only when the Viber main window is not in the foreground (not focused)
+  - [ ] Respect the mute setting — no sound when muted
+  - [ ] Volume control: adjustable volume level (0–100%) in addition to mute
+  - [ ] Settings panel accessible from File > Settings menu to select a WAV file, set volume, or mute
+  - [ ] Persist the WAV file path, volume level, and mute state across restarts (Java Preferences API)
+  - [ ] Expose a shared `SoundPlayer` service available to other classes (e.g., AskTools while waiting for an answer)
+  - [ ] Default state: muted, no WAV file configured
+
 * **Integration**:
   - [ ] Add the `com.github.stefanofornari:fx-radial-menu:1.0-SNAPSHOT` Maven dependency.
   - [ ] Apply the radial menu AtlantaFX integration stylesheet as documented, after the application theme, if required for visual consistency.
@@ -132,11 +144,17 @@ Prompt processing runs on a worker thread; UI state changes run on the JavaFX Ap
 * Showing further information in the status line (version, Git branch, active actor or model, connection state).
 * Reading any other `overview.md` field (version, group/artifact ID) or other formats (front matter, non-`#` first lines).
 * Changing how the actors resolve their working directory, or introducing a configurable working directory.
+* Playing sound when the Viber window is in the foreground.
+* Network or URL-based sound sources.
+* Multiple distinct sounds for different events (e.g., error, success).
+* Testing sound playback in headless CI environments.
 
 ## Technical Context & Infrastructure
 
 * **Development Toolchain**: Java 21, JavaFX 23.0.2, CommonsFX, AtlantaFX, Maven, JUnit 5, TestFX, AssertJ, TDD-oriented workflow
-* **Target Systems/Platforms**: Standalone ViberFX desktop UI (chat tab lifecycle, radial phase selector, status line, and conversation interruption); shared JavaFX chat renderer including host applications embedding it (scrolling)
+* **Target Systems/Platforms**: Standalone ViberFX desktop UI (chat tab lifecycle, radial phase selector, status line, conversation interruption, sound notification); shared JavaFX chat renderer including host applications embedding it (scrolling)
+* **Audio API**: `javax.sound.sampled.Clip` (JDK built-in, no extra dependency)
+* **Persistence**: Java Preferences API (`java.util.prefs.Preferences`) for WAV path, volume, and mute state
 * **Project Reference Docs**:
   - Coding Standard: `uzz/project/coding_standard.md`
   - Development Framework: `uzz/project/development_framework.md`
@@ -171,3 +189,8 @@ Prompt processing runs on a worker thread; UI state changes run on the JavaFX Ap
 - streaming
 - threading
 - asktools
+- sound
+- notification
+- wav
+- settings
+- preferences

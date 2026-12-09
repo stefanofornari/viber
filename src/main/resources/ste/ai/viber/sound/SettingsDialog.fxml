@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ChoiceBox?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Slider?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.layout.Region?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
+
+<VBox xmlns:fx="http://javafx.com/fxml/1" spacing="12.0" alignment="CENTER_LEFT">
+    <padding>
+        <Insets top="20.0" right="24.0" bottom="20.0" left="24.0" />
+    </padding>
+    <children>
+        <Label text="Notification sound" />
+        <HBox spacing="8.0" alignment="CENTER_LEFT">
+            <children>
+                <ChoiceBox fx:id="soundChoiceBox" prefWidth="200.0" styleClass="sound-choice-box" HBox.hgrow="ALWAYS" />
+                <Button fx:id="playTestButton" styleClass="sound-test-button">
+                    <graphic>
+                        <FontIcon iconLiteral="fth-play" />
+                    </graphic>
+                </Button>
+            </children>
+        </HBox>
+        <HBox spacing="8.0" alignment="CENTER_LEFT">
+            <children>
+                <Label text="Volume" minWidth="60.0" />
+                <Slider fx:id="volumeSlider" min="0" max="100" value="100" showTickLabels="true" showTickMarks="true" blockIncrement="10" HBox.hgrow="ALWAYS" />
+                <Label fx:id="volumeValueLabel" text="100%" minWidth="40.0" />
+            </children>
+        </HBox>
+        <CheckBox fx:id="muteCheckBox" text="Mute sound" />
+        <Region VBox.vgrow="ALWAYS" />
+    </children>
+</VBox>
