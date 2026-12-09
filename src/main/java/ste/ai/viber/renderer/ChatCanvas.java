@@ -56,7 +56,8 @@ public class ChatCanvas extends ScrollPane implements Safe {
      * @param handler the action to run, never null
      */
     public void newChatHandler(Runnable handler) {
-        this.newChatHandler = requireNonNull(handler, "handler");
+        requireNonNull(handler, "handler");
+        this.newChatHandler = handler;
     }
 
     /**
