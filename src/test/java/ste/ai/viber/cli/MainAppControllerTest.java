@@ -1866,6 +1866,102 @@ private DialogPane dialogPaneWithContent(String content) {
         then(ring(controller)).isFalse();
     }
 
+    private Chat chatAt(MainAppController controller, int index) {
+        final AtomicReference<Chat> chat = new AtomicReference<>();
+        interact(() -> {
+            controller.conversation.select(controller.conversation.chats().get(index));
+            chat.set(controller.conversation.selectedChat());
+        });
+        return chat.get();
+    }
+
+    @Test
+    void new_chat_square_adds_an_active_empty_chat_and_focuses_the_prompt() throws Exception {
+        MainAppController controller = loadController(null);
+        CancellableTestActor actor = installCancellableActor(controller);
+        showControllerOnStage(controller);
+        startPrompt(controller, "first question");
+        then(actor.started.await(5, TimeUnit.SECONDS)).isTrue();
+        actor.finish();
+        WaitForAsyncUtils.waitForFxEvents();
+        interact(() -> controller.inputArea.requestFocus());
+
+        interact(() -> ((Button) controller.conversation.lookup("#newChatSquare")).fire());
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(controller.conversation.chats()).hasSize(2);
+        then(controller.conversation.activeChat()).isSameAs(controller.conversation.chats().get(1));
+        then(chatAt(controller, 1)).isNull();
+        then(controller.prompt.isFocused()).isTrue();
+    }
+
+    @Test
+    void new_chat_square_adds_a_chat_even_when_an_empty_one_is_already_there() throws Exception {
+        MainAppController controller = loadController(null);
+        showControllerOnStage(controller);
+        WaitForAsyncUtils.waitForFxEvents();
+        then(controller.conversation.chats()).hasSize(1);
+
+        interact(() -> ((Button) controller.conversation.lookup("#newChatSquare")).fire());
+        interact(() -> ((Button) controller.conversation.lookup("#newChatSquare")).fire());
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(controller.conversation.chats()).hasSize(3);
+        then(controller.conversation.activeChat()).isSameAs(controller.conversation.chats().get(2));
+    }
+
+    @Test
+    void prompt_after_new_chat_square_goes_to_the_new_chat_and_leaves_the_old_one() throws Exception {
+        MainAppController controller = loadController(null);
+        CancellableTestActor actor = installCancellableActor(controller);
+        showControllerOnStage(controller);
+        startPrompt(controller, "first question");
+        then(actor.started.await(5, TimeUnit.SECONDS)).isTrue();
+        final Chat first = actor.currentChat;
+        actor.finish();
+        WaitForAsyncUtils.waitForFxEvents();
+
+        interact(() -> ((Button) controller.conversation.lookup("#newChatSquare")).fire());
+        WaitForAsyncUtils.waitForFxEvents();
+        then(controller.conversation.chats()).hasSize(2);
+
+        startPrompt(controller, "second question");
+        Thread.sleep(100);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(controller.conversation.chats()).hasSize(2);
+        then(chatAt(controller, 0)).isSameAs(first);
+        then(first.messages()).hasSize(1);
+        then(chatAt(controller, 1)).isNotSameAs(first);
+    }
+
+    @Test
+    void prompt_goes_to_the_selected_chat_not_to_the_last_one() throws Exception {
+        MainAppController controller = loadController(null);
+        CancellableTestActor actor = installCancellableActor(controller);
+        showControllerOnStage(controller);
+        startPrompt(controller, "first question");
+        then(actor.started.await(5, TimeUnit.SECONDS)).isTrue();
+        final Chat first = actor.currentChat;
+        actor.finish();
+        interact(() -> ((Button) controller.conversation.lookup("#newChatSquare")).fire());
+        WaitForAsyncUtils.waitForFxEvents();
+        startPrompt(controller, "second question");
+        Thread.sleep(100);
+        WaitForAsyncUtils.waitForFxEvents();
+        then(actor.currentChat).isNotSameAs(first);
+        actor.finish();
+
+        interact(() -> controller.conversation.select(controller.conversation.chats().get(0)));
+        startPrompt(controller, "third question");
+        Thread.sleep(100);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(controller.conversation.chats()).hasSize(2);
+        then(actor.currentChat).isSameAs(first);
+        then(first.messages()).hasSize(2);
+    }
+
     @Test
     void stopping_one_chat_hides_only_its_activity_indicator_and_leaves_other_chat_running() throws Exception {
         MainAppController controller = loadController(null);
