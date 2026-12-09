@@ -4,7 +4,12 @@ import java.util.ArrayList;
 import java.util.List;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import atlantafx.base.controls.RingProgressIndicator;
 import javafx.scene.Node;
+import javafx.scene.control.ProgressIndicator;
+import javafx.scene.control.Tooltip;
+import org.kordamp.ikonli.feather.Feather;
+import org.kordamp.ikonli.javafx.FontIcon;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
@@ -47,6 +52,8 @@ public class ChatCanvas extends ScrollPane implements Safe {
         newChatButton.setOnAction(e -> newChatHandler.run());
         track.getChildren().add(newChatButton);
         setContent(track);
+        newChatButton.setMaxSize(SQUARE_SIZE, SQUARE_SIZE);
+        setFitToHeight(true);
         setPannable(true);
     }
 
@@ -75,6 +82,11 @@ public class ChatCanvas extends ScrollPane implements Safe {
         track.getChildren().add(columns.size() - 1, column.view());
         activate(column);
         return column;
+    }
+
+    /** Removes all chats from the canvas. */
+    public void clear() {
+        new ArrayList<>(columns).forEach(this::remove);
     }
 
     /** @return the chats on the canvas, in order */
@@ -114,6 +126,19 @@ public class ChatCanvas extends ScrollPane implements Safe {
                 activate(columns.get(Math.min(index, columns.size() - 1)));
             }
         }
+        columns.forEach(ChatColumn::refresh);
+    }
+
+    /**
+     * Makes a chat the active one, the one that receives the prompts.
+     *
+     * @param column a chat of this canvas
+     */
+    public void select(ChatColumn column) {
+        requireNonNull(column, "column");
+        if (columns.contains(column)) {
+            activate(column);
+        }
     }
 
     private void activate(ChatColumn column) {
@@ -132,12 +157,15 @@ public class ChatCanvas extends ScrollPane implements Safe {
     /** One chat on the canvas: a column, or a square when collapsed. */
     public class ChatColumn {
 
-        private final String title;
+        private String title;
         private final StackPane view = new StackPane();
         private final VBox column = new VBox();
         private final Button square = new Button();
         private final Label titleLabel = new Label();
         private final Region memoryBar = new Region();
+        private final RingProgressIndicator ring = new RingProgressIndicator(0, false);
+        private Runnable forgetHandler = () -> { };
+        private Object data;
         private boolean collapsed;
 
         private ChatColumn(String title, Node content) {
@@ -153,15 +181,23 @@ public class ChatCanvas extends ScrollPane implements Safe {
             memoryBar.setMaxHeight(6);
             titleLabel.getStyleClass().add("chat-column-title");
             HBox.setHgrow(titleLabel, Priority.ALWAYS);
-            final VBox header = new VBox(memoryBar, new HBox(8, titleLabel));
+            ring.setMinSize(16, 16);
+            ring.setPrefSize(16, 16);
+            ring.setMaxSize(16, 16);
+            ring.setProgress(ProgressIndicator.INDETERMINATE_PROGRESS);
+            ring.setVisible(false);
+            ring.setManaged(false);
+            final VBox header = new VBox(memoryBar, new HBox(8, ring, titleLabel));
             header.getStyleClass().add("chat-column-header");
 
-            final Button collapse = actionButton("collapse", "Collapse", () -> collapsed(true));
-            final Button focus = actionButton("focus", "Focus", () -> focusOn(this));
-            final VBox actions = new VBox(4, focus, collapse);
+            final Button collapse = actionButton("collapse", "Collapse", Feather.MINUS, () -> collapsed(true));
+            final Button focus = actionButton("focus", "Focus", Feather.MAXIMIZE, () -> focusOn(this));
+            final Button forget = actionButton("forget", "Forget", Feather.TRASH_2, () -> forgetHandler.run());
+            final VBox actions = new VBox(4, focus, collapse, forget);
             actions.getStyleClass().add("chat-actions");
             actions.setAlignment(Pos.TOP_CENTER);
 
+            VBox.setVgrow(content, Priority.ALWAYS);
             column.getChildren().addAll(header, content);
             final HBox withActions = new HBox(column, actions);
             withActions.setAlignment(Pos.TOP_LEFT);
@@ -183,13 +219,76 @@ public class ChatCanvas extends ScrollPane implements Safe {
             refresh();
         }
 
-        private Button actionButton(String id, String tooltip, Runnable action) {
-            final Button button = new Button(tooltip);
+        private Button actionButton(String id, String tooltip, Feather icon, Runnable action) {
+            final Button button = new Button(null, FontIcon.of(icon));
+            button.setTooltip(new Tooltip(tooltip));
             button.setId(id);
             button.getStyleClass().addAll("flat", "chat-action");
             button.setAccessibleText(tooltip);
             button.setOnAction(e -> action.run());
             return button;
+        }
+
+        /**
+         * Sets what happens when the user presses the forget button of this chat.
+         *
+         * @param handler the action to run, never null
+         */
+        public void onForget(Runnable handler) {
+            requireNonNull(handler, "handler");
+            this.forgetHandler = handler;
+        }
+
+        /** @return the object attached to this chat by its owner, or null */
+        public Object data() {
+            return data;
+        }
+
+        /** @param data the object to attach to this chat */
+        public void data(Object data) {
+            this.data = data;
+        }
+
+        /** @return true while the activity ring of this chat is shown */
+        public boolean busy() {
+            return ring.isVisible();
+        }
+
+        /**
+         * Shows or hides the activity ring in the header of this chat.
+         *
+         * @param busy true while the chat communicates
+         */
+        public void busy(boolean busy) {
+            ring.setVisible(busy);
+            ring.setManaged(busy);
+        }
+
+        /**
+         * Changes the chat title.
+         *
+         * @param title the new title
+         */
+        public void title(String title) {
+            requireNonBlank(title, "title");
+            this.title = title;
+            refresh();
+        }
+
+        /** @return the content node of this chat */
+        public Node content() {
+            return column.getChildren().get(1);
+        }
+
+        /**
+         * Replaces the content of this chat.
+         *
+         * @param content the new content
+         */
+        public void content(Node content) {
+            requireNonNull(content, "content");
+            VBox.setVgrow(content, Priority.ALWAYS);
+            column.getChildren().set(1, content);
         }
 
         Node view() {

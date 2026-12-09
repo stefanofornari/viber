@@ -23,7 +23,6 @@ import java.util.function.Predicate;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
-import javafx.scene.control.TabPane;
 
 import ste.lazyjava.safe.Safe;
 import ste.llm.chat.model.Chat;
@@ -35,55 +34,35 @@ import static ste.lloop.Loop.on;
 /**
  * GUI implementation of {@link Renderer}.
  *
- * <p>This renderer manages an internal JavaFX component tree loaded from
- * {@code ConversationPane.fxml}. It never creates or shows a {@link javafx.stage.Stage};
+ * <p>This renderer is a {@link ChatCanvas} that shows one column per chat. It never creates or shows a {@link javafx.stage.Stage};
  * the host application is responsible for embedding the root node returned by {@link #getRoot()}
  * into its own scene graph.</p>
  *
  * <p>Rendering semantics:</p>
  * <ul>
  *     <li>{@link #render(Conversation)} clears any previously rendered conversation and
- *         renders all chats as tabs.</li>
- *     <li>{@link #render(Chat)} appends a new tab containing the given chat to the
+ *         renders all chats as columns.</li>
+ *     <li>{@link #render(Chat)} appends a new column containing the given chat to the
  *         existing conversation.</li>
  *     <li>{@link #render(ChatMessage)} appends the message to the current (last) chat.
  *         Consecutive messages of the same type are grouped into a single pane;
  *         a different type starts a new pane.</li>
  * </ul>
  */
-public class GUIRenderer extends TabPane implements Renderer, Safe {
+public class GUIRenderer extends ChatCanvas implements Renderer, Safe {
 
     private final ConversationPaneController conversationPaneController;
 
     public GUIRenderer() {
-        FXMLLoader loader = new FXMLLoader(getClass().getResource("ConversationPane.fxml"));
-        loader.setRoot(this);
-        try {
-            loader.load();
-            this.conversationPaneController = loader.getController();
-        } catch (IOException e) {
-            throw new UncheckedIOException("Failed to initialize GUIRenderer", e);
-        }
+        this.conversationPaneController = new ConversationPaneController(this);
         getStylesheets().add(getClass().getResource("/ste/ai/viber/ui/viber.css").toExternalForm());
         getStyleClass().add("root");
     }
 
     /**
-     * Configures the archive hook used for chats rendered after this call.
-     * The handler should return {@code true} only after retaining the chat, which allows its tab
-     * to close; returning {@code false} leaves the tab open.
-     *
-     * @param archiveHandler handler that retains a chat and reports whether it succeeded
-     */
-    public void archiveHandler(Predicate<Chat> archiveHandler) {
-        requireNonNull(archiveHandler, "archiveHandler");
-        conversationPaneController.archiveHandler(archiveHandler);
-    }
-
-    /**
      * Configures the forget hook used for chats rendered after this call.
      * The handler should return {@code true} only after discarding the chat, which allows its tab
-     * to close; returning {@code false} leaves the tab open.
+     * to close; returning {@code false} leaves the chat open.
      *
      * @param forgetHandler handler that discards a chat and reports whether it succeeded
      */
@@ -165,7 +144,7 @@ public class GUIRenderer extends TabPane implements Renderer, Safe {
     public void render(Chat chat) {
         requireNonNull(chat, "chat");
         Platform.runLater(() -> {
-            // Append a new tab for the chat to the existing conversation
+            // Append a new column for the chat to the existing conversation
             int index = conversationPaneController.getChatCount() + 1;
             renderChat(chat, index);
             conversationPaneController.selectLast();
@@ -208,16 +187,25 @@ public class GUIRenderer extends TabPane implements Renderer, Safe {
                 chatPane.controller().appendMessage(message);
             });
 
-            conversationPaneController.addChat(chatPane.node(), "Chat " + index, chat, chatPane.controller());
+            conversationPaneController.addChat(chatPane.node(), titleOf(chat, index), chat, chatPane.controller());
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
     }
 
+    private String titleOf(Chat chat, int index) {
+        final String text = chat.prompt().content();
+        final String line = text == null ? "" : text.strip().lines().findFirst().orElse("");
+        if (line.isBlank()) {
+            return "Chat " + index;
+        }
+        return line.length() > 40 ? line.substring(0, 40) + "…" : line;
+    }
+
     private void renderEmptyChat() {
         try {
             ChatPaneView chatPane = loadChatPane();
-            conversationPaneController.addEmptyChat(chatPane.node(), "Chat 1", chatPane.controller());
+            conversationPaneController.addEmptyChat(chatPane.node(), "New chat", chatPane.controller());
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
