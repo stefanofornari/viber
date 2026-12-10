@@ -320,4 +320,13 @@ class CanvasBarTest extends org.testfx.framework.junit5.ApplicationTest {
         clickOn("#zoomReset");
         then(canvas.zoom()).isEqualTo(1);
     }
+
+    @Test
+    void zoom_controls_are_one_group() {
+        final javafx.scene.Node out = lookup("#zoomOut").query();
+        final javafx.scene.Node fit = lookup("#zoomFit").query();
+
+        then(out.getParent()).isSameAs(fit.getParent());
+        then(out.getParent().getStyleClass()).contains("zoom-controls");
+    }
 }

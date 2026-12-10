@@ -62,9 +62,13 @@ public class CanvasBar extends HBox implements Safe {
         fit.setId("zoomFit");
         fit.getStyleClass().add("flat");
         fit.setOnAction(e -> canvas.fit());
-        getChildren().addAll(breadcrumbs, spacer,
+        // the zoom controls are one group, as in the mockup: a framed strip with tight, even spacing
+        final HBox zoom = new HBox(2,
             zoomButton("zoomOut", "\u2212", "Zoom out", -ChatCanvas.ZOOM_STEP), reset,
             zoomButton("zoomIn", "+", "Zoom in", ChatCanvas.ZOOM_STEP), fit);
+        zoom.getStyleClass().add("zoom-controls");
+        zoom.setAlignment(Pos.CENTER);
+        getChildren().addAll(breadcrumbs, spacer, zoom);
         canvas.onChange(this::refresh);
         refresh();
     }
