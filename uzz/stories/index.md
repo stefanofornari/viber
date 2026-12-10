@@ -46,6 +46,12 @@ This index lists the user stories derived from `stories/scope.md`.
 | [US-000098](ui/US-000098/US-000098.md) | Sound Settings Persistence | TODO |
 | [US-000099](ui/US-000099/US-000099.md) | Sound Settings Panel | TODO |
 | [US-000100](ui/US-000100/US-000100.md) | Sound Notification on LLM Round-Trip Completion | TODO |
+| [US-000101](ui/breadcrumbs/US-000101/US-000101.md) | Show the Conversation and Chat Breadcrumbs | TODO |
+| [US-000102](ui/breadcrumbs/US-000102/US-000102.md) | Highlight the Active Chat Crumb | TODO |
+| [US-000103](ui/breadcrumbs/US-000103/US-000103.md) | Fit the Breadcrumbs to the Available Width | TODO |
+| [US-000104](ui/breadcrumbs/US-000104/US-000104.md) | Scroll the Hidden Breadcrumbs | TODO |
+| [US-000105](ui/breadcrumbs/US-000105/US-000105.md) | Navigate to a Chat from its Breadcrumb | TODO |
+| [US-000106](ui/breadcrumbs/US-000106/US-000106.md) | Keep the Active Crumb Visible | TODO |
 
 ### actor
 
