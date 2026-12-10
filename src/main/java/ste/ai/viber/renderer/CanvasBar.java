@@ -2,7 +2,10 @@ package ste.ai.viber.renderer;
 
 import java.util.ArrayList;
 import java.util.List;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import org.kordamp.ikonli.feather.Feather;
+import org.kordamp.ikonli.javafx.FontIcon;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -157,8 +160,8 @@ public class CanvasBar extends HBox implements Safe {
         private static final double GAP = 4;
         private static final double BUTTON_SIZE = 28;
 
-        private final Button previous = scrollButton("crumbPrevious", "<", "Previous crumbs", -1);
-        private final Button next = scrollButton("crumbNext", ">", "Next crumbs", 1);
+        private final Button previous = scrollButton("crumbPrevious", Feather.CHEVRON_LEFT, "Previous crumbs", -1);
+        private final Button next = scrollButton("crumbNext", Feather.CHEVRON_RIGHT, "Next crumbs", 1);
         private List<Node> nodes = List.of();
         private int start;
         private int revealIndex = -1;
@@ -182,8 +185,10 @@ public class CanvasBar extends HBox implements Safe {
             requestLayout();
         }
 
-        private Button scrollButton(String id, String text, String tooltip, int step) {
-            final Button button = new Button(text);
+        private Button scrollButton(String id, Feather icon, String tooltip, int step) {
+            // an icon and no padding: the default button padding leaves no room for text in 28 px
+            final Button button = new Button(null, FontIcon.of(icon, 14));
+            button.setPadding(Insets.EMPTY);
             button.setId(id);
             button.getStyleClass().add("flat");
             button.setTooltip(new Tooltip(tooltip));
