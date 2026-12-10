@@ -199,4 +199,9 @@ class ChatCanvasTest extends org.testfx.framework.junit5.ApplicationTest {
         then(canvas.chats().get(0).content().getParent().getParent().getParent().getCursor())
             .isEqualTo(javafx.scene.Cursor.DEFAULT);
     }
+
+    @Test
+    void new_chat_square_keeps_the_default_cursor_over_the_grab_cursor_of_the_canvas() {
+        then(canvas.lookup("#newChatSquare").getCursor()).isEqualTo(javafx.scene.Cursor.DEFAULT);
+    }
 }
