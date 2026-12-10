@@ -162,4 +162,33 @@ class ChatCanvasTest extends org.testfx.framework.junit5.ApplicationTest {
         then(afterAdd).isGreaterThan(0);
         then(calls.get()).isGreaterThan(afterAdd);
     }
+
+    @Test
+    void show_expands_a_collapsed_chat_and_makes_it_active() {
+        interact(() -> {
+            canvas.addChat("first", new Pane());
+            canvas.addChat("second", new Pane());
+            canvas.chats().get(0).collapsed(true);
+        });
+
+        interact(() -> canvas.show(canvas.chats().get(0)));
+
+        then(canvas.chats().get(0).collapsed()).isFalse();
+        then(canvas.activeChat()).isSameAs(canvas.chats().get(0));
+    }
+
+    @Test
+    void show_ends_focus_mode() {
+        interact(() -> {
+            canvas.addChat("first", new Pane());
+            canvas.addChat("second", new Pane());
+            ((javafx.scene.control.Button) canvas.lookupAll("#focus").toArray()[1]).fire();
+        });
+        then(canvas.focusMode()).isTrue();
+
+        interact(() -> canvas.show(canvas.chats().get(0)));
+
+        then(canvas.focusMode()).isFalse();
+        then(canvas.chats()).extracting(ChatCanvas.ChatColumn::collapsed).containsOnly(false);
+    }
 }

@@ -141,6 +141,156 @@ class CanvasBarTest extends org.testfx.framework.junit5.ApplicationTest {
         then(bar.visibleCrumbs()).hasSize(narrow);
     }
 
+    @Test
+    void scroll_buttons_are_hidden_when_all_the_crumbs_fit() {
+        interact(() -> addChats(2));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(lookup("#crumbPrevious").query().isVisible()).isFalse();
+        then(lookup("#crumbNext").query().isVisible()).isFalse();
+    }
+
+    @Test
+    void scroll_buttons_move_the_row_by_one_crumb_without_changing_the_active_chat() {
+        interact(() -> {
+            stage.setWidth(700);
+            addChats(12);
+            canvas.select(canvas.chats().get(0));
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+        final ChatCanvas.ChatColumn active = canvas.activeChat();
+        then(bar.visibleCrumbs().get(0)).isEqualTo("#1 conversation topic 1");
+
+        clickOn("#crumbPrevious");
+
+        then(bar.visibleCrumbs().get(0)).isEqualTo("Conversation");
+
+        clickOn("#crumbNext");
+
+        then(bar.visibleCrumbs().get(0)).isEqualTo("#1 conversation topic 1");
+        then(canvas.activeChat()).isSameAs(active);
+    }
+
+    @Test
+    void scroll_buttons_are_disabled_at_the_ends_of_the_row() {
+        interact(() -> {
+            stage.setWidth(700);
+            addChats(12);
+            canvas.select(canvas.chats().get(0));
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+        clickOn("#crumbPrevious");
+
+        then(lookup("#crumbPrevious").query().isDisabled()).isTrue();
+        then(lookup("#crumbNext").query().isDisabled()).isFalse();
+
+        interact(() -> canvas.select(canvas.chats().get(11)));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(bar.visibleCrumbs()).contains("#12 conversation topic 12");
+        then(lookup("#crumbNext").query().isDisabled()).isTrue();
+        then(lookup("#crumbPrevious").query().isDisabled()).isFalse();
+    }
+
+    @Test
+    void scroll_buttons_are_placed_next_to_the_visible_crumbs() {
+        interact(() -> {
+            stage.setWidth(700);
+            addChats(12);
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+
+        final javafx.scene.Node previous = lookup("#crumbPrevious").query();
+        final javafx.scene.Node next = lookup("#crumbNext").query();
+        final java.util.List<String> visible = bar.visibleCrumbs();
+        final javafx.scene.Node first = bar.crumb(visible.get(0)).getParent();
+        final javafx.scene.Node last = bar.crumb(visible.get(visible.size() - 1)).getParent();
+
+        then(previous.getBoundsInParent().getMaxX()).isLessThanOrEqualTo(first.getBoundsInParent().getMinX());
+        then(next.getBoundsInParent().getMinX() - last.getBoundsInParent().getMaxX()).isBetween(0.0, 8.0);
+    }
+
+    @Test
+    void clicking_a_crumb_selects_the_chat_and_makes_it_bold() {
+        interact(() -> addChats(3));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        interact(((Button) bar.crumb("#1 conversation topic 1"))::fire);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(canvas.activeChat()).isSameAs(canvas.chats().get(0));
+        then(bar.crumb("#1 conversation topic 1")).isNotInstanceOf(Button.class);
+    }
+
+    @Test
+    void clicking_the_crumb_of_a_collapsed_chat_expands_it() {
+        interact(() -> {
+            addChats(3);
+            canvas.chats().get(1).collapsed(true);
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+
+        interact(((Button) bar.crumb("#2 conversation topic 2"))::fire);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(canvas.chats().get(1).collapsed()).isFalse();
+        then(canvas.activeChat()).isSameAs(canvas.chats().get(1));
+    }
+
+    @Test
+    void clicking_a_crumb_ends_focus_mode() {
+        interact(() -> {
+            addChats(3);
+            ((Button) canvas.lookupAll("#focus").toArray()[2]).fire();
+        });
+        then(canvas.focusMode()).isTrue();
+
+        interact(((Button) bar.crumb("#1 conversation topic 1"))::fire);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(canvas.focusMode()).isFalse();
+        then(canvas.chats()).extracting(ChatCanvas.ChatColumn::collapsed).containsOnly(false);
+        then(canvas.activeChat()).isSameAs(canvas.chats().get(0));
+    }
+
+    @Test
+    void the_row_follows_the_active_chat_just_enough() {
+        interact(() -> {
+            stage.setWidth(700);
+            addChats(12);
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+        then(bar.visibleCrumbs()).contains("#12 conversation topic 12");
+
+        interact(() -> canvas.select(canvas.chats().get(0)));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(bar.visibleCrumbs()).contains("#1 conversation topic 1");
+
+        final java.util.List<String> before = bar.visibleCrumbs();
+        final String visibleOther = before.get(before.size() - 1);
+        interact(() -> canvas.select(canvas.chats().stream()
+            .filter(c -> visibleOther.equals("#" + c.number() + " " + c.title())).findFirst().orElseThrow()));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(bar.visibleCrumbs()).containsExactlyElementsOf(before);
+    }
+
+    @Test
+    void a_new_chat_comes_into_view() {
+        interact(() -> {
+            stage.setWidth(700);
+            addChats(12);
+            canvas.select(canvas.chats().get(0));
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+
+        interact(() -> canvas.addChat("brand new", new Pane()));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(bar.visibleCrumbs()).contains("#13 brand new");
+    }
+
     private void addChats(int count) {
         for (int i = 1; i <= count; i++) {
             canvas.addChat("conversation topic " + i, new Pane());

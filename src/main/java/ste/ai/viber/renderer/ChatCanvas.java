@@ -161,6 +161,23 @@ public class ChatCanvas extends ScrollPane implements Safe {
     }
 
     /**
+     * Shows a chat and makes it the active one: the chat is expanded if it is
+     * collapsed, focus mode ends, and the canvas scrolls so that the chat is visible.
+     *
+     * @param column a chat of this canvas
+     */
+    public void show(ChatColumn column) {
+        requireNonNull(column, "column");
+        if (!columns.contains(column)) {
+            return;
+        }
+        focused = null;
+        column.collapsed(false);
+        activate(column);
+        javafx.application.Platform.runLater(() -> reveal(column));
+    }
+
+    /**
      * Scrolls the canvas horizontally so that the given chat is visible.
      *
      * @param column a chat of this canvas
