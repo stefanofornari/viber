@@ -29,7 +29,7 @@ input,textarea{font:inherit;color:inherit}
       <sc-for list="{{crumbs}}" as="c" hint-placeholder-count="3">
         <sc-if value="{{c.sep}}" hint-placeholder-val="{{true}}"><span aria-hidden="true">›</span></sc-if>
         <sc-if value="{{c.isLabel}}" hint-placeholder-val="{{false}}"><span style="padding: 5px 8px; max-width: 190px; overflow: hidden; text-overflow: ellipsis" title="{{c.full}}">{{c.label}}</span></sc-if>
-        <sc-if value="{{c.isCurrent}}" hint-placeholder-val="{{false}}"><span aria-current="location" style="padding: 5px 8px; max-width: 190px; overflow: hidden; text-overflow: ellipsis; font-weight: 700; background: #fcfbf8; border: 1px solid #d2cabc; border-radius: 4px" title="{{c.full}}">{{c.label}}</span></sc-if>
+        <sc-if value="{{c.isCurrent}}" hint-placeholder-val="{{false}}"><span aria-current="location" style="padding: 5px 8px; max-width: 190px; overflow: hidden; text-overflow: ellipsis; font-weight: 700" title="{{c.full}}">{{c.label}}</span></sc-if>
         <sc-if value="{{c.isLink}}" hint-placeholder-val="{{true}}"><button onClick="{{c.go}}" title="{{c.full}}" style="max-width: 190px; overflow: hidden; text-overflow: ellipsis; border: 0; background: transparent; padding: 5px 8px">{{c.label}}</button></sc-if>
       </sc-for>
     </nav>
