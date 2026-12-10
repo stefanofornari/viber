@@ -27,8 +27,8 @@ even where they do not work yet.
 | Feature | In the mockup |
 |---|---|
 | Active chat indication | Dark border, shadow, "To:" line above the prompt. No status label: the header shows only `#n title`. |
-| Breadcrumbs | Conversation switcher, parent chats, position "n/total" with previous/next and jump list. |
-| Conversation switching | Menu on the first breadcrumb. |
+| Breadcrumbs | Scoped in [breadcrumbs/scope.md](../breadcrumbs/scope.md): `Conversation` label plus one crumb per chat, as many as fit, `<` `>` to scroll, active crumb bold. Parent chain, position and jump list are out. |
+| Conversation switching | Menu on the first breadcrumb. Out of the breadcrumbs scope for now. |
 | Action tab | Vertical bar outside the top right of each chat: focus, collapse, wrap-up, summarize, forget. |
 | Focus | Shows one chat, collapses the others. |
 | Collapse | Chat becomes a 200x200 square with number, title and message count. Click to expand. |
@@ -41,7 +41,7 @@ even where they do not work yet.
 
 ## Open points
 
-- Breadcrumb parents need a parent on `Chat`, beyond the title.
+- Breadcrumb parents need a parent on `Chat`, beyond the title (parent chain is out of the breadcrumbs scope until then).
 - US-000083 says a new chat gets no memory from other chats; wrap-up passes a
   summary. Say whether that is allowed.
 - `Chat` (in uzzo-llm) currently requires a first prompt, so an empty chat has
