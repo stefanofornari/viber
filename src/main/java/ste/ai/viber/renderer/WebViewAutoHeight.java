@@ -52,10 +52,11 @@ final class WebViewAutoHeight implements Safe {
     static final double FALLBACK_HEIGHT = 40;
 
     // the look of the page is the one of the markdown library, tightened so
-    // that it does not add white space around the content
+    // that it does not add white space around the content, with the text of the
+    // size of the labels of the rest of the UI (the library default is 16px)
     private static final String FIT_STYLE =
         "html{overflow-y:hidden}"
-        + "body{padding:8px 12px !important}"
+        + "body{padding:8px 12px !important;font-size:13px !important}"
         + "body>*:first-child{margin-top:0 !important}";
 
     private static final String INJECT_STYLE =

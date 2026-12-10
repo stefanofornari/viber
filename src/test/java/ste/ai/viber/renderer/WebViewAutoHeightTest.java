@@ -81,6 +81,21 @@ class WebViewAutoHeightTest extends org.testfx.framework.junit5.ApplicationTest 
     }
 
     @Test
+    void page_text_has_the_size_of_the_labels_of_the_ui() throws Exception {
+        interact(() -> {
+            new WebViewAutoHeight(view, "test");
+            view.setPrefWidth(400);
+            view.getEngine().loadContent(DOCTYPE + "<html><body><p>text</p></body></html>");
+        });
+        waitForHeight(10);
+
+        final java.util.concurrent.atomic.AtomicReference<Object> size = new java.util.concurrent.atomic.AtomicReference<>();
+        interact(() -> size.set(view.getEngine().executeScript("getComputedStyle(document.body).fontSize")));
+
+        then(size.get()).isEqualTo("13px");
+    }
+
+    @Test
     void blank_label_is_rejected() {
         thenThrownBy(() -> new WebViewAutoHeight(view, " ")).isInstanceOf(IllegalArgumentException.class);
     }
