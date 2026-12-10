@@ -624,8 +624,26 @@
     -fx-font-weight: bold;
 }
 
+.canvas-bar .zoom-controls {
+    -fx-padding: 3px;
+    -fx-background-color: derive(-fx-viber-color-bg, -3%);
+    -fx-border-color: -color-border-muted;
+    -fx-border-width: 1px;
+    -fx-border-radius: 4px;
+    -fx-background-radius: 4px;
+}
+
+.canvas-bar .zoom-controls > .button {
+    -fx-padding: 4px 10px;
+    -fx-background-radius: 4px;
+}
+
+.canvas-bar .zoom-controls > .button:hover {
+    -fx-background-color: -fx-viber-color-bg;
+}
+
 .canvas-bar .zoom-label {
-    -fx-min-width: 48px;
+    -fx-min-width: 36px;
     -fx-alignment: center;
 }
 
