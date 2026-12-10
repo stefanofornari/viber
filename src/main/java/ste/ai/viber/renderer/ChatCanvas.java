@@ -66,7 +66,6 @@ public class ChatCanvas extends ScrollPane implements Safe {
         newChatButton.setGraphic(FontIcon.of(Feather.PLUS, 26));
         newChatButton.setContentDisplay(ContentDisplay.TOP);
         newChatButton.setGraphicTextGap(8);
-        newChatButton.setTooltip(new Tooltip("New chat"));
         newChatButton.setPrefSize(NEW_CHAT_SIZE, NEW_CHAT_SIZE);
         newChatButton.setMinSize(NEW_CHAT_SIZE, NEW_CHAT_SIZE);
         newChatButton.setOnAction(e -> newChatHandler.run());
