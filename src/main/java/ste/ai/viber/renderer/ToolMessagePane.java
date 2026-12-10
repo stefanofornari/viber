@@ -45,7 +45,7 @@ public class ToolMessagePane extends TitledPane implements Initializable {
     private WebView resultWebView;
 
     private MarkdownWebView markdownPreview;
-    private ChangeListener<Document> documentListener;
+    private WebViewAutoHeight autoHeight;
     private boolean invocationSet = false;
 
     public ToolMessagePane() {
@@ -65,21 +65,7 @@ public class ToolMessagePane extends TitledPane implements Initializable {
     public void initialize(URL location, ResourceBundle resources) {
         this.markdownPreview = new MarkdownWebView(this.resultWebView, "", ViberApplication.HOST);
 
-        WebEngine engine = resultWebView.getEngine();
-        engine.documentProperty().addListener(documentListener = (obs, oldDoc, newDoc) -> {
-            if (newDoc != null) {
-                Platform.runLater(() -> {
-                    try {
-                        final Object height = engine.executeScript("document.body.scrollHeight");
-                        if (height instanceof Number h) {
-                            resultWebView.setPrefHeight(h.doubleValue());
-                        }
-                    } catch (Exception e) {
-                        resultWebView.setPrefHeight(40);
-                    }
-                });
-            }
-        });
+        this.autoHeight = new WebViewAutoHeight(resultWebView, "tool result");
 
         setMaxWidth(Double.MAX_VALUE);
         invocationPane.setMaxWidth(Double.MAX_VALUE);
