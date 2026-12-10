@@ -12,4 +12,8 @@
   column positions).
 - Routing the next prompt to the chosen chat is the existing active-chat routing
   (`routePromptToActiveChat`), triggered by the canvas change; no new code for that scenario.
-- Tests written together with the code and not run (no Maven here): status stays WIP.
+- Tests written together with the code; run by the developer afterwards, all pass: DONE.
+- When the row ends, the room left on the right is filled with earlier crumbs, so widening the
+  bar shows more crumbs instead of leaving a gap.
+- The `<` `>` buttons use Feather chevron icons with no padding: the default button padding
+  left no room for a text label in 28 px.
