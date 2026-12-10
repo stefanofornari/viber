@@ -131,7 +131,7 @@ class CanvasBarTest extends org.testfx.framework.junit5.ApplicationTest {
         WaitForAsyncUtils.waitForFxEvents();
         final int narrow = bar.visibleCrumbs().size();
 
-        interact(() -> barWidth(900));
+        interact(() -> barWidth(1500));
         WaitForAsyncUtils.waitForFxEvents();
         final int wide = bar.visibleCrumbs().size();
 

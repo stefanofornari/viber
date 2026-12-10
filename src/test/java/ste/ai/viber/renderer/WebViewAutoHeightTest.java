@@ -13,6 +13,8 @@ import static org.assertj.core.api.BDDAssertions.thenThrownBy;
 @org.junit.jupiter.api.extension.ExtendWith(ste.ai.viber.cli.TestNameLogger.class)
 class WebViewAutoHeightTest extends org.testfx.framework.junit5.ApplicationTest {
 
+    // like the pages of the markdown library: standards mode, so the page is as high as its content
+    private static final String DOCTYPE = "<!DOCTYPE html>";
     private static final String LONG_TEXT = "lorem ipsum dolor sit amet ".repeat(120);
 
     private Pane pane;
@@ -33,12 +35,12 @@ class WebViewAutoHeightTest extends org.testfx.framework.junit5.ApplicationTest 
         interact(() -> {
             new WebViewAutoHeight(view, "test");
             view.setPrefWidth(400);
-            view.getEngine().loadContent("<html><body><p>short</p></body></html>");
+            view.getEngine().loadContent(DOCTYPE + "<html><body><p>short</p></body></html>");
         });
         waitForHeight(10);
         final double shortHeight = view.getPrefHeight();
 
-        interact(() -> view.getEngine().loadContent("<html><body>" + "<p>line</p>".repeat(60) + "</body></html>"));
+        interact(() -> view.getEngine().loadContent(DOCTYPE + "<html><body>" + "<p>line</p>".repeat(60) + "</body></html>"));
         waitForHeight(shortHeight + 100);
 
         then(shortHeight).isBetween(10.0, 120.0);
@@ -50,7 +52,7 @@ class WebViewAutoHeightTest extends org.testfx.framework.junit5.ApplicationTest 
         interact(() -> {
             new WebViewAutoHeight(view, "test");
             view.setPrefWidth(200);
-            view.getEngine().loadContent("<html><body><p>" + LONG_TEXT + "</p></body></html>");
+            view.getEngine().loadContent(DOCTYPE + "<html><body><p>" + LONG_TEXT + "</p></body></html>");
         });
         waitForHeight(10);
         final double narrow = view.getPrefHeight();
@@ -71,11 +73,11 @@ class WebViewAutoHeightTest extends org.testfx.framework.junit5.ApplicationTest 
         interact(() -> {
             new WebViewAutoHeight(view, "test");
             view.setPrefWidth(400);
-            view.getEngine().loadContent("<html><body><p>short</p></body></html>");
+            view.setPrefHeight(900);
+            view.getEngine().loadContent(DOCTYPE + "<html><body><p>short</p></body></html>");
         });
-        waitForHeight(10);
 
-        then(view.getPrefHeight()).isLessThan(300);
+        waitUntil(() -> view.getPrefHeight() < 300);
     }
 
     @Test
