@@ -635,7 +635,18 @@
 
 .canvas-bar .zoom-controls > .button {
     -fx-padding: 4px 10px;
+    -fx-background-color: transparent;
     -fx-background-radius: 4px;
+    -fx-underline: false;
+}
+
+.canvas-bar .zoom-controls > .button .text,
+.canvas-bar .zoom-controls > .button .label {
+    -fx-underline: false;
+}
+
+.canvas-bar .zoom-controls > #zoomReset {
+    -fx-padding: 4px 2px;
 }
 
 .canvas-bar .zoom-controls > .button:hover {
@@ -643,7 +654,7 @@
 }
 
 .canvas-bar .zoom-label {
-    -fx-min-width: 36px;
+    -fx-min-width: 0;
     -fx-alignment: center;
 }
 
