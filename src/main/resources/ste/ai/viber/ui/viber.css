@@ -245,6 +245,11 @@
     -fx-padding: 10px;
 }
 
+.message > .title:hover,
+.message.message-tool-response > .title:hover {
+    -fx-background-color: -fx-viber-color-bg;
+}
+
 .message:focused > .title {
     -fx-color: -fx-viber-color-bg-muted;
 }
