@@ -22,6 +22,7 @@ class WebViewAutoHeightTest extends org.testfx.framework.junit5.ApplicationTest 
     public void start(Stage stage) {
         pane = new Pane();
         view = new WebView();
+        view.setPrefHeight(0);
         pane.getChildren().add(view);
         stage.setScene(ste.ai.viber.test.FXTestSupport.styled(new Scene(pane, 900, 600)));
         stage.show();
