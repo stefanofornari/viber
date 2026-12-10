@@ -108,7 +108,11 @@ final class WebViewAutoHeight implements Safe {
                 schedule("document");
             }
         });
-        view.widthProperty().addListener((o, was, now) -> schedule("width " + was + " -> " + now));
+        view.widthProperty().addListener((o, was, now) -> {
+            schedule("width " + was + " -> " + now);
+            // the page may lay out at the new width after the first measure
+            settle.playFromStart();
+        });
         view.visibleProperty().addListener((o, was, now) -> {
             if (now) {
                 schedule("visible");
