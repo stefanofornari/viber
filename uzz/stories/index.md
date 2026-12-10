@@ -47,7 +47,7 @@ This index lists the user stories derived from `stories/scope.md`.
 | [US-000099](ui/US-000099/US-000099.md) | Sound Settings Panel | TODO |
 | [US-000100](ui/US-000100/US-000100.md) | Sound Notification on LLM Round-Trip Completion | TODO |
 | [US-000101](ui/breadcrumbs/US-000101/US-000101.md) | Show the Conversation and Chat Breadcrumbs | WIP |
-| [US-000102](ui/breadcrumbs/US-000102/US-000102.md) | Navigate the Chats with the Breadcrumbs | TODO |
+| [US-000102](ui/breadcrumbs/US-000102/US-000102.md) | Navigate the Chats with the Breadcrumbs | WIP |
 
 ### actor
 

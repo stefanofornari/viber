@@ -32,6 +32,7 @@ public class CanvasBar extends HBox implements Safe {
     private final CrumbRow breadcrumbs = new CrumbRow();
     private final List<Labeled> crumbs = new ArrayList<>();
     private final Label zoomLabel = new Label();
+    private ChatCanvas.ChatColumn lastActive;
 
     /**
      * Creates the bar for the given canvas and keeps it up to date.
@@ -107,7 +108,14 @@ public class CanvasBar extends HBox implements Safe {
             crumbs.add(crumb);
             nodes.add(wrap(crumb, true));
         }
-        breadcrumbs.getChildren().setAll(nodes);
+        breadcrumbs.crumbs(nodes);
+        final ChatCanvas.ChatColumn active = canvas.activeChat();
+        if (active != lastActive) {
+            lastActive = active;
+            if (active != null) {
+                breadcrumbs.reveal(canvas.chats().indexOf(active) + 1);
+            }
+        }
     }
 
     private Node wrap(Labeled crumb, boolean separator) {
@@ -133,36 +141,130 @@ public class CanvasBar extends HBox implements Safe {
     private Button button(String text, ChatCanvas.ChatColumn target) {
         final Button button = new Button(text);
         button.getStyleClass().addAll("crumb", "flat");
-        button.setOnAction(e -> {
-            canvas.select(target);
-            canvas.reveal(target);
-        });
+        button.setOnAction(e -> canvas.show(target));
         return button;
     }
 
     /**
-     * A single line of crumbs: each crumb is shown whole or not at all, from
-     * the first one while there is room for it. It never asks for more width
-     * than the room it is given.
+     * A single line of crumbs: each crumb is shown whole or not at all. When
+     * not all of them fit, the row starts from a chosen crumb and shows the
+     * `<` and `>` buttons, which move that first crumb by one. The `<` button
+     * is placed before the first visible crumb and the `>` button right after
+     * the last visible one. The row never asks for more width than it is given.
      */
     private static final class CrumbRow extends Region {
 
         private static final double GAP = 4;
+        private static final double BUTTON_SIZE = 28;
+
+        private final Button previous = scrollButton("crumbPrevious", "<", "Previous crumbs", -1);
+        private final Button next = scrollButton("crumbNext", ">", "Next crumbs", 1);
+        private List<Node> nodes = List.of();
+        private int start;
+        private int revealIndex = -1;
+
+        CrumbRow() {
+            getChildren().addAll(previous, next);
+        }
+
+        void crumbs(List<Node> crumbs) {
+            nodes = List.copyOf(crumbs);
+            final List<Node> all = new ArrayList<>(nodes);
+            all.add(previous);
+            all.add(next);
+            getChildren().setAll(all);
+            requestLayout();
+        }
+
+        /** Scrolls, at the next layout, just enough to show the given crumb. */
+        void reveal(int index) {
+            revealIndex = index;
+            requestLayout();
+        }
+
+        private Button scrollButton(String id, String text, String tooltip, int step) {
+            final Button button = new Button(text);
+            button.setId(id);
+            button.getStyleClass().add("flat");
+            button.setTooltip(new Tooltip(tooltip));
+            button.setAccessibleText(tooltip);
+            button.setFocusTraversable(false);
+            button.setMinSize(BUTTON_SIZE, BUTTON_SIZE);
+            button.setPrefSize(BUTTON_SIZE, BUTTON_SIZE);
+            button.setMaxSize(BUTTON_SIZE, BUTTON_SIZE);
+            button.setOnAction(e -> {
+                start = Math.max(0, Math.min(nodes.size() - 1, start + step));
+                requestLayout();
+            });
+            return button;
+        }
+
+        private double widthOf(int index) {
+            return nodes.get(index).prefWidth(-1) + GAP;
+        }
+
+        private int endFor(int from, double available) {
+            double used = 0;
+            int end = from;
+            while (end < nodes.size()) {
+                final double w = widthOf(end);
+                if (end > from && used + w > available) {
+                    break;
+                }
+                used += w;
+                end++;
+            }
+            return end;
+        }
 
         @Override
         protected void layoutChildren() {
+            if (getWidth() <= 0) {
+                return; // not sized yet: keep the pending reveal for the first real layout
+            }
+            final double height = getHeight();
+            final int count = nodes.size();
+            final double total = nodes.isEmpty() ? 0 : java.util.stream.IntStream.range(0, count).mapToDouble(this::widthOf).sum();
+            final boolean overflow = total > getWidth();
+            final double available = getWidth() - 2 * (BUTTON_SIZE + GAP);
+            int end = count;
             double x = 0;
-            boolean full = false;
-            for (Node node : getChildren()) {
-                final double w = node.prefWidth(-1);
-                if (!full && (x == 0 || x + w <= getWidth())) {
-                    node.setVisible(true);
-                    node.resizeRelocate(x, 0, w, getHeight());
-                    x += w + GAP;
-                } else {
-                    full = true;
-                    node.setVisible(false);
+            if (!overflow) {
+                start = 0;
+            } else {
+                start = Math.max(0, Math.min(start, count - 1));
+                if (revealIndex >= 0) {
+                    if (revealIndex < start) {
+                        start = revealIndex;
+                    } else {
+                        while (start < revealIndex && endFor(start, available) <= revealIndex) {
+                            start++;
+                        }
+                    }
                 }
+                end = endFor(start, available);
+                x = BUTTON_SIZE + GAP;
+            }
+            revealIndex = -1;
+            previous.setVisible(overflow);
+            next.setVisible(overflow);
+            if (overflow) {
+                previous.setDisable(start == 0);
+                next.setDisable(end >= count);
+                previous.resizeRelocate(0, (height - BUTTON_SIZE) / 2, BUTTON_SIZE, BUTTON_SIZE);
+            }
+            for (int i = 0; i < count; i++) {
+                final Node node = nodes.get(i);
+                final boolean shown = i >= start && i < end;
+                node.setVisible(shown);
+                if (shown) {
+                    final double w = widthOf(i) - GAP;
+                    node.resizeRelocate(x, 0, w, height);
+                    x += w + GAP;
+                }
+            }
+            if (overflow) {
+                next.resizeRelocate(x, (height - BUTTON_SIZE) / 2, BUTTON_SIZE, BUTTON_SIZE);
             }
         }
 
@@ -173,12 +275,12 @@ public class CanvasBar extends HBox implements Safe {
 
         @Override
         protected double computePrefWidth(double height) {
-            return getChildren().stream().mapToDouble(n -> n.prefWidth(-1) + GAP).sum();
+            return nodes.stream().mapToDouble(n -> n.prefWidth(-1) + GAP).sum();
         }
 
         @Override
         protected double computePrefHeight(double width) {
-            return getChildren().stream().mapToDouble(n -> n.prefHeight(-1)).max().orElse(0);
+            return Math.max(BUTTON_SIZE, nodes.stream().mapToDouble(n -> n.prefHeight(-1)).max().orElse(0));
         }
     }
 }
