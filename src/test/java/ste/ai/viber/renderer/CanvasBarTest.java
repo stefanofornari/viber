@@ -23,7 +23,7 @@ class CanvasBarTest extends org.testfx.framework.junit5.ApplicationTest {
         canvas = new ChatCanvas();
         bar = new CanvasBar(canvas);
         final VBox box = new VBox(bar, canvas);
-        stage.setScene(ste.ai.viber.test.FXTestSupport.styled(new Scene(box, 900, 500)));
+        stage.setScene(ste.ai.viber.test.FXTestSupport.styled(new Scene(box, 1600, 500)));
         stage.show();
     }
 
