@@ -25,7 +25,7 @@ input,textarea{font:inherit;color:inherit}
     <sc-if value="{{crumbOverflow}}" hint-placeholder-val="{{false}}">
       <button onClick="{{crumbPrev}}" disabled="{{noCrumbPrev}}" aria-label="Scroll breadcrumbs towards the first chat" title="Previous crumbs" style="width: 28px; height: 28px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border: 1px solid #d2cabc; background: #f2efea; padding: 0">&lt;</button>
     </sc-if>
-    <nav aria-label="Breadcrumb" style="flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 4px; overflow: hidden; white-space: nowrap">
+    <nav aria-label="Breadcrumb" style="flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 4px; overflow: hidden; white-space: nowrap">
       <sc-for list="{{crumbs}}" as="c" hint-placeholder-count="3">
         <sc-if value="{{c.sep}}" hint-placeholder-val="{{true}}"><span aria-hidden="true">›</span></sc-if>
         <sc-if value="{{c.isLabel}}" hint-placeholder-val="{{false}}"><span style="padding: 5px 8px; max-width: 190px; overflow: hidden; text-overflow: ellipsis" title="{{c.full}}">{{c.label}}</span></sc-if>
@@ -36,7 +36,7 @@ input,textarea{font:inherit;color:inherit}
     <sc-if value="{{crumbOverflow}}" hint-placeholder-val="{{false}}">
       <button onClick="{{crumbNext}}" disabled="{{noCrumbNext}}" aria-label="Scroll breadcrumbs towards the last chat" title="Next crumbs" style="width: 28px; height: 28px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border: 1px solid #d2cabc; background: #f2efea; padding: 0">&gt;</button>
     </sc-if>
-    <div style="flex-shrink: 0; display: flex; gap: 2px; background: #f2efea; border: 1px solid #d2cabc; border-radius: 4px; padding: 3px">
+    <div style="margin-left: auto; flex-shrink: 0; display: flex; gap: 2px; background: #f2efea; border: 1px solid #d2cabc; border-radius: 4px; padding: 3px">
       <button onClick="{{zoomOut}}" aria-label="Zoom out" style="border: 0; background: transparent; padding: 4px 10px">−</button>
       <button onClick="{{zoomReset}}" aria-label="Reset zoom" style="border: 0; background: transparent; padding: 4px 6px; min-width: 48px">{{zoomLabel}}</button>
       <button onClick="{{zoomIn}}" aria-label="Zoom in" style="border: 0; background: transparent; padding: 4px 10px">+</button>
