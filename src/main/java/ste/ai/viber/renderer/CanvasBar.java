@@ -203,6 +203,14 @@ public class CanvasBar extends HBox implements Safe {
             return nodes.get(index).prefWidth(-1) + GAP;
         }
 
+        private double rangeWidth(int from, int to) {
+            double width = 0;
+            for (int i = from; i < to; i++) {
+                width += widthOf(i);
+            }
+            return width;
+        }
+
         private int endFor(int from, double available) {
             double used = 0;
             int end = from;
@@ -243,6 +251,10 @@ public class CanvasBar extends HBox implements Safe {
                     }
                 }
                 end = endFor(start, available);
+                // at the end of the row, use the room left on the right for earlier crumbs
+                while (end >= count && start > 0 && rangeWidth(start - 1, count) <= available) {
+                    start--;
+                }
                 x = BUTTON_SIZE + GAP;
             }
             revealIndex = -1;
