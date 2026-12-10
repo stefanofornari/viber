@@ -1,0 +1,92 @@
+package ste.ai.viber.renderer;
+
+import java.util.concurrent.TimeUnit;
+import javafx.scene.Scene;
+import javafx.scene.layout.Pane;
+import javafx.scene.web.WebView;
+import javafx.stage.Stage;
+import org.junit.jupiter.api.Test;
+import org.testfx.util.WaitForAsyncUtils;
+import static org.assertj.core.api.BDDAssertions.then;
+import static org.assertj.core.api.BDDAssertions.thenThrownBy;
+
+@org.junit.jupiter.api.extension.ExtendWith(ste.ai.viber.cli.TestNameLogger.class)
+class WebViewAutoHeightTest extends org.testfx.framework.junit5.ApplicationTest {
+
+    private static final String LONG_TEXT = "lorem ipsum dolor sit amet ".repeat(120);
+
+    private Pane pane;
+    private WebView view;
+
+    @Override
+    public void start(Stage stage) {
+        pane = new Pane();
+        view = new WebView();
+        pane.getChildren().add(view);
+        stage.setScene(ste.ai.viber.test.FXTestSupport.styled(new Scene(pane, 900, 600)));
+        stage.show();
+    }
+
+    @Test
+    void height_follows_the_content_after_the_load() throws Exception {
+        interact(() -> {
+            new WebViewAutoHeight(view, "test");
+            view.resize(400, 100);
+            view.getEngine().loadContent("<html><body><p>short</p></body></html>");
+        });
+        waitForHeight(10);
+        final double shortHeight = view.getPrefHeight();
+
+        interact(() -> view.getEngine().loadContent("<html><body>" + "<p>line</p>".repeat(60) + "</body></html>"));
+        waitForHeight(shortHeight + 100);
+
+        then(shortHeight).isBetween(10.0, 120.0);
+        then(view.getPrefHeight()).isGreaterThan(shortHeight + 100);
+    }
+
+    @Test
+    void height_is_measured_again_when_the_width_changes_in_both_directions() throws Exception {
+        interact(() -> {
+            new WebViewAutoHeight(view, "test");
+            view.resize(200, 100);
+            view.getEngine().loadContent("<html><body><p>" + LONG_TEXT + "</p></body></html>");
+        });
+        waitForHeight(10);
+        final double narrow = view.getPrefHeight();
+
+        interact(() -> view.resize(800, 100));
+        waitUntil(() -> view.getPrefHeight() < narrow - 20);
+        final double wide = view.getPrefHeight();
+
+        interact(() -> view.resize(200, 100));
+        waitUntil(() -> view.getPrefHeight() > wide + 20);
+
+        then(wide).isLessThan(narrow);
+        then(view.getPrefHeight()).isGreaterThan(wide);
+    }
+
+    @Test
+    void height_does_not_stay_inflated_when_the_view_is_taller_than_the_content() throws Exception {
+        interact(() -> {
+            new WebViewAutoHeight(view, "test");
+            view.resize(400, 900);
+            view.getEngine().loadContent("<html><body><p>short</p></body></html>");
+        });
+        waitForHeight(10);
+
+        then(view.getPrefHeight()).isLessThan(300);
+    }
+
+    @Test
+    void blank_label_is_rejected() {
+        thenThrownBy(() -> new WebViewAutoHeight(view, " ")).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private void waitForHeight(double above) throws Exception {
+        waitUntil(() -> view.getPrefHeight() > above);
+    }
+
+    private void waitUntil(java.util.concurrent.Callable<Boolean> condition) throws Exception {
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS, condition);
+    }
+}

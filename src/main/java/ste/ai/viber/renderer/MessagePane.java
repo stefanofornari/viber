@@ -21,11 +21,7 @@ import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.control.TitledPane;
 import javafx.scene.web.WebView;
-import javafx.scene.web.WebEngine;
-import javafx.application.Platform;
-import javafx.beans.value.ChangeListener;
 import javafx.fxml.Initializable;
-import org.w3c.dom.Document;
 import io.github.raghultech.markdown.javafx.preview.MarkdownWebView;
 import ste.ai.viber.cli.ViberApplication;
 
@@ -49,7 +45,7 @@ public class MessagePane extends TitledPane implements Initializable {
     private WebView webView;
 
     private MarkdownWebView markdownPreview;
-    private ChangeListener<Document> documentListener;
+    private WebViewAutoHeight autoHeight;
 
     public MessagePane() {
         FXMLLoader loader = new FXMLLoader(getClass().getResource("MessagePane.fxml"));
@@ -65,6 +61,7 @@ public class MessagePane extends TitledPane implements Initializable {
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         this.markdownPreview = new MarkdownWebView(this.webView, "", ViberApplication.HOST);
+        this.autoHeight = new WebViewAutoHeight(this.webView, "message");
     }
 
     public void message(ChatMessage message) {
@@ -74,29 +71,16 @@ public class MessagePane extends TitledPane implements Initializable {
         getStyleClass().removeAll("message-prompt", "message-reply", "message-thought", "message-tool", "message-error");
         getStyleClass().add(styleClassFor(message));
 
+        autoHeight.label(setTextLabel(message, type));
         markdownPreview.setContent(content);
 
         // Only prompts and replies are shown expanded; everything else starts collapsed.
         setExpanded("PROMPT".equals(type) || "REPLY".equals(type));
+    }
 
-        WebEngine engine = webView.getEngine();
-        if (documentListener != null) {
-            engine.documentProperty().removeListener(documentListener);
-        }
-        engine.documentProperty().addListener(documentListener = (obs, oldDoc, newDoc) -> {
-            if (newDoc != null) {
-                Platform.runLater(() -> {
-                    try {
-                        final Object height = engine.executeScript("document.body.scrollHeight");
-                        if (height instanceof Number h) {
-                            webView.setPrefHeight(h.doubleValue());
-                        }
-                    } catch (Exception e) {
-                        webView.setPrefHeight(40);
-                    }
-                });
-            }
-        });
+    private static String setTextLabel(ChatMessage message, String type) {
+        final String content = message.content();
+        return type + " (" + (content == null ? 0 : content.length()) + " chars)";
     }
 
     public void appendMessage(ChatMessage message) {
