@@ -335,6 +335,8 @@ public class ChatCanvas extends ScrollPane implements Safe {
             });
 
             view.setAlignment(Pos.TOP_LEFT);
+            // the canvas shows a grab cursor: a chat is not part of the surface that can be grabbed
+            view.setCursor(Cursor.DEFAULT);
             view.getChildren().addAll(withActions, square);
             refresh();
         }

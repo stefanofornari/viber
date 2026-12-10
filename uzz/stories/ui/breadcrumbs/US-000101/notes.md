@@ -11,6 +11,6 @@
   expand / end-focus behaviour belongs to US-000102.
 - The crumbs are rebuilt on every canvas change (`ChatCanvas.onChange`).
 - Tests written together with the code, not before; the sandbox cannot run Maven, so
-  the tests have not been run. The status stays WIP until they are.
+  the tests were run by the developer afterwards and pass; status DONE.
 - The resize and fit tests depend on real window widths (700 and 1500): they may need
   adjusting on a different font or theme.

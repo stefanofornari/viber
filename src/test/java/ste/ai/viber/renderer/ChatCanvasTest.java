@@ -191,4 +191,12 @@ class ChatCanvasTest extends org.testfx.framework.junit5.ApplicationTest {
         then(canvas.focusMode()).isFalse();
         then(canvas.chats()).extracting(ChatCanvas.ChatColumn::collapsed).containsOnly(false);
     }
+
+    @Test
+    void a_chat_keeps_the_default_cursor_over_the_grab_cursor_of_the_canvas() {
+        interact(() -> canvas.addChat("first", new Pane()));
+
+        then(canvas.chats().get(0).content().getParent().getParent().getParent().getCursor())
+            .isEqualTo(javafx.scene.Cursor.DEFAULT);
+    }
 }
