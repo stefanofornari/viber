@@ -32,7 +32,7 @@ class WebViewAutoHeightTest extends org.testfx.framework.junit5.ApplicationTest 
     void height_follows_the_content_after_the_load() throws Exception {
         interact(() -> {
             new WebViewAutoHeight(view, "test");
-            view.resize(400, 100);
+            view.setPrefWidth(400);
             view.getEngine().loadContent("<html><body><p>short</p></body></html>");
         });
         waitForHeight(10);
@@ -49,17 +49,17 @@ class WebViewAutoHeightTest extends org.testfx.framework.junit5.ApplicationTest 
     void height_is_measured_again_when_the_width_changes_in_both_directions() throws Exception {
         interact(() -> {
             new WebViewAutoHeight(view, "test");
-            view.resize(200, 100);
+            view.setPrefWidth(200);
             view.getEngine().loadContent("<html><body><p>" + LONG_TEXT + "</p></body></html>");
         });
         waitForHeight(10);
         final double narrow = view.getPrefHeight();
 
-        interact(() -> view.resize(800, 100));
+        interact(() -> view.setPrefWidth(800));
         waitUntil(() -> view.getPrefHeight() < narrow - 20);
         final double wide = view.getPrefHeight();
 
-        interact(() -> view.resize(200, 100));
+        interact(() -> view.setPrefWidth(200));
         waitUntil(() -> view.getPrefHeight() > wide + 20);
 
         then(wide).isLessThan(narrow);
@@ -70,7 +70,7 @@ class WebViewAutoHeightTest extends org.testfx.framework.junit5.ApplicationTest 
     void height_does_not_stay_inflated_when_the_view_is_taller_than_the_content() throws Exception {
         interact(() -> {
             new WebViewAutoHeight(view, "test");
-            view.resize(400, 900);
+            view.setPrefWidth(400);
             view.getEngine().loadContent("<html><body><p>short</p></body></html>");
         });
         waitForHeight(10);
