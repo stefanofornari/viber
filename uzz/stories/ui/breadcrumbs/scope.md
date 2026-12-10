@@ -5,7 +5,7 @@
 
 The thin bar above the chat canvas of the standalone ViberFX main window shows breadcrumbs: a first `Conversation` crumb followed by one crumb per chat, in canvas order, each labelled `#n title`. The breadcrumbs are the navigation of the canvas: they show where the active chat is among the chats and let the user jump to any chat.
 
-**Layout** — the crumbs are laid out in a single row and the row shows as many whole crumbs as fit the width available to it; a crumb is never shown partly. There is no drop-down or overflow menu. When not all the crumbs fit, two small buttons, `<` and `>`, scroll the row one crumb at a time towards the start or the end; they are shown only while some crumbs are hidden, and each is disabled when there is nothing more to scroll on its side. The row is recomputed when the bar is resized, and when chats are added, removed or renamed. A long title is truncated with an ellipsis and shown in full in a tooltip. The zoom controls keep their place at the right of the bar.
+**Layout** — the crumbs are laid out in a single row and the row shows as many whole crumbs as fit the width available to it; a crumb is never shown partly. There is no drop-down or overflow menu. When not all the crumbs fit, two small buttons, `<` and `>`, scroll the row one crumb at a time towards the start or the end; they are shown only while some crumbs are hidden, and each is disabled when there is nothing more to scroll on its side. The row is recomputed when the bar is resized, and when chats are added, removed or renamed. A long title is truncated with an ellipsis and shown in full in a tooltip. The `<` button sits just before the first visible crumb and the `>` button just after the last one, not at the edge of the bar. The zoom controls keep their place at the right of the bar.
 
 **Active chat** — the crumb of the active chat is shown in bold and is not clickable. All the other chat crumbs are clickable. The `Conversation` crumb is a plain label: it is not clickable and has no menu.
 
@@ -22,7 +22,7 @@ The thin bar above the chat canvas of the standalone ViberFX main window shows b
 * **Fit and scroll**:
   - [ ] Show as many whole crumbs as fit the width available to the row, never a partly visible one.
   - [ ] Recompute the visible crumbs when the bar is resized.
-  - [ ] Show `<` and `>` buttons only while some crumbs are hidden.
+  - [ ] Show `<` and `>` buttons only while some crumbs are hidden: `<` just before the first visible crumb, `>` just after the last visible one (not right-aligned).
   - [ ] Each button scrolls the row by one crumb and is disabled at the corresponding end of the row.
   - [ ] No drop-down, overflow menu or wrapping onto a second line.
   - [ ] Keep the zoom controls at the right of the bar, unaffected by the crumbs.
