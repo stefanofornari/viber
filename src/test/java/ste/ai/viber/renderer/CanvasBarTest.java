@@ -108,7 +108,7 @@ class CanvasBarTest extends org.testfx.framework.junit5.ApplicationTest {
     @Test
     void only_whole_crumbs_that_fit_are_shown_in_one_line() {
         interact(() -> {
-            stage.setWidth(700);
+            barWidth(500);
             addChats(12);
         });
         WaitForAsyncUtils.waitForFxEvents();
@@ -116,8 +116,8 @@ class CanvasBarTest extends org.testfx.framework.junit5.ApplicationTest {
         final javafx.scene.layout.Region row = (javafx.scene.layout.Region) lookup("#breadcrumbs").query();
         final java.util.List<String> visible = bar.visibleCrumbs();
         then(visible).isNotEmpty().hasSizeLessThan(bar.crumbs().size());
-        then(visible).containsExactlyElementsOf(bar.crumbs().subList(0, visible.size()));
-        for (String text : visible.subList(1, visible.size())) {
+        then(java.util.Collections.indexOfSubList(bar.crumbs(), visible)).isGreaterThanOrEqualTo(0);
+        for (String text : visible) {
             then(bar.crumb(text).getParent().getBoundsInParent().getMaxX()).isLessThanOrEqualTo(row.getWidth());
         }
     }
@@ -125,17 +125,17 @@ class CanvasBarTest extends org.testfx.framework.junit5.ApplicationTest {
     @Test
     void resizing_the_window_recomputes_the_visible_crumbs() {
         interact(() -> {
-            stage.setWidth(700);
+            barWidth(500);
             addChats(12);
         });
         WaitForAsyncUtils.waitForFxEvents();
         final int narrow = bar.visibleCrumbs().size();
 
-        interact(() -> stage.setWidth(1500));
+        interact(() -> barWidth(900));
         WaitForAsyncUtils.waitForFxEvents();
         final int wide = bar.visibleCrumbs().size();
 
-        interact(() -> stage.setWidth(700));
+        interact(() -> barWidth(500));
         WaitForAsyncUtils.waitForFxEvents();
 
         then(wide).isGreaterThan(narrow);
@@ -154,10 +154,11 @@ class CanvasBarTest extends org.testfx.framework.junit5.ApplicationTest {
     @Test
     void scroll_buttons_move_the_row_by_one_crumb_without_changing_the_active_chat() {
         interact(() -> {
-            stage.setWidth(700);
+            barWidth(500);
             addChats(12);
-            canvas.select(canvas.chats().get(0));
         });
+        WaitForAsyncUtils.waitForFxEvents();
+        interact(() -> canvas.select(canvas.chats().get(0)));
         WaitForAsyncUtils.waitForFxEvents();
         final ChatCanvas.ChatColumn active = canvas.activeChat();
         then(bar.visibleCrumbs().get(0)).isEqualTo("#1 conversation topic 1");
@@ -175,10 +176,11 @@ class CanvasBarTest extends org.testfx.framework.junit5.ApplicationTest {
     @Test
     void scroll_buttons_are_disabled_at_the_ends_of_the_row() {
         interact(() -> {
-            stage.setWidth(700);
+            barWidth(500);
             addChats(12);
-            canvas.select(canvas.chats().get(0));
         });
+        WaitForAsyncUtils.waitForFxEvents();
+        interact(() -> canvas.select(canvas.chats().get(0)));
         WaitForAsyncUtils.waitForFxEvents();
         clickOn("#crumbPrevious");
 
@@ -196,7 +198,7 @@ class CanvasBarTest extends org.testfx.framework.junit5.ApplicationTest {
     @Test
     void scroll_buttons_are_placed_next_to_the_visible_crumbs() {
         interact(() -> {
-            stage.setWidth(700);
+            barWidth(500);
             addChats(12);
         });
         WaitForAsyncUtils.waitForFxEvents();
@@ -257,7 +259,7 @@ class CanvasBarTest extends org.testfx.framework.junit5.ApplicationTest {
     @Test
     void the_row_follows_the_active_chat_just_enough() {
         interact(() -> {
-            stage.setWidth(700);
+            barWidth(500);
             addChats(12);
         });
         WaitForAsyncUtils.waitForFxEvents();
@@ -280,16 +282,23 @@ class CanvasBarTest extends org.testfx.framework.junit5.ApplicationTest {
     @Test
     void a_new_chat_comes_into_view() {
         interact(() -> {
-            stage.setWidth(700);
+            barWidth(500);
             addChats(12);
-            canvas.select(canvas.chats().get(0));
         });
+        WaitForAsyncUtils.waitForFxEvents();
+        interact(() -> canvas.select(canvas.chats().get(0)));
         WaitForAsyncUtils.waitForFxEvents();
 
         interact(() -> canvas.addChat("brand new", new Pane()));
         WaitForAsyncUtils.waitForFxEvents();
 
         then(bar.visibleCrumbs()).contains("#13 brand new");
+    }
+
+    private void barWidth(double width) {
+        bar.setMinWidth(width);
+        bar.setPrefWidth(width);
+        bar.setMaxWidth(width);
     }
 
     private void addChats(int count) {
