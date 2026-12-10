@@ -620,6 +620,20 @@
     -fx-padding: 2px 4px;
 }
 
+.canvas-bar .button.crumb {
+    -fx-underline: false;
+    -fx-background-radius: 4px;
+}
+
+.canvas-bar .button.crumb .text,
+.canvas-bar .button.crumb .label {
+    -fx-underline: false;
+}
+
+.canvas-bar .button.crumb:hover {
+    -fx-background-color: -fx-viber-color-bg;
+}
+
 .canvas-bar .crumb.current {
     -fx-font-weight: bold;
 }
