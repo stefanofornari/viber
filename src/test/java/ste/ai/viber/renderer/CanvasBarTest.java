@@ -36,7 +36,8 @@ class CanvasBarTest extends org.testfx.framework.junit5.ApplicationTest {
 
         then(bar.crumbs()).containsExactly("Conversation", "#1 first", "#2 second");
         then(bar.crumb("Conversation")).isNotInstanceOf(Button.class);
-        then(lookup("#breadcrumbs").query()).isNotNull();
+        final javafx.scene.Node row = lookup("#breadcrumbs").query();
+        then(row).isNotNull();
     }
 
     @Test
