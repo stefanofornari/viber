@@ -21,33 +21,26 @@ input,textarea{font:inherit;color:inherit}
 </helmet>
 <div style="position: relative; height: 100vh; min-height: 680px; display: flex; flex-direction: column; font-family: 'Segoe UI', system-ui, sans-serif; font-size: 13px; color: #271e1c; background: #f9f6f1; overflow: hidden">
 
-  <header style="display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 6px 10px; border-bottom: 1px solid #d2cabc">
-    <div style="position: relative">
-      <button onClick="{{toggleConv}}" style="border: 1px solid transparent; background: transparent; padding: 5px 10px; font-weight: 700">{{convTitle}} ▾</button>
-      <sc-if value="{{convMenu}}" hint-placeholder-val="{{false}}">
-        <div style="position: absolute; top: 100%; left: 0; z-index: 30; min-width: 260px; display: flex; flex-direction: column; background: #dcd9d1; border: 1px solid #d2cabc; border-radius: 4px; padding: 4px">
-          <sc-for list="{{convItems}}" as="o" hint-placeholder-count="2">
-            <button onClick="{{o.go}}" style="text-align: left; border: 0; background: {{o.bg}}; padding: 7px 10px">{{o.label}}</button>
-          </sc-for>
-        </div>
-      </sc-if>
-    </div>
-    <sc-for list="{{ancestors}}" as="a" hint-placeholder-count="2">
-      <span aria-hidden="true">›</span>
-      <button onClick="{{a.go}}" style="border: 0; background: transparent; padding: 5px 8px">{{a.label}}</button>
-    </sc-for>
-    <span aria-hidden="true">›</span>
-    <div style="position: relative; display: flex; align-items: center; gap: 2px; background: #f2efea; border: 1px solid #d2cabc; border-radius: 4px; padding: 2px">
-      <button onClick="{{prev}}" disabled="{{noPrev}}" aria-label="Previous chat" style="border: 0; background: transparent; padding: 3px 8px">‹</button>
-      <button onClick="{{toggleJump}}" style="border: 0; background: #fcfbf8; padding: 3px 10px; font-weight: 700">{{position}} · {{activeTitle}} ▾</button>
-      <button onClick="{{next}}" disabled="{{noNext}}" aria-label="Next chat" style="border: 0; background: transparent; padding: 3px 8px">›</button>
-      <sc-if value="{{jumpMenu}}" hint-placeholder-val="{{false}}">
-        <div style="position: absolute; top: 100%; left: 0; z-index: 30; min-width: 280px; display: flex; flex-direction: column; background: #dcd9d1; border: 1px solid #d2cabc; border-radius: 4px; padding: 4px">
-          <sc-for list="{{jumpItems}}" as="o" hint-placeholder-count="3">
-            <button onClick="{{o.go}}" style="text-align: left; border: 0; background: {{o.bg}}; padding: 7px 10px">{{o.label}}</button>
-          </sc-for>
-        </div>
-      </sc-if>
+  <header ref="{{setBar}}" style="display: flex; align-items: center; gap: 6px; padding: 6px 10px; min-height: 34px; border-bottom: 1px solid #d2cabc">
+    <sc-if value="{{crumbOverflow}}" hint-placeholder-val="{{false}}">
+      <button onClick="{{crumbPrev}}" disabled="{{noCrumbPrev}}" aria-label="Scroll breadcrumbs towards the first chat" title="Previous crumbs" style="width: 28px; height: 28px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border: 1px solid #d2cabc; background: #f2efea; padding: 0">&lt;</button>
+    </sc-if>
+    <nav aria-label="Breadcrumb" style="flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 4px; overflow: hidden; white-space: nowrap">
+      <sc-for list="{{crumbs}}" as="c" hint-placeholder-count="3">
+        <sc-if value="{{c.sep}}" hint-placeholder-val="{{true}}"><span aria-hidden="true">›</span></sc-if>
+        <sc-if value="{{c.isLabel}}" hint-placeholder-val="{{false}}"><span style="padding: 5px 8px; max-width: 190px; overflow: hidden; text-overflow: ellipsis" title="{{c.full}}">{{c.label}}</span></sc-if>
+        <sc-if value="{{c.isCurrent}}" hint-placeholder-val="{{false}}"><span aria-current="location" style="padding: 5px 8px; max-width: 190px; overflow: hidden; text-overflow: ellipsis; font-weight: 700; background: #fcfbf8; border: 1px solid #d2cabc; border-radius: 4px" title="{{c.full}}">{{c.label}}</span></sc-if>
+        <sc-if value="{{c.isLink}}" hint-placeholder-val="{{true}}"><button onClick="{{c.go}}" title="{{c.full}}" style="max-width: 190px; overflow: hidden; text-overflow: ellipsis; border: 0; background: transparent; padding: 5px 8px">{{c.label}}</button></sc-if>
+      </sc-for>
+    </nav>
+    <sc-if value="{{crumbOverflow}}" hint-placeholder-val="{{false}}">
+      <button onClick="{{crumbNext}}" disabled="{{noCrumbNext}}" aria-label="Scroll breadcrumbs towards the last chat" title="Next crumbs" style="width: 28px; height: 28px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border: 1px solid #d2cabc; background: #f2efea; padding: 0">&gt;</button>
+    </sc-if>
+    <div style="flex-shrink: 0; display: flex; gap: 2px; background: #f2efea; border: 1px solid #d2cabc; border-radius: 4px; padding: 3px">
+      <button onClick="{{zoomOut}}" aria-label="Zoom out" style="border: 0; background: transparent; padding: 4px 10px">−</button>
+      <button onClick="{{zoomReset}}" aria-label="Reset zoom" style="border: 0; background: transparent; padding: 4px 6px; min-width: 48px">{{zoomLabel}}</button>
+      <button onClick="{{zoomIn}}" aria-label="Zoom in" style="border: 0; background: transparent; padding: 4px 10px">+</button>
+      <button onClick="{{fit}}" style="border: 0; background: transparent; padding: 4px 10px">Fit view</button>
     </div>
   </header>
 
@@ -117,12 +110,6 @@ input,textarea{font:inherit;color:inherit}
         </button>
       </div>
     </main>
-    <div style="position: absolute; right: 18px; bottom: 12px; display: flex; gap: 2px; background: #f2efea; border: 1px solid #d2cabc; border-radius: 4px; padding: 3px">
-      <button onClick="{{zoomOut}}" aria-label="Zoom out" style="border: 0; background: transparent; padding: 4px 10px">−</button>
-      <button onClick="{{zoomReset}}" aria-label="Reset zoom" style="border: 0; background: transparent; padding: 4px 6px; min-width: 48px">{{zoomLabel}}</button>
-      <button onClick="{{zoomIn}}" aria-label="Zoom in" style="border: 0; background: transparent; padding: 4px 10px">+</button>
-      <button onClick="{{fit}}" style="border: 0; background: transparent; padding: 4px 10px">Fit view</button>
-    </div>
   </div>
 
   <div style="display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-top: 1px solid #d2cabc">
@@ -191,8 +178,15 @@ class Component extends DCLogic {
     const a = (text) => ({ type: 'reply', text });
     const chat = (id, title, parent, wrapped, msgs) => ({ id, title, parent, wrapped, msgs, collapsed: false });
     this.setScroller = (el) => { this.scroller = el; };
+    this.setBar = (el) => {
+      if (!el || this.barEl === el) return;
+      this.barEl = el;
+      if (window.ResizeObserver) {
+        new ResizeObserver(() => { if (el.clientWidth && el.clientWidth !== this.state.barW) this.setState({ barW: el.clientWidth }); }).observe(el);
+      }
+    };
     this.state = {
-      conv: 0, seq: 10, zoom: 1, only: null, menu: null, mode: 'Explore', draft: '', busy: {}, folded: {}, wrap: null, forget: null, mcp: false,
+      conv: 0, crumbStart: 0, barW: 1440, seq: 10, zoom: 1, only: null, menu: null, mode: 'Explore', draft: '', busy: {}, folded: {}, wrap: null, forget: null, mcp: false,
       convs: [
         { title: 'Project Atlas — Cloud Storage', active: 'c3', chats: [
           chat('c1', 'Requirements & Constraints', null, true, [
@@ -216,6 +210,43 @@ class Component extends DCLogic {
     };
   }
   conv() { return this.state.convs[this.state.conv]; }
+  // Breadcrumbs: a 'Conversation' label then one crumb per chat. The row shows as many whole crumbs as fit;
+  // the < > buttons (shown only when something is hidden) move the first visible crumb by one.
+  crumbItems() {
+    const v = this.conv();
+    return [{ kind: 'conv', label: v.title }].concat(v.chats.map((c, k) => ({ kind: 'chat', id: c.id, label: '#' + (k + 1) + ' ' + c.title })));
+  }
+  crumbW(label) { return Math.min(190, 22 + label.length * 7) + 16; }
+  layout(items, start) {
+    const full = Math.max(160, this.state.barW - 20 - 300 - 12);
+    const total = items.reduce((n, it) => n + this.crumbW(it.label), 0);
+    if (total <= full) return { start: 0, end: items.length, overflow: false };
+    const avail = full - 68;
+    const from = Math.max(0, Math.min(start, items.length - 1));
+    let end = from;
+    let used = 0;
+    while (end < items.length) {
+      const w = this.crumbW(items[end].label);
+      if (end > from && used + w > avail) break;
+      used += w;
+      end++;
+    }
+    return { start: from, end, overflow: true };
+  }
+  followActive() {
+    setTimeout(() => {
+      const items = this.crumbItems();
+      const id = this.conv().active;
+      const idx = items.findIndex((it) => it.id === id);
+      if (idx < 0) return;
+      this.setState((st) => {
+        let start = st.crumbStart;
+        if (idx < start) return { crumbStart: idx };
+        while (start < idx && this.layout(items, start).end <= idx) start++;
+        return { crumbStart: start };
+      });
+    }, 60);
+  }
   patchConv(fn, i) { this.setState((s) => ({ convs: s.convs.map((v, k) => (k === (i === undefined ? s.conv : i) ? fn(v) : v)) })); }
   patchChat(id, fn, i) { this.patchConv((v) => ({ ...v, chats: v.chats.map((c) => (c.id === id ? fn(c) : c)) }), i); }
   reveal(id) {
@@ -235,8 +266,9 @@ class Component extends DCLogic {
     this.setState((s) => ({ menu: null, only: s.only === id ? id : null }));
     this.patchConv((v) => ({ ...v, active: id, chats: v.chats.map((c) => (c.id === id ? { ...c, collapsed: false } : c)) }));
     this.reveal(id);
+    this.followActive();
   }
-  select(id) { if (this.conv().active !== id) this.patchConv((v) => ({ ...v, active: id })); }
+  select(id) { if (this.conv().active !== id) { this.patchConv((v) => ({ ...v, active: id })); this.followActive(); } }
   collapse(id) {
     this.setState({ only: null });
     this.patchConv((v) => {
@@ -244,6 +276,7 @@ class Component extends DCLogic {
       const other = chats.find((c) => !c.collapsed);
       return { ...v, chats, active: v.active === id ? (other ? other.id : null) : v.active };
     });
+    this.followActive();
   }
   send() {
     const text = this.state.draft.trim();
@@ -268,6 +301,7 @@ class Component extends DCLogic {
       return { ...v, chats, active: id };
     });
     this.reveal(id);
+    this.followActive();
   }
   confirmForget() {
     const id = this.state.forget;
@@ -279,6 +313,7 @@ class Component extends DCLogic {
       const near = chats[Math.min(at, chats.length - 1)];
       return { ...v, chats, active: v.active === id ? (near ? near.id : null) : v.active };
     });
+    this.followActive();
   }
   renderVals() {
     const s = this.state;
@@ -316,18 +351,20 @@ class Component extends DCLogic {
         forget: (e) => { e.stopPropagation(); this.setState({ forget: c.id }); }
       };
     });
-    const ancestors = [];
-    for (let c = active; c && c.parent; ) {
-      const p = v.chats.find((x) => x.id === c.parent);
-      if (!p) break;
-      ancestors.unshift({ label: p.title, go: () => this.go(p.id) });
-      c = p;
-    }
+    const items = this.crumbItems();
+    const L = this.layout(items, s.crumbStart);
+    const crumbs = items.slice(L.start, L.end).map((it, i) => ({
+      sep: i > 0, full: it.label, label: it.label,
+      isLabel: it.kind === 'conv', isCurrent: it.kind === 'chat' && it.id === v.active, isLink: it.kind === 'chat' && it.id !== v.active,
+      go: () => this.go(it.id)
+    }));
     const w = s.wrap;
     const forgetting = v.chats.find((c) => c.id === s.forget);
     const wedge = (label, x, y, radius, pad) => ({ label, x, y, radius, pad, bg: s.mode === label ? '#271e1c' : '#f9f6f1', fg: s.mode === label ? '#f9f6f1' : '#271e1c', pick: () => this.setState({ mode: label }) });
     return {
-      setScroller: this.setScroller, columns, ancestors, zoom: s.zoom, zoomLabel: Math.round(s.zoom * 100) + '%',
+      setScroller: this.setScroller, setBar: this.setBar, columns, crumbs, crumbOverflow: L.overflow, noCrumbPrev: L.start <= 0, noCrumbNext: L.end >= items.length,
+      crumbPrev: () => this.setState((st) => ({ crumbStart: Math.max(0, st.crumbStart - 1) })),
+      crumbNext: () => this.setState((st) => ({ crumbStart: Math.min(items.length - 1, st.crumbStart + 1) })), zoom: s.zoom, zoomLabel: Math.round(s.zoom * 100) + '%',
       zoomOut: () => this.setState((st) => ({ zoom: Math.max(0.55, Math.round((st.zoom - 0.1) * 100) / 100) })),
       zoomIn: () => this.setState((st) => ({ zoom: Math.min(1.35, Math.round((st.zoom + 0.1) * 100) / 100) })),
       zoomReset: () => this.setState({ zoom: 1 }),
@@ -348,15 +385,7 @@ class Component extends DCLogic {
         this.scroller.scrollTop = this.pan.top - (e.clientY - this.pan.y);
       },
       panEnd: () => { this.pan = null; },
-      convTitle: v.title, convMenu: s.menu === 'conv', jumpMenu: s.menu === 'jump',
-      toggleConv: () => this.setState((st) => ({ menu: st.menu === 'conv' ? null : 'conv' })),
-      toggleJump: () => this.setState((st) => ({ menu: st.menu === 'jump' ? null : 'jump' })),
-      convItems: s.convs.map((x, i) => ({ label: x.title, bg: i === s.conv ? '#fcfbf8' : 'transparent', go: () => this.setState({ conv: i, menu: null, only: null }) })),
-      jumpItems: v.chats.map((c, k) => ({ label: '#' + (k + 1) + '  ' + c.title, bg: c.id === v.active ? '#fcfbf8' : 'transparent', go: () => this.go(c.id) })),
-      position: (at + 1) + '/' + v.chats.length, activeN: at + 1, activeTitle: active ? active.title : 'no chat selected',
-      noPrev: at <= 0, noNext: at < 0 || at >= v.chats.length - 1,
-      prev: () => { if (at > 0) this.go(v.chats[at - 1].id); },
-      next: () => { if (at >= 0 && at < v.chats.length - 1) this.go(v.chats[at + 1].id); },
+      activeN: at + 1, activeTitle: active ? active.title : 'no chat selected',
       newChat: () => this.addChat('New chat', null, []),
       wedges: [wedge('Scope', '0px', '0px', '100% 0 0 0', '10px 0 0 8px'), wedge('Story', '53px', '0px', '0 100% 0 0', '10px 8px 0 0'), wedge('Code', '53px', '53px', '0 0 100% 0', '0 8px 10px 0'), wedge('Explore', '0px', '53px', '0 0 0 100%', '0 0 10px 8px')],
       mode: s.mode, hasPhase: s.mode !== 'Explore',
