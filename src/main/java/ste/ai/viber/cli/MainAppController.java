@@ -28,7 +28,6 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckMenuItem;
-import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.Tooltip;
@@ -480,7 +479,33 @@ public class MainAppController implements Constants {
             return;
         }
         disconnectMcpSession();
-        discoverMcpServers();
+        mcpDiscoveryInProgress = true;
+        mcpReconnectButton.setDisable(true);
+        McpServerDialog dialog = chooserDialog();
+        dialog.show();
+        mcpStartup.discover().whenComplete((servers, error) -> Platform.runLater(() -> {
+            if (!dialog.isShowing()) {
+                return;
+            }
+            if (mcpShuttingDown) {
+                dialog.close();
+            } else if (error != null) {
+                Throwable failure = unwrap(error);
+                LOG.log(Level.WARNING, "MCP server discovery failed", failure);
+                dialog.showFailure(reason(failure));
+            } else if (servers.isEmpty()) {
+                dialog.showNoServers();
+            } else {
+                dialog.showServers(servers);
+            }
+        }));
+    }
+
+    private McpServerDialog chooserDialog() {
+        McpServerDialog dialog = new McpServerDialog(owner);
+        dialog.setOnHidden(event -> Optional.ofNullable(dialog.getResult())
+            .ifPresentOrElse(this::connectToMcpServer, this::finishMcpDiscovery));
+        return dialog;
     }
 
     void disconnectMcpSession() {
@@ -500,22 +525,8 @@ public class MainAppController implements Constants {
     }
 
     private void chooseMcpServer(List<DiscoveredServer> servers) {
-        List<String> choices = servers.stream()
-            .map(server -> server.name() + " (" + server.endpoint() + ")")
-            .toList();
-        ChoiceDialog<String> dialog = new ChoiceDialog<>(choices.getFirst(), choices);
-        dialog.setTitle("Connect to UzzoMCP");
-        dialog.setHeaderText("Choose an MCP server for this Viber session");
-        dialog.setContentText("Server:");
-        dialog.initModality(Modality.NONE);
-        dialog.setOnHidden(event -> Optional.ofNullable(dialog.getResult())
-            .map(choices::indexOf)
-            .filter(index -> index >= 0)
-            .map(servers::get)
-            .ifPresentOrElse(this::connectToMcpServer, this::finishMcpDiscovery));
-        if (owner != null && owner.getScene() != null) {
-            dialog.initOwner(owner);
-        }
+        McpServerDialog dialog = chooserDialog();
+        dialog.showServers(servers);
         dialog.show();
     }
 
