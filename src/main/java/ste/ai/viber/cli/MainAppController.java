@@ -62,10 +62,12 @@ import ste.llm.chat.model.Chat;
 import ste.llm.chat.model.Conversation;
 import ste.llm.chat.model.ErrorMessage;
 import dev.langchain4j.model.chat.StreamingChatModel;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import java.net.URI;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import ste.ai.viber.tools.ViberGUIAskTools;
@@ -414,6 +416,37 @@ public class MainAppController implements Constants {
         }));
     }
 
+    /**
+     * Starts MCP at application startup: connects to the server given with --mcp,
+     * or discovers servers when none was given.
+     */
+    void startMcp() {
+        if (options != null && options.mcp() != null) {
+            connectToMcpServer(options.mcp());
+        } else {
+            discoverMcpServers();
+        }
+    }
+
+    private void connectToMcpServer(URI url) {
+        if (mcpShuttingDown || mcpDiscoveryInProgress) {
+            return;
+        }
+        mcpDiscoveryInProgress = true;
+        mcpReconnectButton.setDisable(true);
+        String serverName = url.toString();
+        connectToMcpServer(serverName, mcpStartup.connect(url), failure -> {
+            Alert alert = new Alert(Alert.AlertType.ERROR);
+            alert.setTitle("UzzoMCP connection failed");
+            alert.setHeaderText(null);
+            alert.setContentText("Could not connect to MCP server " + serverName + ": " + reason(failure));
+            if (owner != null && owner.getScene() != null) {
+                alert.initOwner(owner);
+            }
+            alert.show();
+        });
+    }
+
     void mcpStartup(McpStartup startup) {
         this.mcpStartup = startup;
     }
@@ -469,10 +502,21 @@ public class MainAppController implements Constants {
     }
 
     private void connectToMcpServer(DiscoveredServer server) {
-        mcpStartup.connect(server).whenComplete((connection, error) -> Platform.runLater(() -> {
+        connectToMcpServer(server.name(), mcpStartup.connect(server), failure -> {
+        });
+    }
+
+    private void connectToMcpServer(
+        String serverName,
+        CompletableFuture<McpStartup.Connection> connecting,
+        Consumer<Throwable> onConnectionFailure
+    ) {
+        connecting.whenComplete((connection, error) -> Platform.runLater(() -> {
             if (error != null) {
-                LOG.log(Level.WARNING, "Could not connect to MCP server " + server.name(), unwrap(error));
+                Throwable failure = unwrap(error);
+                LOG.log(Level.WARNING, "Could not connect to MCP server " + serverName, failure);
                 finishMcpDiscovery();
+                onConnectionFailure.accept(failure);
                 return;
             }
             if (mcpShuttingDown) {
@@ -485,28 +529,28 @@ public class MainAppController implements Constants {
             mcpConnectionEstablished = true;
             mcpToolProvider = new McpToolProvider(
                 connectedSession.toolProvider(),
-                failure -> reportMcpServerLost(connectedSession, server.name(), failure)
+                failure -> reportMcpServerLost(connectedSession, serverName, failure)
             );
             agentNeedsMcpRefresh = true;
             finishMcpDiscovery();
-            updateMcpConnectionStatus(server.name());
+            updateMcpConnectionStatus(serverName);
             switch (connection.registrationStatus()) {
                 case GRANTED -> {
                 }
                 case DENIED -> showMcpRegistrationWarning(
                     "UzzoMCP access denied",
-                    "Viber is connected to " + server.name()
+                    "Viber is connected to " + serverName
                         + ", but access to the working directory was denied. Protected tools may return errors."
                 );
                 case FAILED -> {
                     Exception failure = connection.registrationFailure();
-                    LOG.log(Level.WARNING, "Could not register Viber with MCP server " + server.name(), failure);
+                    LOG.log(Level.WARNING, "Could not register Viber with MCP server " + serverName, failure);
                     String reason = failure.getMessage() == null
                         ? failure.getClass().getSimpleName()
                         : failure.getMessage();
                     showMcpRegistrationWarning(
                         "UzzoMCP registration failed",
-                        "Viber is connected to " + server.name()
+                        "Viber is connected to " + serverName
                             + ", but registration failed: " + reason
                     );
                 }
@@ -556,6 +600,12 @@ public class MainAppController implements Constants {
         } catch (Exception e) {
             LOG.log(Level.WARNING, "Could not close the MCP session", e);
         }
+    }
+
+    private String reason(Throwable failure) {
+        return failure.getMessage() == null
+            ? failure.getClass().getSimpleName()
+            : failure.getMessage();
     }
 
     private Throwable unwrap(Throwable error) {
