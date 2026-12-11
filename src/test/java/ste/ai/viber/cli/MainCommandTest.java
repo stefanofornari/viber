@@ -21,7 +21,10 @@ import org.junit.jupiter.api.Test;
 import picocli.CommandLine;
 import ste.ai.viber.cli.command.CLIOptions;
 
+import java.net.URI;
+
 import static org.assertj.core.api.BDDAssertions.then;
+import static org.assertj.core.api.BDDAssertions.thenThrownBy;
 
 @org.junit.jupiter.api.extension.ExtendWith(TestNameLogger.class)
 class MainCommandTest {
@@ -35,6 +38,28 @@ class MainCommandTest {
         then(options.systemPrompt()).isEqualTo("You are a helpful assistant.");
         then(options.isEcho()).isFalse();
         then(options.isShowLog()).isFalse();
+        then(options.mcp()).isNull();
+    }
+
+    @Test
+    void mcp_option_accepts_a_full_http_url() {
+        CLIOptions options = parse("--gui", "--mcp", "http://localhost:8990/mcp");
+
+        then(options.mcp()).isEqualTo(URI.create("http://localhost:8990/mcp"));
+    }
+
+    @Test
+    void mcp_option_accepts_a_full_https_url() {
+        CLIOptions options = parse("--gui", "--mcp", "https://uzzo.local:8990/mcp");
+
+        then(options.mcp()).isEqualTo(URI.create("https://uzzo.local:8990/mcp"));
+    }
+
+    @Test
+    void mcp_option_rejects_a_value_that_is_not_a_full_http_url() {
+        thenThrownBy(() -> parse("--gui", "--mcp", "localhost:8990"))
+            .isInstanceOf(CommandLine.ParameterException.class)
+            .hasMessageContaining("localhost:8990");
     }
 
     @Test
