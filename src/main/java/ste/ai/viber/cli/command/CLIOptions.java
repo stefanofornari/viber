@@ -1,5 +1,7 @@
 package ste.ai.viber.cli.command;
 
+import java.net.URI;
+
 import picocli.CommandLine;
 
 
@@ -59,6 +61,28 @@ public class CLIOptions {
 
     public boolean isEcho() {
         return echo;
+    }
+
+    @CommandLine.Option(
+        names = {"--mcp"},
+        paramLabel = "<url>",
+        description = "Full http(s) URL of the UzzoMCP server to connect to, instead of discovering one (e.g. http://localhost:8990/mcp)",
+        converter = McpUrlConverter.class
+    )
+    URI mcp;
+
+    /**
+     * @return the MCP server URL given with --mcp, or null when servers are discovered
+     */
+    public URI mcp() {
+        return mcp;
+    }
+
+    /**
+     * @param mcp the MCP server URL to connect to, or null to discover servers
+     */
+    public void mcp(URI mcp) {
+        this.mcp = mcp;
     }
 
     public String key() {

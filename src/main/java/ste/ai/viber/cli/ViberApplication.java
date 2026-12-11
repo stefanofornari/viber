@@ -70,7 +70,7 @@ public class ViberApplication extends Application {
             primaryStage.setScene(newScene(window.getRoot()));
             configureMainWindow(primaryStage, Screen.getPrimary().getVisualBounds());
             primaryStage.show();
-            mainAppController.discoverMcpServers();
+            mainAppController.startMcp();
 
             if (options.isShowLog()) {
                 ste.ai.viber.log.LogViewerWindow.show();
