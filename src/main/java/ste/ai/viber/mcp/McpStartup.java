@@ -1,5 +1,6 @@
 package ste.ai.viber.mcp;
 
+import java.net.URI;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
@@ -24,6 +25,7 @@ public final class McpStartup {
     private final Supplier<List<DiscoveredServer>> discovery;
     private final Function<DiscoveredServer, McpSession> connector;
     private final Supplier<Path> workingDirectory;
+    private final Function<URI, McpSession> urlConnector;
 
     /**
      * Creates a startup handler using the default client library and working directory.
@@ -63,10 +65,31 @@ public final class McpStartup {
         Function<DiscoveredServer, McpSession> connector,
         Supplier<Path> workingDirectory
     ) {
+        this(executor, discovery, connector, workingDirectory,
+            url -> new ServerMcpSession(ServerToolProvider.of(url.toString())));
+    }
+
+    /**
+     * Creates a handler with injectable discovery, connection, working-directory and URL connection operations.
+     *
+     * @param executor background executor
+     * @param discovery server discovery operation
+     * @param connector discovered-server connection operation
+     * @param workingDirectory JVM working-directory operation
+     * @param urlConnector connection operation for a server given by URL
+     */
+    public McpStartup(
+        Executor executor,
+        Supplier<List<DiscoveredServer>> discovery,
+        Function<DiscoveredServer, McpSession> connector,
+        Supplier<Path> workingDirectory,
+        Function<URI, McpSession> urlConnector
+    ) {
         this.executor = Objects.requireNonNull(executor, "executor");
         this.discovery = Objects.requireNonNull(discovery, "discovery");
         this.connector = Objects.requireNonNull(connector, "connector");
         this.workingDirectory = Objects.requireNonNull(workingDirectory, "workingDirectory");
+        this.urlConnector = Objects.requireNonNull(urlConnector, "urlConnector");
     }
 
     /**
@@ -85,8 +108,22 @@ public final class McpStartup {
      * @return the established session
      */
     public CompletableFuture<Connection> connect(DiscoveredServer server) {
+        return connect(() -> connector.apply(server));
+    }
+
+    /**
+     * Connects to the server at the given URL, without discovery.
+     *
+     * @param url full http or https URL of the server
+     * @return the established session
+     */
+    public CompletableFuture<Connection> connect(URI url) {
+        return connect(() -> urlConnector.apply(url));
+    }
+
+    private CompletableFuture<Connection> connect(Supplier<McpSession> sessionFactory) {
         return CompletableFuture.supplyAsync(() -> {
-            McpSession session = connector.apply(server);
+            McpSession session = sessionFactory.get();
             try {
                 Path basedir = workingDirectory.get().toAbsolutePath().normalize();
                 String grant = "fs:rw:" + basedir;

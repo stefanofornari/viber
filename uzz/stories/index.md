@@ -140,7 +140,7 @@ This index lists the user stories derived from `stories/scope.md`.
 | [US-000094](mcp/US-000094/US-000094.md) | Reconnect to an MCP Server | DONE |
 | [US-000095](mcp/US-000095/US-000095.md) | Show MCP Connection Status | DONE |
 | [US-000096](mcp/US-000096/US-000096.md) | End the MCP Session at Viber Exit | DONE |
-| [US-000101](mcp/US-000101/US-000101.md) | Connect to an MCP Server Given on the Command Line | TODO |
+| [US-000101](mcp/US-000101/US-000101.md) | Connect to an MCP Server Given on the Command Line | WIP |
 
 ## Scope Reference
 
