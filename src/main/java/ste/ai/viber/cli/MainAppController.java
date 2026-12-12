@@ -135,6 +135,21 @@ public class MainAppController implements Constants {
     Button mcpReconnectButton;
 
     @FXML
+    VBox promptActions;
+
+    @FXML
+    Button sendButton;
+
+    @FXML
+    Button summarizeButton;
+
+    @FXML
+    Button summarizeInNewChatButton;
+
+    @FXML
+    Button newChatButton;
+
+    @FXML
     CheckMenuItem fxActorItem;
 
     @FXML
@@ -282,6 +297,14 @@ public class MainAppController implements Constants {
         quitMenuItem.setOnAction(e -> Platform.exit());
         aboutMenuItem.setOnAction(e -> showAboutDialog());
         settingsMenuItem.setOnAction(e -> showSettingsDialog());
+
+        sendButton.disableProperty().bind(Bindings.createBooleanBinding(
+            () -> prompt.getText() == null || prompt.getText().isBlank(), prompt.textProperty()));
+        sendButton.setOnAction(e -> handleSend());
+        newChatButton.setOnAction(e -> startNewChat());
+        // Summarize and Summarize in a new Chat are not implemented yet, like the buttons of the chat action tab
+        summarizeButton.setOnAction(e -> { });
+        summarizeInNewChatButton.setOnAction(e -> { });
 
         prompt.setOnKeyPressed(e -> {
             if (e.isControlDown() && e.getCode() == KeyCode.ENTER) {

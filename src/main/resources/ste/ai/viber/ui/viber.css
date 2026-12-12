@@ -486,6 +486,10 @@
    Default Components
 *******************************************************************************/
 
+.prompt-actions .button {
+    -fx-padding: 4px 10px;
+}
+
 .prompt-row .text-area {
     -fx-border-color: transparent -color-border-default -color-border-default -color-border-default;
 }

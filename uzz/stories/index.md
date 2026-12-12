@@ -48,6 +48,7 @@ This index lists the user stories derived from `stories/scope.md`.
 | [US-000100](ui/US-000100/US-000100.md) | Sound Notification on LLM Round-Trip Completion | TODO |
 | [US-000101](ui/breadcrumbs/US-000101/US-000101.md) | Show the Conversation and Chat Breadcrumbs | DONE |
 | [US-000102](ui/breadcrumbs/US-000102/US-000102.md) | Navigate the Chats with the Breadcrumbs | DONE |
+| [US-000104](ui/prompt-actions/US-000104/US-000104.md) | Act on the Chat with Buttons Next to the Prompt | WIP |
 
 ### actor
 
@@ -140,7 +141,7 @@ This index lists the user stories derived from `stories/scope.md`.
 | [US-000094](mcp/US-000094/US-000094.md) | Reconnect to an MCP Server | DONE |
 | [US-000095](mcp/US-000095/US-000095.md) | Show MCP Connection Status | DONE |
 | [US-000096](mcp/US-000096/US-000096.md) | End the MCP Session at Viber Exit | DONE |
-| [US-000101](mcp/US-000101/US-000101.md) | Connect to an MCP Server Given on the Command Line | WIP |
+| [US-000103](mcp/US-000103/US-000103.md) | Connect to an MCP Server Given on the Command Line | WIP |
 
 ## Scope Reference
 
@@ -148,6 +149,7 @@ This index lists the user stories derived from `stories/scope.md`.
 - [UzzoMCP Feature Scope](mcp/scope.md)
 - [Chat UI Feature Scope: Scrolling, Radial Phase Selector, Chat Tab Lifecycle, Status Line, and Conversation Interruption](ui/scope.md)
 - [Prompt History Feature Scope](ui/prompt-history/scope.md)
+- [Prompt Actions Feature Scope](ui/prompt-actions/scope.md)
 - [Scope Phase Feature](scope/scope.md)
 - [Story Phase Feature](story/scope.md)
 - [Coding Phase Feature](code/scope.md)

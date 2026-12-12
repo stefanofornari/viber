@@ -1879,6 +1879,86 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
     }
 
     @Test
+    void prompt_actions_are_shown_right_of_the_prompt_in_order_and_top_aligned() throws Exception {
+        MainAppController controller = loadController(null);
+        showControllerOnStage(controller);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        VBox actions = (VBox) controller.getRoot().lookup("#promptActions");
+
+        then(controller.promptRow.getChildren()).containsExactly(controller.radialSlot, controller.prompt, actions);
+        then(actions.getChildren()).extracting(node -> ((Button) node).getText())
+            .containsExactly("Send", "Summarize", "Summarize in a new Chat", "New Chat");
+        then(actions.getChildren()).extracting(Node::getId)
+            .containsExactly("sendButton", "summarizeButton", "summarizeInNewChatButton", "newChatButton");
+        then(actions.getBoundsInParent().getMinY()).isEqualTo(controller.prompt.getBoundsInParent().getMinY());
+    }
+
+    @Test
+    void send_button_sends_the_prompt_and_clears_it() throws Exception {
+        MainAppController controller = loadController(null);
+        showControllerOnStage(controller);
+        Button send = (Button) controller.getRoot().lookup("#sendButton");
+
+        interact(() -> controller.prompt.setText("hello"));
+        interact(send::fire);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(controller.prompt.getText()).isEmpty();
+        then(controller.conversation.chats()).isNotEmpty();
+        then(chatAt(controller, 0).messages()).isNotEmpty();
+    }
+
+    @Test
+    void send_button_is_disabled_while_the_prompt_is_blank() throws Exception {
+        MainAppController controller = loadController(null);
+        Button send = (Button) controller.getRoot().lookup("#sendButton");
+        then(send.isDisabled()).isTrue();
+
+        interact(() -> controller.prompt.setText("   "));
+        then(send.isDisabled()).isTrue();
+
+        interact(() -> controller.prompt.setText("hello"));
+        then(send.isDisabled()).isFalse();
+
+        interact(() -> controller.prompt.clear());
+        then(send.isDisabled()).isTrue();
+    }
+
+    @Test
+    void new_chat_button_adds_an_active_empty_chat_and_focuses_the_prompt() throws Exception {
+        MainAppController controller = loadController(null);
+        showControllerOnStage(controller);
+        WaitForAsyncUtils.waitForFxEvents();
+        then(controller.conversation.chats()).hasSize(1);
+
+        interact(() -> ((Button) controller.getRoot().lookup("#newChatButton")).fire());
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(controller.conversation.chats()).hasSize(2);
+        then(controller.conversation.activeChat()).isSameAs(controller.conversation.chats().get(1));
+        then(controller.prompt.isFocused()).isTrue();
+    }
+
+    @Test
+    void summarize_buttons_are_marked_todo_and_change_nothing() throws Exception {
+        MainAppController controller = loadController(null);
+        showControllerOnStage(controller);
+        WaitForAsyncUtils.waitForFxEvents();
+        Button summarize = (Button) controller.getRoot().lookup("#summarizeButton");
+        Button summarizeInNewChat = (Button) controller.getRoot().lookup("#summarizeInNewChatButton");
+        int chats = controller.conversation.chats().size();
+
+        interact(summarize::fire);
+        interact(summarizeInNewChat::fire);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(summarize.getTooltip().getText()).endsWith("(TODO)");
+        then(summarizeInNewChat.getTooltip().getText()).endsWith("(TODO)");
+        then(controller.conversation.chats()).hasSize(chats);
+    }
+
+    @Test
     void new_chat_square_adds_an_active_empty_chat_and_focuses_the_prompt() throws Exception {
         MainAppController controller = loadController(null);
         CancellableTestActor actor = installCancellableActor(controller);
