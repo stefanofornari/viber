@@ -121,9 +121,14 @@ input,textarea{font:inherit;color:inherit}
     </div>
     <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px">
       <div style="font-size: 12px">To: <strong>#{{activeN}} {{activeTitle}}</strong></div>
-      <div style="display: flex; gap: 8px; align-items: flex-end">
+      <div style="display: flex; gap: 8px; align-items: stretch">
         <textarea aria-label="Prompt" rows="4" value="{{draft}}" onChange="{{setDraft}}" onKeyDown="{{onKey}}" placeholder="Type a prompt..." style="flex: 1 1 0; min-width: 0; resize: none; background: #fcfbf8; border: 1px solid #d2cabc; border-radius: 4px; padding: 8px 10px"></textarea>
-        <button onClick="{{send}}" style="background: #271e1c; color: #f9f6f1; border: 1px solid #271e1c; padding: 7px 16px">Send</button>
+        <div role="group" aria-label="Prompt actions" style="width: 200px; flex-shrink: 0; display: flex; flex-direction: column; align-items: stretch; gap: 4px">
+          <button onClick="{{send}}" disabled="{{noDraft}}" title="Send to the active chat (Enter)" style="display: flex; align-items: center; gap: 8px; padding: 4px 10px; font-size: 12px; text-align: left; background: #271e1c; color: #f9f6f1; border: 1px solid #271e1c"><svg aria-hidden="true" style="flex-shrink: 0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"></path></svg>Send</button>
+          <button onClick="{{summarizeActive}}" disabled="{{noMsgs}}" title="Summarize the active chat (replace its content with a summary)" style="display: flex; align-items: center; gap: 8px; padding: 4px 10px; font-size: 12px; text-align: left; background: #f2efea; border: 1px solid #d2cabc"><svg aria-hidden="true" style="flex-shrink: 0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h12M4 18h8"></path></svg>Summarize</button>
+          <button onClick="{{wrapActive}}" disabled="{{noActive}}" title="Summarize the active chat in a new chat" style="display: flex; align-items: center; gap: 8px; padding: 4px 10px; font-size: 12px; text-align: left; background: #f2efea; border: 1px solid #d2cabc"><svg aria-hidden="true" style="flex-shrink: 0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 12h12M13 7l5 5-5 5"></path></svg>Summarize in a new Chat</button>
+          <button onClick="{{newChat}}" title="New chat" style="display: flex; align-items: center; gap: 8px; padding: 4px 10px; font-size: 12px; text-align: left; background: #f2efea; border: 1px solid #d2cabc"><svg aria-hidden="true" style="flex-shrink: 0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"></path></svg>New Chat</button>
+        </div>
       </div>
       <sc-if value="{{hasPhase}}" hint-placeholder-val="{{false}}"><div style="font-size: 12px">{{mode}} phase</div></sc-if>
     </div>
@@ -303,6 +308,13 @@ class Component extends DCLogic {
     this.reveal(id);
     this.followActive();
   }
+  wrapChat(c) {
+    const last = c.msgs.filter((m) => m.type === 'reply').pop();
+    this.setState({ wrap: { id: c.id, from: c.title, title: c.title + ' → next', summary: last ? last.text : '' } });
+  }
+  summarizeChat(c) {
+    if (c.msgs.length) this.patchChat(c.id, (x) => ({ ...x, msgs: [{ type: 'reply', text: 'Summary of ' + x.title + ':\n' + x.msgs[x.msgs.length - 1].text }] }));
+  }
   confirmForget() {
     const id = this.state.forget;
     this.setState({ forget: null, only: null });
@@ -343,11 +355,8 @@ class Component extends DCLogic {
         collapse: (e) => { e.stopPropagation(); this.collapse(c.id); },
         focusLabel: s.only === c.id ? 'Show all chats' : 'Focus', focusBg: s.only === c.id ? '#dcd9d1' : 'transparent',
         focusOnly: () => { this.select(c.id); this.setState((st) => ({ only: st.only === c.id ? null : c.id })); this.reveal(c.id); },
-        wrapUp: () => {
-          const last = c.msgs.filter((m) => m.type === 'reply').pop();
-          this.setState({ wrap: { id: c.id, from: c.title, title: c.title + ' → next', summary: last ? last.text : '' } });
-        },
-        summarize: () => { if (c.msgs.length) this.patchChat(c.id, (x) => ({ ...x, msgs: [{ type: 'reply', text: 'Summary of ' + x.title + ':\n' + x.msgs[x.msgs.length - 1].text }] })); },
+        wrapUp: () => this.wrapChat(c),
+        summarize: () => this.summarizeChat(c),
         forget: (e) => { e.stopPropagation(); this.setState({ forget: c.id }); }
       };
     });
@@ -392,6 +401,9 @@ class Component extends DCLogic {
       draft: s.draft, setDraft: (e) => this.setState({ draft: e.target.value }),
       onKey: (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.send(); } },
       send: () => this.send(),
+      noDraft: !active || !s.draft.trim(), noMsgs: !active || active.msgs.length === 0, noActive: !active,
+      summarizeActive: () => { if (active) this.summarizeChat(active); },
+      wrapActive: () => { if (active) this.wrapChat(active); },
       mcp: s.mcp ? 'MCP: UzzoMCP' : 'MCP: None', mcpDown: !s.mcp, reconnect: () => this.setState({ mcp: true }),
       wrapOpen: !!w, wrapFrom: w ? w.from : '', wrapTitle: w ? w.title : '', wrapSummary: w ? w.summary : '',
       setWrapTitle: (e) => { const val = e.target.value; this.setState((st) => ({ wrap: { ...st.wrap, title: val } })); },

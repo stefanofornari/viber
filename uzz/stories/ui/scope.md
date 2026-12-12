@@ -20,6 +20,8 @@ Prompt processing runs on a worker thread; UI state changes run on the JavaFX Ap
 
 **Breadcrumb navigation** — the bar above the chat canvas shows a `Conversation` crumb and one crumb per chat, as many as fit, with `<` `>` buttons to scroll the rest; clicking a crumb shows and selects that chat, whose crumb is bold and no longer clickable. See [breadcrumbs/scope.md](breadcrumbs/scope.md).
 
+**Prompt actions** — the prompt area shows, to the right of the prompt text area and top-aligned with it, four buttons: Send, Summarize, Summarize in a new Chat and New Chat. They act on the active chat (New Chat adds an empty one) and duplicate the Wrap-up and Summarize buttons of the chat action tab and the `New Chat` tile. See [prompt-actions/scope.md](prompt-actions/scope.md).
+
 **Sound notification** — Viber plays a configurable sound when a chat round-trip with the LLM completes and the chat becomes ready for input again. The user can select a WAV file or mute the sound via a Settings panel accessible from the File menu. The sound plays only when the Viber window is not in the foreground. The sound player is available as a shared service so other components (e.g., AskTools while waiting for an answer) can also play it.
 
 ## In-Scope Capabilities
@@ -114,6 +116,9 @@ Prompt processing runs on a worker thread; UI state changes run on the JavaFX Ap
 
 * **Breadcrumb Navigation**:
   - [ ] [Breadcrumb navigation feature scope](breadcrumbs/scope.md)
+
+* **Prompt Actions**:
+  - [ ] [Prompt actions feature scope](prompt-actions/scope.md)
 
 * **Integration**:
   - [ ] Add the `com.github.stefanofornari:fx-radial-menu:1.0-SNAPSHOT` Maven dependency.
