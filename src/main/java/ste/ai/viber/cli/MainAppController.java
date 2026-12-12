@@ -28,7 +28,6 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckMenuItem;
-import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.Tooltip;
@@ -64,10 +63,12 @@ import ste.llm.chat.model.Chat;
 import ste.llm.chat.model.Conversation;
 import ste.llm.chat.model.ErrorMessage;
 import dev.langchain4j.model.chat.StreamingChatModel;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import java.net.URI;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import ste.ai.viber.tools.ViberGUIAskTools;
@@ -432,6 +433,37 @@ public class MainAppController implements Constants {
         }));
     }
 
+    /**
+     * Starts MCP at application startup: connects to the server given with --mcp,
+     * or discovers servers when none was given.
+     */
+    void startMcp() {
+        if (options != null && options.mcp() != null) {
+            connectToMcpServer(options.mcp());
+        } else {
+            discoverMcpServers();
+        }
+    }
+
+    private void connectToMcpServer(URI url) {
+        if (mcpShuttingDown || mcpDiscoveryInProgress) {
+            return;
+        }
+        mcpDiscoveryInProgress = true;
+        mcpReconnectButton.setDisable(true);
+        String serverName = url.toString();
+        connectToMcpServer(serverName, mcpStartup.connect(url), failure -> {
+            Alert alert = new Alert(Alert.AlertType.ERROR);
+            alert.setTitle("UzzoMCP connection failed");
+            alert.setHeaderText(null);
+            alert.setContentText("Could not connect to MCP server " + serverName + ": " + reason(failure));
+            if (owner != null && owner.getScene() != null) {
+                alert.initOwner(owner);
+            }
+            alert.show();
+        });
+    }
+
     void mcpStartup(McpStartup startup) {
         this.mcpStartup = startup;
     }
@@ -447,7 +479,33 @@ public class MainAppController implements Constants {
             return;
         }
         disconnectMcpSession();
-        discoverMcpServers();
+        mcpDiscoveryInProgress = true;
+        mcpReconnectButton.setDisable(true);
+        McpServerDialog dialog = chooserDialog();
+        dialog.show();
+        mcpStartup.discover().whenComplete((servers, error) -> Platform.runLater(() -> {
+            if (!dialog.isShowing()) {
+                return;
+            }
+            if (mcpShuttingDown) {
+                dialog.close();
+            } else if (error != null) {
+                Throwable failure = unwrap(error);
+                LOG.log(Level.WARNING, "MCP server discovery failed", failure);
+                dialog.showFailure(reason(failure));
+            } else if (servers.isEmpty()) {
+                dialog.showNoServers();
+            } else {
+                dialog.showServers(servers);
+            }
+        }));
+    }
+
+    private McpServerDialog chooserDialog() {
+        McpServerDialog dialog = new McpServerDialog(owner);
+        dialog.setOnHidden(event -> Optional.ofNullable(dialog.getResult())
+            .ifPresentOrElse(this::connectToMcpServer, this::finishMcpDiscovery));
+        return dialog;
     }
 
     void disconnectMcpSession() {
@@ -467,30 +525,27 @@ public class MainAppController implements Constants {
     }
 
     private void chooseMcpServer(List<DiscoveredServer> servers) {
-        List<String> choices = servers.stream()
-            .map(server -> server.name() + " (" + server.endpoint() + ")")
-            .toList();
-        ChoiceDialog<String> dialog = new ChoiceDialog<>(choices.getFirst(), choices);
-        dialog.setTitle("Connect to UzzoMCP");
-        dialog.setHeaderText("Choose an MCP server for this Viber session");
-        dialog.setContentText("Server:");
-        dialog.initModality(Modality.NONE);
-        dialog.setOnHidden(event -> Optional.ofNullable(dialog.getResult())
-            .map(choices::indexOf)
-            .filter(index -> index >= 0)
-            .map(servers::get)
-            .ifPresentOrElse(this::connectToMcpServer, this::finishMcpDiscovery));
-        if (owner != null && owner.getScene() != null) {
-            dialog.initOwner(owner);
-        }
+        McpServerDialog dialog = chooserDialog();
+        dialog.showServers(servers);
         dialog.show();
     }
 
     private void connectToMcpServer(DiscoveredServer server) {
-        mcpStartup.connect(server).whenComplete((connection, error) -> Platform.runLater(() -> {
+        connectToMcpServer(server.name(), mcpStartup.connect(server), failure -> {
+        });
+    }
+
+    private void connectToMcpServer(
+        String serverName,
+        CompletableFuture<McpStartup.Connection> connecting,
+        Consumer<Throwable> onConnectionFailure
+    ) {
+        connecting.whenComplete((connection, error) -> Platform.runLater(() -> {
             if (error != null) {
-                LOG.log(Level.WARNING, "Could not connect to MCP server " + server.name(), unwrap(error));
+                Throwable failure = unwrap(error);
+                LOG.log(Level.WARNING, "Could not connect to MCP server " + serverName, failure);
                 finishMcpDiscovery();
+                onConnectionFailure.accept(failure);
                 return;
             }
             if (mcpShuttingDown) {
@@ -503,28 +558,28 @@ public class MainAppController implements Constants {
             mcpConnectionEstablished = true;
             mcpToolProvider = new McpToolProvider(
                 connectedSession.toolProvider(),
-                failure -> reportMcpServerLost(connectedSession, server.name(), failure)
+                failure -> reportMcpServerLost(connectedSession, serverName, failure)
             );
             agentNeedsMcpRefresh = true;
             finishMcpDiscovery();
-            updateMcpConnectionStatus(server.name());
+            updateMcpConnectionStatus(serverName);
             switch (connection.registrationStatus()) {
                 case GRANTED -> {
                 }
                 case DENIED -> showMcpRegistrationWarning(
                     "UzzoMCP access denied",
-                    "Viber is connected to " + server.name()
+                    "Viber is connected to " + serverName
                         + ", but access to the working directory was denied. Protected tools may return errors."
                 );
                 case FAILED -> {
                     Exception failure = connection.registrationFailure();
-                    LOG.log(Level.WARNING, "Could not register Viber with MCP server " + server.name(), failure);
+                    LOG.log(Level.WARNING, "Could not register Viber with MCP server " + serverName, failure);
                     String reason = failure.getMessage() == null
                         ? failure.getClass().getSimpleName()
                         : failure.getMessage();
                     showMcpRegistrationWarning(
                         "UzzoMCP registration failed",
-                        "Viber is connected to " + server.name()
+                        "Viber is connected to " + serverName
                             + ", but registration failed: " + reason
                     );
                 }
@@ -574,6 +629,12 @@ public class MainAppController implements Constants {
         } catch (Exception e) {
             LOG.log(Level.WARNING, "Could not close the MCP session", e);
         }
+    }
+
+    private String reason(Throwable failure) {
+        return failure.getMessage() == null
+            ? failure.getClass().getSimpleName()
+            : failure.getMessage();
     }
 
     private Throwable unwrap(Throwable error) {
