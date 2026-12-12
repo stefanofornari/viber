@@ -55,12 +55,12 @@ public class CanvasBar extends HBox implements Safe {
         zoomLabel.getStyleClass().add("zoom-label");
         final Button reset = new Button(null, zoomLabel);
         reset.setId("zoomReset");
-        reset.getStyleClass().add("flat");
+        reset.getStyleClass().addAll("flat", "canvas-bar-button");
         reset.setTooltip(new Tooltip("Reset zoom"));
         reset.setOnAction(e -> canvas.zoom(1));
         final Button fit = new Button("Fit view");
         fit.setId("zoomFit");
-        fit.getStyleClass().add("flat");
+        fit.getStyleClass().addAll("flat", "canvas-bar-button");
         fit.setOnAction(e -> canvas.fit());
         // the zoom controls are one group, as in the mockup: a framed strip with tight, even spacing
         final HBox zoom = new HBox(2,
@@ -94,7 +94,7 @@ public class CanvasBar extends HBox implements Safe {
     private Button zoomButton(String id, String text, String tooltip, double delta) {
         final Button button = new Button(text);
         button.setId(id);
-        button.getStyleClass().add("flat");
+        button.getStyleClass().addAll("flat", "canvas-bar-button");
         button.setTooltip(new Tooltip(tooltip));
         button.setAccessibleText(tooltip);
         button.setOnAction(e -> canvas.zoom(canvas.zoom() + delta));
@@ -194,7 +194,7 @@ public class CanvasBar extends HBox implements Safe {
             final Button button = new Button(null, FontIcon.of(icon, 14));
             button.setPadding(Insets.EMPTY);
             button.setId(id);
-            button.getStyleClass().add("flat");
+            button.getStyleClass().addAll("flat", "canvas-bar-button");
             button.setTooltip(new Tooltip(tooltip));
             button.setAccessibleText(tooltip);
             button.setFocusTraversable(false);

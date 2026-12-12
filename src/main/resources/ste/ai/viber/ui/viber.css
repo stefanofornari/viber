@@ -662,24 +662,23 @@
     -fx-background-radius: 4px;
 }
 
-.canvas-bar .zoom-controls > .button {
-    -fx-padding: 4px 10px;
-    -fx-background-color: transparent;
-    -fx-background-radius: 4px;
+/*
+  Buttons of the bar (breadcrumb scrolling and zoom): the standard flat button,
+  so that idle, hover and pressed are the same everywhere in the bar. Style
+  them here, never per group.
+*/
+.canvas-bar .button.canvas-bar-button,
+.canvas-bar .button.canvas-bar-button .text,
+.canvas-bar .button.canvas-bar-button .label {
     -fx-underline: false;
 }
 
-.canvas-bar .zoom-controls > .button .text,
-.canvas-bar .zoom-controls > .button .label {
-    -fx-underline: false;
+.canvas-bar .zoom-controls > .button {
+    -fx-padding: 4px 10px;
 }
 
 .canvas-bar .zoom-controls > #zoomReset {
     -fx-padding: 4px 2px;
-}
-
-.canvas-bar .zoom-controls > .button:hover {
-    -fx-background-color: -fx-viber-color-bg;
 }
 
 .canvas-bar .zoom-label {
