@@ -74,6 +74,7 @@ import ste.llm.chat.model.ToolInvocationMessage;
 import ste.llm.tools.InvocationJSONObject;
 import ste.uzzo.mcp.client.ServerUnavailableException;
 
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -1027,7 +1028,25 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
         return (Button) renderer.lookupAll("#forget").toArray()[index];
     }
 
-private DialogPane dialogPaneWithContent(String content) {
+    private DialogPane awaitDialogWithContent(String content) throws Exception {
+        AtomicReference<DialogPane> found = new AtomicReference<>();
+        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> {
+            try {
+                found.set(dialogPaneWithContent(content));
+                return true;
+            } catch (NoSuchElementException e) {
+                return false;
+            }
+        });
+        return found.get();
+    }
+
+    private void awaitServersShown(DialogPane dialog) throws Exception {
+        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> !dialog.lookup("#mcpServerChoices").isDisabled());
+        WaitForAsyncUtils.waitForFxEvents();
+    }
+
+    private DialogPane dialogPaneWithContent(String content) {
         return Window.getWindows().stream()
             .filter(Window::isShowing)
             .filter(window -> window.getScene() != null)
@@ -1170,6 +1189,126 @@ private DialogPane dialogPaneWithContent(String content) {
     }
 
     @Test
+    void startup_with_mcp_url_connects_to_it_without_discovery() throws Exception {
+        CLIOptions options = new CLIOptions();
+        options.mcp(URI.create("http://localhost:8990/mcp"));
+        MainAppController controller = loadController(options);
+        AtomicInteger discoveries = new AtomicInteger();
+        AtomicReference<URI> connectedUrl = new AtomicReference<>();
+        CountDownLatch registered = new CountDownLatch(1);
+
+        try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
+            controller.mcpStartup(new McpStartup(executor, () -> {
+                discoveries.incrementAndGet();
+                return List.of();
+            }, selected -> testMcpSession(), () -> Path.of("/work/acme"), url -> {
+                connectedUrl.set(url);
+                return testMcpSession(true, null, new AtomicBoolean(), request -> ToolProviderResult.builder().build(), registered);
+            }));
+
+            interact(controller::startMcp);
+            then(registered.await(2, TimeUnit.SECONDS)).isTrue();
+            WaitForAsyncUtils.waitForFxEvents();
+
+            then(connectedUrl.get()).isEqualTo(URI.create("http://localhost:8990/mcp"));
+            then(discoveries.get()).isZero();
+            then(((Label) controller.getRoot().lookup("#mcpConnectionStatus")).getText())
+                .isEqualTo("MCP: http://localhost:8990/mcp");
+            interact(controller::closeMcpSession);
+        }
+    }
+
+    @Test
+    void startup_without_mcp_url_runs_discovery() throws Exception {
+        MainAppController controller = loadController(null);
+        CountDownLatch discovered = new CountDownLatch(1);
+        AtomicBoolean urlConnectionAttempted = new AtomicBoolean();
+
+        try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
+            controller.mcpStartup(new McpStartup(executor, () -> {
+                discovered.countDown();
+                return List.of();
+            }, selected -> testMcpSession(), () -> Path.of("/work/acme"), url -> {
+                urlConnectionAttempted.set(true);
+                return testMcpSession();
+            }));
+
+            interact(controller::startMcp);
+            then(discovered.await(2, TimeUnit.SECONDS)).isTrue();
+            WaitForAsyncUtils.waitForFxEvents();
+        }
+
+        then(urlConnectionAttempted.get()).isFalse();
+    }
+
+    @Test
+    void startup_reports_an_unreachable_mcp_url_and_stays_disconnected() throws Exception {
+        CLIOptions options = new CLIOptions();
+        options.mcp(URI.create("http://localhost:8990/mcp"));
+        MainAppController controller = loadController(options);
+        AtomicInteger discoveries = new AtomicInteger();
+
+        try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
+            controller.mcpStartup(new McpStartup(executor, () -> {
+                discoveries.incrementAndGet();
+                return List.of();
+            }, selected -> testMcpSession(), () -> Path.of("/work/acme"), url -> {
+                throw new IllegalStateException("connection refused");
+            }));
+
+            interact(controller::startMcp);
+            AtomicReference<DialogPane> error = new AtomicReference<>();
+            WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> {
+                try {
+                    error.set(dialogPaneWithContent("Could not connect to MCP server http://localhost:8990/mcp: connection refused"));
+                    return true;
+                } catch (NoSuchElementException e) {
+                    return false;
+                }
+            });
+
+            then(discoveries.get()).isZero();
+            then(((Label) controller.getRoot().lookup("#mcpConnectionStatus")).getText()).isEqualTo("MCP: None");
+            Button reconnect = (Button) controller.getRoot().lookup("#mcpReconnectButton");
+            then(reconnect.isVisible()).isTrue();
+            then(reconnect.isDisabled()).isFalse();
+            interact(() -> ((Button) error.get().lookupButton(ButtonType.OK)).fire());
+        }
+    }
+
+    @Test
+    void reconnect_after_startup_with_mcp_url_runs_discovery() throws Exception {
+        CLIOptions options = new CLIOptions();
+        options.mcp(URI.create("http://localhost:8990/mcp"));
+        MainAppController controller = loadController(options);
+        CountDownLatch discovered = new CountDownLatch(1);
+        AtomicInteger urlConnections = new AtomicInteger();
+
+        try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
+            controller.mcpStartup(new McpStartup(executor, () -> {
+                discovered.countDown();
+                return List.of();
+            }, selected -> testMcpSession(), () -> Path.of("/work/acme"), url -> {
+                urlConnections.incrementAndGet();
+                return testMcpSession();
+            }));
+
+            interact(controller::startMcp);
+            WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> urlConnections.get() == 1);
+            WaitForAsyncUtils.waitForFxEvents();
+
+            interact(controller::reconnectMcpServer);
+            then(discovered.await(2, TimeUnit.SECONDS)).isTrue();
+            DialogPane noServers = awaitDialogWithContent(McpServerDialog.NO_SERVERS_TEXT);
+            interact(() -> ((Button) noServers.lookupButton(ButtonType.CANCEL)).fire());
+            WaitForAsyncUtils.waitForFxEvents();
+        }
+
+        then(urlConnections.get()).isEqualTo(1);
+        then(((Label) controller.getRoot().lookup("#mcpConnectionStatus")).getText()).isEqualTo("MCP: None");
+    }
+
+    @Test
     void application_exit_ends_the_active_mcp_session() throws Exception {
         MainAppController controller = loadController(null);
         DiscoveredServer server = new DiscoveredServer("Uzzo", "127.0.0.1", 8990, "/mcp", "");
@@ -1231,6 +1370,9 @@ private DialogPane dialogPaneWithContent(String content) {
 
             interact(reconnect::fire);
             then(discoveryFinished.await(2, TimeUnit.SECONDS)).isTrue();
+            DialogPane noServers = awaitDialogWithContent(McpServerDialog.NO_SERVERS_TEXT);
+            then(noServers.lookupButton(ButtonType.OK)).isNull();
+            interact(() -> ((Button) noServers.lookupButton(ButtonType.CANCEL)).fire());
             WaitForAsyncUtils.waitForFxEvents();
 
             then(connectionAttempted.get()).isFalse();
@@ -1274,6 +1416,7 @@ private DialogPane dialogPaneWithContent(String content) {
                     return false;
                 }
             });
+            awaitServersShown(choice.get());
             then(reconnect.isDisabled()).isTrue();
             then(discoveries.get()).isEqualTo(1);
 
@@ -1284,6 +1427,47 @@ private DialogPane dialogPaneWithContent(String content) {
             then(reconnect.isVisible()).isTrue();
             then(connectionAttempted.get()).isFalse();
         }
+    }
+
+    @Test
+    void reconnect_opens_the_server_dialog_with_progress_before_discovery_finishes() throws Exception {
+        MainAppController controller = loadController(null);
+        DiscoveredServer server = new DiscoveredServer("Uzzo", "127.0.0.1", 8990, "/mcp", "");
+        CountDownLatch releaseDiscovery = new CountDownLatch(1);
+        AtomicBoolean connectionAttempted = new AtomicBoolean();
+
+        try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
+            controller.mcpStartup(new McpStartup(executor, () -> {
+                try {
+                    releaseDiscovery.await(5, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                return List.of(server);
+            }, selected -> {
+                connectionAttempted.set(true);
+                return testMcpSession();
+            }));
+
+            interact(controller::reconnectMcpServer);
+            DialogPane dialog = awaitDialogWithContent(McpServerDialog.SEARCHING_TEXT);
+
+            then(dialog.lookup("#mcpDiscoveryProgress").isVisible()).isTrue();
+            then(dialog.lookup("#mcpServerChoices").isDisabled()).isTrue();
+            then(dialog.lookupButton(ButtonType.OK).isDisabled()).isTrue();
+
+            releaseDiscovery.countDown();
+            awaitServersShown(dialog);
+
+            then(dialog.lookup("#mcpDiscoveryProgress").isVisible()).isFalse();
+            then(((ComboBox<?>) dialog.lookup("#mcpServerChoices")).getValue()).isEqualTo(server);
+            then(dialog.lookupButton(ButtonType.OK).isDisabled()).isFalse();
+
+            interact(() -> ((Button) dialog.lookupButton(ButtonType.CANCEL)).fire());
+            WaitForAsyncUtils.waitForFxEvents();
+        }
+
+        then(connectionAttempted.get()).isFalse();
     }
 
     @Test
@@ -1299,6 +1483,9 @@ private DialogPane dialogPaneWithContent(String content) {
             ));
 
             interact(reconnect::fire);
+            DialogPane choice = awaitDialogWithContent("Server:");
+            awaitServersShown(choice);
+            interact(() -> ((Button) choice.lookupButton(ButtonType.OK)).fire());
             then(registered.await(2, TimeUnit.SECONDS)).isTrue();
             WaitForAsyncUtils.waitForFxEvents();
 
@@ -1339,6 +1526,9 @@ private DialogPane dialogPaneWithContent(String content) {
             List<ChatCanvas.ChatColumn> existingColumns = List.copyOf(controller.conversation.chats());
 
             interact(controller::reconnectMcpServer);
+            DialogPane choice = awaitDialogWithContent("Server:");
+            awaitServersShown(choice);
+            interact(() -> ((Button) choice.lookupButton(ButtonType.OK)).fire());
             then(secondRegistered.await(2, TimeUnit.SECONDS)).isTrue();
             WaitForAsyncUtils.waitForFxEvents();
 

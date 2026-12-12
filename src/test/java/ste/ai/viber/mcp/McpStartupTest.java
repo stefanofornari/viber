@@ -2,6 +2,7 @@ package ste.ai.viber.mcp;
 
 import static org.assertj.core.api.BDDAssertions.then;
 
+import java.net.URI;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
@@ -142,6 +143,31 @@ class McpStartupTest {
             }
 
             then(reported).isSameAs(failure);
+        }
+    }
+
+    @Test
+    void connects_to_a_url_and_registers_viber_on_a_background_executor() throws Exception {
+        try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
+            TestMcpSession session = new TestMcpSession();
+            AtomicReference<URI> connectedUrl = new AtomicReference<>();
+            AtomicReference<Thread> connectionThread = new AtomicReference<>();
+            McpStartup startup = new McpStartup(executor, List::of, ignored -> {
+                throw new AssertionError("discovered-server connector must not be used");
+            }, () -> Path.of("/work/acme"), url -> {
+                connectedUrl.set(url);
+                connectionThread.set(Thread.currentThread());
+                return session;
+            });
+
+            McpStartup.Connection result = startup.connect(URI.create("http://localhost:8990/mcp")).get(2, TimeUnit.SECONDS);
+
+            then(result.session()).isSameAs(session);
+            then(result.registrationStatus()).isEqualTo(McpStartup.RegistrationStatus.GRANTED);
+            then(connectedUrl.get()).isEqualTo(URI.create("http://localhost:8990/mcp"));
+            then(connectionThread.get()).isNotSameAs(Thread.currentThread());
+            then(session.agentName).isEqualTo("Viber");
+            then(session.grants).containsExactly("fs:rw:/work/acme");
         }
     }
 
