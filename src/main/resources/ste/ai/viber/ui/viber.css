@@ -631,22 +631,11 @@
 }
 
 .canvas-bar .crumb {
-    -fx-background-color: transparent;
     -fx-padding: 2px 4px;
 }
 
-.canvas-bar .button.crumb {
-    -fx-underline: false;
-    -fx-background-radius: 4px;
-}
-
-.canvas-bar .button.crumb .text,
-.canvas-bar .button.crumb .label {
-    -fx-underline: false;
-}
-
-.canvas-bar .button.crumb:hover {
-    -fx-background-color: -fx-viber-color-bg;
+.canvas-bar .label.crumb {
+    -fx-background-color: transparent;
 }
 
 .canvas-bar .crumb.current {
@@ -663,7 +652,7 @@
 }
 
 /*
-  Buttons of the bar (breadcrumb scrolling and zoom): the standard flat button,
+  Buttons of the bar (crumbs, breadcrumb scrolling and zoom): the standard flat button,
   so that idle, hover and pressed are the same everywhere in the bar. Style
   them here, never per group.
 */

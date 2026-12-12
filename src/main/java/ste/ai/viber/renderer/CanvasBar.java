@@ -147,7 +147,7 @@ public class CanvasBar extends HBox implements Safe {
 
     private Button button(String text, ChatCanvas.ChatColumn target) {
         final Button button = new Button(text);
-        button.getStyleClass().addAll("crumb", "flat");
+        button.getStyleClass().addAll("crumb", "flat", "canvas-bar-button");
         button.setOnAction(e -> canvas.show(target));
         return button;
     }
