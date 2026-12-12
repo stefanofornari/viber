@@ -7,3 +7,5 @@ They are Claude Design artifacts (`.dc.html`); open them in a Design artifact vi
 - `Main.dc.html`, `Canvas.dc.html`, `canvas.json`: earlier explorations and the shared canvas data.
 
 Not implemented yet: wrap-up and summarize (buttons present, tooltip "TODO"), real memory bar values, pan with drag is the scroll pane default.
+
+The prompt area has the Send, Summarize, Summarize in a new Chat and New Chat buttons (see `uzz/stories/ui/prompt-actions/scope.md`). In the application only New Chat exists today.

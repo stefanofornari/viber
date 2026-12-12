@@ -35,6 +35,7 @@ even where they do not work yet.
 | Wrap-up | Dialog with title and summary; new chat opens next to the source. |
 | Summarize | Replaces the chat content with a summary. |
 | Memory usage bar | Thin bar on top of each chat, measuring the memory consumed by that chat. |
+| Prompt actions | Send, Summarize, Summarize in a new Chat, New Chat: a button group right of the prompt box, top-aligned. Scoped in [prompt-actions/scope.md](../prompt-actions/scope.md). |
 | Zoom and fit view | Controls at the bottom right of the canvas. |
 | Pan | Drag the empty canvas. |
 | Sticky header and action tab | Stay visible while scrolling a long chat. |
