@@ -329,4 +329,11 @@ class CanvasBarTest extends org.testfx.framework.junit5.ApplicationTest {
         then(out.getParent()).isSameAs(fit.getParent());
         then(out.getParent().getStyleClass()).contains("zoom-controls");
     }
+
+    @Test
+    void scroll_and_zoom_buttons_share_one_style_class() {
+        for (String id : new String[] {"crumbPrevious", "crumbNext", "zoomOut", "zoomIn", "zoomReset", "zoomFit"}) {
+            then(lookup("#" + id).query().getStyleClass()).as(id).contains("canvas-bar-button");
+        }
+    }
 }
