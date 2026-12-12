@@ -78,6 +78,7 @@ class CanvasBarTest extends org.testfx.framework.junit5.ApplicationTest {
         then(bar.crumb("#2 second").getStyleClass()).contains("current");
         then(bar.crumb("#2 second").isFocusTraversable()).isFalse();
         then(bar.crumb("#1 first")).isInstanceOf(Button.class);
+        then(bar.crumb("#1 first").getStyleClass()).contains("canvas-bar-button");
         then(bar.crumb("#1 first").getStyleClass()).doesNotContain("current");
     }
 
