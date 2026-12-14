@@ -364,10 +364,12 @@ public class ChatCanvas extends ScrollPane implements Safe {
             ribbon.setOnAction(e -> showLatest());
             view.getChildren().addAll(withActions, square, ribbon);
             view.heightProperty().addListener((o, was, now) -> {
+                // the first layout of a chat is its initial content, not new content
+                final boolean initial = was.doubleValue() <= 0;
                 pendingGrowth++;
                 Platform.runLater(() -> {
                     pendingGrowth--;
-                    contentChanged();
+                    contentChanged(initial);
                 });
             });
             refresh();
@@ -388,14 +390,14 @@ public class ChatCanvas extends ScrollPane implements Safe {
         }
 
         // new content follows the chat if it is active and its bottom was in view, otherwise it shows the ribbon
-        private void contentChanged() {
+        private void contentChanged(boolean initial) {
             if (!columns.contains(this) || collapsed()) {
                 return;
             }
             ChatCanvas.this.layout();
             if (followLatest && active()) {
                 scrollToBottom();
-            } else if (!bottomVisible()) {
+            } else if (!initial && !bottomVisible()) {
                 showRibbon();
             }
             columns.forEach(ChatColumn::refreshFollow);
@@ -403,7 +405,7 @@ public class ChatCanvas extends ScrollPane implements Safe {
         }
 
         private double bottom() {
-            return view.getBoundsInParent().getMaxY() * zoom;
+            return (view.getLayoutY() + view.getHeight()) * zoom;
         }
 
         private boolean bottomVisible() {
@@ -453,7 +455,7 @@ public class ChatCanvas extends ScrollPane implements Safe {
             ribbon.applyCss();
             ribbon.autosize();
             final double visibleBottom = (getVvalue() * hiddenHeight() + getViewportBounds().getHeight()) / zoom
-                - view.getBoundsInParent().getMinY();
+                - view.getLayoutY();
             final double y = Math.min(view.getHeight(), visibleBottom) - ribbon.getHeight() - 12;
             ribbon.relocate(COLUMN_WIDTH - ribbon.getWidth() - 12, Math.max(0, y));
         }
