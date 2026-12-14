@@ -53,6 +53,7 @@ public class ChatCanvas extends ScrollPane implements Safe {
     private Runnable newChatHandler = () -> { };
     private boolean scrolling;
     private int pendingGrowth;
+    private double knownContentHeight;
 
     /** Creates an empty canvas that only shows the "New Chat" square. */
     public ChatCanvas() {
@@ -83,7 +84,10 @@ public class ChatCanvas extends ScrollPane implements Safe {
         addEventFilter(MouseEvent.MOUSE_RELEASED, e -> grabCursor(Cursor.OPEN_HAND));
         // a scroll by the user decides, chat by chat, whether the chat follows its latest content
         vvalueProperty().addListener((o, was, now) -> {
-            if (!scrolling && pendingGrowth == 0) {
+            // when the content grows the scroll pane moves vvalue by itself: that is not the user scrolling
+            final boolean resized = Math.abs(contentHeight() - knownContentHeight) > 0.5;
+            knownContentHeight = contentHeight();
+            if (!scrolling && pendingGrowth == 0 && !resized) {
                 columns.forEach(ChatColumn::refreshFollow);
             }
             columns.forEach(ChatColumn::placeRibbon);
@@ -399,6 +403,7 @@ public class ChatCanvas extends ScrollPane implements Safe {
             hideRibbon();
             Platform.runLater(() -> {
                 scrollToBottom();
+                knownContentHeight = contentHeight();
                 columns.forEach(ChatColumn::refreshFollow);
                 columns.forEach(ChatColumn::placeRibbon);
             });
@@ -415,6 +420,7 @@ public class ChatCanvas extends ScrollPane implements Safe {
             } else if (!initial && !bottomVisible()) {
                 showRibbon();
             }
+            knownContentHeight = contentHeight();
             columns.forEach(ChatColumn::refreshFollow);
             columns.forEach(ChatColumn::placeRibbon);
         }
