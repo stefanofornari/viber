@@ -297,6 +297,16 @@ public class ChatCanvas extends ScrollPane implements Safe {
         private Object data;
         private boolean collapsed;
         private boolean followLatest = true;
+        private Region watched;
+        private final javafx.beans.value.ChangeListener<Number> contentHeightListener = (o, was, now) -> {
+            // the first layout of a chat is its initial content, not new content
+            final boolean initial = was.doubleValue() <= 0;
+            pendingGrowth++;
+            Platform.runLater(() -> {
+                pendingGrowth--;
+                contentChanged(initial);
+            });
+        };
         private final Button ribbon = new Button("New messages", FontIcon.of(Feather.ARROW_DOWN, 14));
 
         private ChatColumn(String title, Node content) {
@@ -363,16 +373,19 @@ public class ChatCanvas extends ScrollPane implements Safe {
             ribbon.setManaged(false);
             ribbon.setOnAction(e -> showLatest());
             view.getChildren().addAll(withActions, square, ribbon);
-            view.heightProperty().addListener((o, was, now) -> {
-                // the first layout of a chat is its initial content, not new content
-                final boolean initial = was.doubleValue() <= 0;
-                pendingGrowth++;
-                Platform.runLater(() -> {
-                    pendingGrowth--;
-                    contentChanged(initial);
-                });
-            });
+            watch(content);
             refresh();
+        }
+
+        // only the height of the content tells new content: borders and styles of the column change its height too
+        private void watch(Node content) {
+            if (watched != null) {
+                watched.heightProperty().removeListener(contentHeightListener);
+            }
+            watched = content instanceof Region region ? region : null;
+            if (watched != null) {
+                watched.heightProperty().addListener(contentHeightListener);
+            }
         }
 
         /** @return true while the "new messages" ribbon of this chat is shown */
@@ -382,11 +395,13 @@ public class ChatCanvas extends ScrollPane implements Safe {
 
         /** Scrolls the canvas to the latest content of this chat and hides its ribbon. */
         public void showLatest() {
-            scrollToBottom();
             followLatest = true;
             hideRibbon();
-            columns.forEach(ChatColumn::refreshFollow);
-            columns.forEach(ChatColumn::placeRibbon);
+            Platform.runLater(() -> {
+                scrollToBottom();
+                columns.forEach(ChatColumn::refreshFollow);
+                columns.forEach(ChatColumn::placeRibbon);
+            });
         }
 
         // new content follows the chat if it is active and its bottom was in view, otherwise it shows the ribbon
@@ -534,6 +549,7 @@ public class ChatCanvas extends ScrollPane implements Safe {
             requireNonNull(content, "content");
             VBox.setVgrow(content, Priority.ALWAYS);
             column.getChildren().set(1, content);
+            watch(content);
         }
 
         Node view() {
