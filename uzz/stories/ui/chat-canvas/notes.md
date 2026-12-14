@@ -47,3 +47,9 @@ even where they do not work yet.
   summary. Say whether that is allowed.
 - `Chat` (in uzzo-llm) currently requires a first prompt, so an empty chat has
   no model object until the first prompt is sent.
+
+## Follow latest content, per chat
+- Chats take the height of their content, so the canvas (not the chat) scrolls vertically. "At the bottom" means the bottom of the chat is inside the canvas viewport.
+- Each `ChatColumn` keeps its own follow state, refreshed whenever the user scrolls the canvas (and after content changes).
+- New content: the active chat that was following scrolls the canvas to its bottom; otherwise the chat shows its own "New messages" ribbon, kept at the bottom of the visible part of the chat. An inactive chat never moves the canvas.
+- The ribbon hides when the bottom of its chat becomes visible, or on click (which scrolls there).

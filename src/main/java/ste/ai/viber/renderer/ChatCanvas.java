@@ -51,6 +51,8 @@ public class ChatCanvas extends ScrollPane implements Safe {
     private final Scale zoomScale = new Scale(1, 1, 0, 0);
     private final List<Runnable> changeListeners = new ArrayList<>();
     private Runnable newChatHandler = () -> { };
+    private boolean scrolling;
+    private int pendingGrowth;
 
     /** Creates an empty canvas that only shows the "New Chat" square. */
     public ChatCanvas() {
@@ -79,6 +81,22 @@ public class ChatCanvas extends ScrollPane implements Safe {
         addEventFilter(MouseEvent.MOUSE_ENTERED, e -> refreshCursor(e.isPrimaryButtonDown()));
         addEventFilter(MouseEvent.MOUSE_PRESSED, e -> grabCursor(Cursor.CLOSED_HAND));
         addEventFilter(MouseEvent.MOUSE_RELEASED, e -> grabCursor(Cursor.OPEN_HAND));
+        // a scroll by the user decides, chat by chat, whether the chat follows its latest content
+        vvalueProperty().addListener((o, was, now) -> {
+            if (!scrolling && pendingGrowth == 0) {
+                columns.forEach(ChatColumn::refreshFollow);
+            }
+            columns.forEach(ChatColumn::placeRibbon);
+        });
+        viewportBoundsProperty().addListener((o, was, now) -> columns.forEach(ChatColumn::placeRibbon));
+    }
+
+    private double contentHeight() {
+        return getContent().getLayoutBounds().getHeight();
+    }
+
+    private double hiddenHeight() {
+        return Math.max(0, contentHeight() - getViewportBounds().getHeight());
     }
 
     private void grabCursor(Node viewport) {
@@ -278,6 +296,8 @@ public class ChatCanvas extends ScrollPane implements Safe {
         private Runnable forgetHandler = () -> { };
         private Object data;
         private boolean collapsed;
+        private boolean followLatest = true;
+        private final Button ribbon = new Button("New messages", FontIcon.of(Feather.ARROW_DOWN, 14));
 
         private ChatColumn(String title, Node content) {
             this.title = title;
@@ -337,8 +357,105 @@ public class ChatCanvas extends ScrollPane implements Safe {
             view.setAlignment(Pos.TOP_LEFT);
             // the canvas shows a grab cursor: a chat is not part of the surface that can be grabbed
             view.setCursor(Cursor.DEFAULT);
-            view.getChildren().addAll(withActions, square);
+            ribbon.setId("newMessages");
+            ribbon.getStyleClass().add("new-messages-indicator");
+            ribbon.setVisible(false);
+            ribbon.setManaged(false);
+            ribbon.setOnAction(e -> showLatest());
+            view.getChildren().addAll(withActions, square, ribbon);
+            view.heightProperty().addListener((o, was, now) -> {
+                pendingGrowth++;
+                Platform.runLater(() -> {
+                    pendingGrowth--;
+                    contentChanged();
+                });
+            });
             refresh();
+        }
+
+        /** @return true while the "new messages" ribbon of this chat is shown */
+        public boolean newMessages() {
+            return ribbon.isVisible();
+        }
+
+        /** Scrolls the canvas to the latest content of this chat and hides its ribbon. */
+        public void showLatest() {
+            scrollToBottom();
+            followLatest = true;
+            hideRibbon();
+            columns.forEach(ChatColumn::refreshFollow);
+            columns.forEach(ChatColumn::placeRibbon);
+        }
+
+        // new content follows the chat if it is active and its bottom was in view, otherwise it shows the ribbon
+        private void contentChanged() {
+            if (!columns.contains(this) || collapsed()) {
+                return;
+            }
+            ChatCanvas.this.layout();
+            if (followLatest && active()) {
+                scrollToBottom();
+            } else if (!bottomVisible()) {
+                showRibbon();
+            }
+            columns.forEach(ChatColumn::refreshFollow);
+            columns.forEach(ChatColumn::placeRibbon);
+        }
+
+        private double bottom() {
+            return view.getBoundsInParent().getMaxY() * zoom;
+        }
+
+        private boolean bottomVisible() {
+            final double top = getVvalue() * hiddenHeight();
+            return bottom() >= top && bottom() <= top + getViewportBounds().getHeight() + 1;
+        }
+
+        private void refreshFollow() {
+            if (collapsed()) {
+                hideRibbon();
+                return;
+            }
+            followLatest = bottomVisible();
+            if (followLatest) {
+                hideRibbon();
+            }
+        }
+
+        private void scrollToBottom() {
+            scrolling = true;
+            try {
+                ChatCanvas.this.layout();
+                final double hidden = hiddenHeight();
+                if (hidden > 0 && !bottomVisible()) {
+                    final double top = bottom() + 12 * zoom - getViewportBounds().getHeight();
+                    setVvalue(Math.max(0, Math.min(hidden, top)) / hidden);
+                }
+            } finally {
+                scrolling = false;
+            }
+        }
+
+        private void showRibbon() {
+            ribbon.setVisible(true);
+            placeRibbon();
+        }
+
+        private void hideRibbon() {
+            ribbon.setVisible(false);
+        }
+
+        // keeps the ribbon at the bottom of the visible part of the chat
+        private void placeRibbon() {
+            if (!ribbon.isVisible()) {
+                return;
+            }
+            ribbon.applyCss();
+            ribbon.autosize();
+            final double visibleBottom = (getVvalue() * hiddenHeight() + getViewportBounds().getHeight()) / zoom
+                - view.getBoundsInParent().getMinY();
+            final double y = Math.min(view.getHeight(), visibleBottom) - ribbon.getHeight() - 12;
+            ribbon.relocate(COLUMN_WIDTH - ribbon.getWidth() - 12, Math.max(0, y));
         }
 
         private Button actionButton(String id, String tooltip, Feather icon, Runnable action) {
@@ -477,6 +594,9 @@ public class ChatCanvas extends ScrollPane implements Safe {
             column.getParent().setManaged(!closed);
             square.setVisible(closed);
             square.setManaged(closed);
+            if (closed) {
+                hideRibbon();
+            }
             final javafx.css.PseudoClass activeState = javafx.css.PseudoClass.getPseudoClass("active");
             column.pseudoClassStateChanged(activeState, active());
             actions.pseudoClassStateChanged(activeState, active());

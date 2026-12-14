@@ -209,4 +209,132 @@ class ChatCanvasTest extends org.testfx.framework.junit5.ApplicationTest {
     void new_chat_square_has_no_tooltip() {
         then(((javafx.scene.control.Button) canvas.lookup("#newChatSquare")).getTooltip()).isNull();
     }
+
+    private Pane content(double height) {
+        final Pane pane = new Pane();
+        resize(pane, height);
+        return pane;
+    }
+
+    private void resize(Pane pane, double height) {
+        pane.setPrefHeight(height);
+        pane.setMinHeight(height);
+    }
+
+    private void grow(Pane pane, double height) {
+        interact(() -> resize(pane, height));
+        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+    }
+
+    @Test
+    void new_content_of_the_active_chat_scrolls_the_canvas_to_its_bottom_when_following() {
+        final Pane pane = content(300);
+        interact(() -> canvas.addChat("first", pane));
+        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+        then(canvas.getVvalue()).isEqualTo(0);
+
+        grow(pane, 1500);
+
+        then(canvas.getVvalue()).isGreaterThan(0.9);
+        then(canvas.activeChat().newMessages()).isFalse();
+    }
+
+    @Test
+    void new_content_shows_the_ribbon_and_does_not_scroll_when_the_user_scrolled_back() {
+        final Pane pane = content(1500);
+        interact(() -> canvas.addChat("first", pane));
+        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+        interact(() -> canvas.setVvalue(0));
+
+        grow(pane, 1800);
+
+        then(canvas.getVvalue()).isEqualTo(0);
+        then(canvas.activeChat().newMessages()).isTrue();
+    }
+
+    @Test
+    void the_ribbon_scrolls_to_the_bottom_of_its_chat_and_disappears() {
+        final Pane pane = content(1500);
+        interact(() -> canvas.addChat("first", pane));
+        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+        interact(() -> canvas.setVvalue(0));
+        grow(pane, 1800);
+
+        interact(() -> canvas.activeChat().showLatest());
+        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+
+        then(canvas.getVvalue()).isGreaterThan(0.9);
+        then(canvas.activeChat().newMessages()).isFalse();
+        grow(pane, 2100);
+        then(canvas.getVvalue()).isGreaterThan(0.9);
+    }
+
+    @Test
+    void the_ribbon_disappears_when_the_user_scrolls_back_to_the_bottom() {
+        final Pane pane = content(1500);
+        interact(() -> canvas.addChat("first", pane));
+        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+        interact(() -> canvas.setVvalue(0));
+        grow(pane, 1800);
+        then(canvas.activeChat().newMessages()).isTrue();
+
+        interact(() -> canvas.setVvalue(1));
+
+        then(canvas.activeChat().newMessages()).isFalse();
+    }
+
+    @Test
+    void the_ribbon_belongs_to_the_chat_that_received_the_content() {
+        final Pane first = content(1500);
+        final Pane second = content(1500);
+        interact(() -> {
+            canvas.addChat("first", first);
+            canvas.addChat("second", second);
+        });
+        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+        interact(() -> canvas.setVvalue(0));
+
+        grow(second, 1800);
+
+        then(canvas.chats().get(1).newMessages()).isTrue();
+        then(canvas.chats().get(0).newMessages()).isFalse();
+    }
+
+    @Test
+    void new_content_of_an_inactive_chat_does_not_move_the_canvas() {
+        final Pane first = content(300);
+        final Pane second = content(300);
+        interact(() -> {
+            canvas.addChat("first", first);
+            canvas.addChat("second", second);
+        });
+        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+        then(canvas.activeChat()).isSameAs(canvas.chats().get(1));
+
+        grow(first, 1500);
+
+        then(canvas.getVvalue()).isEqualTo(0);
+        then(canvas.chats().get(0).newMessages()).isTrue();
+        then(canvas.chats().get(1).newMessages()).isFalse();
+    }
+
+    @Test
+    void a_chat_that_was_scrolled_back_does_not_follow_after_switching_to_it() {
+        final Pane first = content(1500);
+        final Pane second = content(300);
+        interact(() -> {
+            canvas.addChat("first", first);
+            canvas.addChat("second", second);
+        });
+        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+        interact(() -> {
+            canvas.setVvalue(0);
+            canvas.select(canvas.chats().get(0));
+        });
+
+        grow(first, 1800);
+
+        then(canvas.getVvalue()).isEqualTo(0);
+        then(canvas.chats().get(0).newMessages()).isTrue();
+    }
 }
