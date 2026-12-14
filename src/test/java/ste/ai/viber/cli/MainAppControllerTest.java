@@ -1898,7 +1898,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
     void send_button_sends_the_prompt_and_clears_it() throws Exception {
         MainAppController controller = loadController(null);
         showControllerOnStage(controller);
-        Button send = (Button) controller.getRoot().lookup("#sendButton");
+        Button send = controller.sendButton;
 
         interact(() -> controller.prompt.setText("hello"));
         interact(send::fire);
@@ -1912,7 +1912,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
     @Test
     void send_button_is_disabled_while_the_prompt_is_blank() throws Exception {
         MainAppController controller = loadController(null);
-        Button send = (Button) controller.getRoot().lookup("#sendButton");
+        Button send = controller.sendButton;
         then(send.isDisabled()).isTrue();
 
         interact(() -> controller.prompt.setText("   "));
