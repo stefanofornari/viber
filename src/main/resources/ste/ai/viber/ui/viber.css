@@ -490,6 +490,11 @@
     -fx-padding: 4px 10px;
 }
 
+.text-area {
+    -fx-highlight-fill: -fx-viber-color-accent-3;
+    -fx-highlight-text-fill: white;
+}
+
 .prompt-row .text-area {
     -fx-border-color: transparent -color-border-default -color-border-default -color-border-default;
 }
