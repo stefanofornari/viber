@@ -482,16 +482,8 @@ public class ChatCanvas extends ScrollPane implements Safe {
                     setVvalue(target);
                     LOG.log(java.util.logging.Level.FINE, "[{0}] scrolled to vvalue {1} (target {2})",
                         new Object[] {title, getVvalue(), target});
-                    if (retries > 0) {
-                        // the skin may reset vvalue during the next layout pulse: check again after it
-                        final javafx.animation.PauseTransition check = new javafx.animation.PauseTransition(javafx.util.Duration.millis(60));
-                        check.setOnFinished(e -> {
-                            if (Math.abs(getVvalue() - target) > 0.01) {
-                                LOG.log(java.util.logging.Level.FINE, "[{0}] vvalue was reset to {1}: retrying", new Object[] {title, getVvalue()});
-                                scrollToBottom(forced, retries - 1);
-                            }
-                        });
-                        check.play();
+                    if (retries > 0 && Math.abs(getVvalue() - target) > 0.01) {
+                        Platform.runLater(() -> scrollToBottom(forced, retries - 1));
                     }
                 }
             } finally {
