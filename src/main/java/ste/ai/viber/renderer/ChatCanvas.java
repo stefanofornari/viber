@@ -179,6 +179,9 @@ public class ChatCanvas extends ScrollPane implements Safe {
         final ChatColumn column = new ChatColumn(title, content);
         columns.add(column);
         track.getChildren().add(columns.size() - 1, column.view());
+        // the markers live over the viewport, outside of the scrolled content: changing them must not
+        // change the bounds of the content, which makes the skin of the scroll pane reset the scroll position
+        getChildren().add(column.marker);
         activate(column);
         return column;
     }
@@ -285,6 +288,7 @@ public class ChatCanvas extends ScrollPane implements Safe {
         }
         columns.remove(index);
         track.getChildren().remove(column.view());
+        getChildren().remove(column.marker);
         if (focused == column) {
             focused = null;
             columns.forEach(ChatColumn::refresh);
@@ -418,7 +422,7 @@ public class ChatCanvas extends ScrollPane implements Safe {
             marker.setVisible(false);
             marker.setManaged(false);
             marker.setOnAction(e -> showLatest());
-            view.getChildren().addAll(withActions, square, marker);
+            view.getChildren().addAll(withActions, square);
             watch(content);
             refresh();
         }
@@ -519,19 +523,22 @@ public class ChatCanvas extends ScrollPane implements Safe {
             return bottom() > getVvalue() * hiddenHeight() + getViewportBounds().getHeight() + 1;
         }
 
-        // the marker shows while the bottom of the chat is below the view, at the bottom of the visible part of the chat
+        // the marker shows while the bottom of the chat is below the view: over the bottom of the viewport, centered on the chat
         private void updateMarker() {
-            final boolean show = columns.contains(this) && !collapsed() && bottomBelowView();
+            boolean show = columns.contains(this) && !collapsed() && bottomBelowView() && view.getScene() != null;
+            double centerX = 0;
+            if (show) {
+                centerX = sceneToLocal(view.localToScene(COLUMN_WIDTH / 2, 0)).getX();
+                show = centerX >= 0 && centerX <= getViewportBounds().getWidth();
+            }
             marker.setVisible(show);
             if (!show) {
                 return;
             }
             marker.applyCss();
             marker.autosize();
-            final double visibleBottom = (getVvalue() * hiddenHeight() + getViewportBounds().getHeight()) / zoom
-                - view.getLayoutY();
-            final double y = Math.min(view.getHeight(), visibleBottom) - marker.getHeight() - 12;
-            marker.relocate((COLUMN_WIDTH - marker.getWidth()) / 2, Math.max(0, y));
+            marker.relocate(centerX - marker.getWidth() / 2,
+                getViewportBounds().getMaxY() - marker.getHeight() - 12);
         }
 
         private Button actionButton(String id, String tooltip, Feather icon, Runnable action) {
