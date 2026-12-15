@@ -56,6 +56,9 @@ public class ChatCanvas extends ScrollPane implements Safe {
     private boolean scrolling;
     private int pendingGrowth;
     private double knownContentHeight;
+    // the position a programmatic scroll asked for, defended against the resets of the scroll pane skin
+    private Double pendingTarget;
+    private int corrections;
 
     /** Creates an empty canvas that only shows the "New Chat" square. */
     public ChatCanvas() {
@@ -98,12 +101,30 @@ public class ChatCanvas extends ScrollPane implements Safe {
                     "vvalue {0} -> {1} (scrolling={2} pending={3} resized={4} content={5}){6}",
                     new Object[] {was, now, scrolling, pendingGrowth, resized, contentHeight(), from});
             }
+            if (!scrolling && pendingTarget != null && Math.abs(now.doubleValue() - pendingTarget) > 0.01) {
+                // the skin of the scroll pane resets vvalue when it lays out after our scroll: put it back
+                if (corrections-- > 0) {
+                    LOG.log(java.util.logging.Level.FINE, "vvalue reset to {0}: setting {1} again", new Object[] {now, pendingTarget});
+                    scrolling = true;
+                    try {
+                        setVvalue(pendingTarget);
+                    } finally {
+                        scrolling = false;
+                    }
+                    return;
+                }
+                pendingTarget = null;
+            }
             knownContentHeight = contentHeight();
             if (!scrolling && pendingGrowth == 0 && !resized) {
                 columns.forEach(ChatColumn::refreshFollow);
             }
             updateMarkers();
         });
+        // an input of the user ends any scroll we are defending
+        addEventFilter(javafx.scene.input.ScrollEvent.SCROLL, e -> pendingTarget = null);
+        addEventFilter(MouseEvent.MOUSE_DRAGGED, e -> pendingTarget = null);
+        addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> pendingTarget = null);
         // the markers depend only on where the canvas is and how big it and its content are
         viewportBoundsProperty().addListener((o, was, now) -> updateMarkers());
         getContent().layoutBoundsProperty().addListener((o, was, now) -> updateMarkers());
@@ -392,6 +413,7 @@ public class ChatCanvas extends ScrollPane implements Safe {
             view.setCursor(Cursor.DEFAULT);
             marker.setId("moreBelow");
             marker.getStyleClass().add("chat-more-below");
+            marker.setFocusTraversable(false);
             marker.setAccessibleText("Scroll to the end of the chat");
             marker.setVisible(false);
             marker.setManaged(false);
@@ -480,6 +502,8 @@ public class ChatCanvas extends ScrollPane implements Safe {
                     final double top = bottom() + 12 * zoom - getViewportBounds().getHeight();
                     final double target = Math.max(0, Math.min(hidden, top)) / hidden;
                     setVvalue(target);
+                    pendingTarget = target;
+                    corrections = 3;
                     LOG.log(java.util.logging.Level.FINE, "[{0}] scrolled to vvalue {1} (target {2})",
                         new Object[] {title, getVvalue(), target});
                     if (retries > 0 && Math.abs(getVvalue() - target) > 0.01) {
