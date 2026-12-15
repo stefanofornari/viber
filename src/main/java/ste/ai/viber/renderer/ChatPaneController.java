@@ -60,6 +60,7 @@ public class ChatPaneController {
 
     private boolean followLatest = true;
     private boolean adjustingForNewContent;
+    private boolean autoHeight;
     private double knownContentHeight;
     private String lastMessageType = null;
     private Node lastMessagePane = null;
@@ -112,7 +113,8 @@ public class ChatPaneController {
     }
 
     private void showNewMessagesIndicatorIfScrolledUp() {
-        if (!followLatest) {
+        // on the canvas the chat never scrolls: the canvas shows the ribbon of the chat
+        if (!autoHeight && !followLatest) {
             newMessagesIndicator.setVisible(true);
             newMessagesIndicator.setManaged(true);
         }
@@ -137,6 +139,8 @@ public class ChatPaneController {
      * that the chat takes all the space it needs and the canvas scrolls.
      */
     void autoHeight() {
+        autoHeight = true;
+        hideNewMessagesIndicator();
         chatScrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         chatScrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         messagesContainer.setMinHeight(80);
