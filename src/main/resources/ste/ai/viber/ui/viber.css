@@ -184,6 +184,18 @@
     -fx-cursor: hand;
 }
 
+.chat-more-below {
+    -fx-background-color: -fx-viber-color-accent-4;
+    -fx-text-fill: -color-fg-default;
+    -fx-background-radius: 16px;
+    -fx-padding: 6px 12px;
+    -fx-cursor: hand;
+}
+
+.chat-more-below:hover {
+    -fx-background-color: -color-bg-inset;
+}
+
 .new-messages-indicator:hover {
     -fx-background-color: -color-bg-inset;
 }

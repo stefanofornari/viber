@@ -102,9 +102,15 @@ public class ChatCanvas extends ScrollPane implements Safe {
             if (!scrolling && pendingGrowth == 0 && !resized) {
                 columns.forEach(ChatColumn::refreshFollow);
             }
-            columns.forEach(ChatColumn::placeRibbon);
+            updateMarkers();
         });
-        viewportBoundsProperty().addListener((o, was, now) -> columns.forEach(ChatColumn::placeRibbon));
+        // the markers depend only on where the canvas is and how big it and its content are
+        viewportBoundsProperty().addListener((o, was, now) -> updateMarkers());
+        getContent().layoutBoundsProperty().addListener((o, was, now) -> updateMarkers());
+    }
+
+    private void updateMarkers() {
+        columns.forEach(ChatColumn::updateMarker);
     }
 
     private double contentHeight() {
@@ -185,6 +191,7 @@ public class ChatCanvas extends ScrollPane implements Safe {
         zoom = Math.round(Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, factor)) * 100) / 100.0;
         zoomScale.setX(zoom);
         zoomScale.setY(zoom);
+        updateMarkers();
         changed();
     }
 
@@ -323,7 +330,7 @@ public class ChatCanvas extends ScrollPane implements Safe {
                 contentChanged(initial);
             });
         };
-        private final Button ribbon = new Button("New messages", FontIcon.of(Feather.ARROW_DOWN, 14));
+        private final Button marker = new Button(null, FontIcon.of(Feather.ARROW_DOWN, 18));
 
         private ChatColumn(String title, Node content) {
             this.title = title;
@@ -383,12 +390,13 @@ public class ChatCanvas extends ScrollPane implements Safe {
             view.setAlignment(Pos.TOP_LEFT);
             // the canvas shows a grab cursor: a chat is not part of the surface that can be grabbed
             view.setCursor(Cursor.DEFAULT);
-            ribbon.setId("newMessages");
-            ribbon.getStyleClass().add("new-messages-indicator");
-            ribbon.setVisible(false);
-            ribbon.setManaged(false);
-            ribbon.setOnAction(e -> showLatest());
-            view.getChildren().addAll(withActions, square, ribbon);
+            marker.setId("moreBelow");
+            marker.getStyleClass().add("chat-more-below");
+            marker.setAccessibleText("Scroll to the end of the chat");
+            marker.setVisible(false);
+            marker.setManaged(false);
+            marker.setOnAction(e -> showLatest());
+            view.getChildren().addAll(withActions, square, marker);
             watch(content);
             refresh();
         }
@@ -404,25 +412,24 @@ public class ChatCanvas extends ScrollPane implements Safe {
             }
         }
 
-        /** @return true while the "new messages" ribbon of this chat is shown */
-        public boolean newMessages() {
-            return ribbon.isVisible();
+        /** @return true while the marker that points to the end of this chat is shown, i.e. while its bottom is below the view */
+        public boolean moreBelow() {
+            return marker.isVisible();
         }
 
-        /** Scrolls the canvas to the latest content of this chat and hides its ribbon. */
+        /** Scrolls the canvas so that the bottom of this chat is in view, with some margin. */
         public void showLatest() {
-            LOG.log(java.util.logging.Level.FINE, "[{0}] ribbon: show latest", title);
+            LOG.log(java.util.logging.Level.FINE, "[{0}] show latest", title);
             followLatest = true;
-            hideRibbon();
             Platform.runLater(() -> {
                 scrollToBottom(true);
                 knownContentHeight = contentHeight();
                 columns.forEach(ChatColumn::refreshFollow);
-                columns.forEach(ChatColumn::placeRibbon);
+                updateMarkers();
             });
         }
 
-        // new content follows the chat if it is active and its bottom was in view, otherwise it shows the ribbon
+        // new content is followed if the chat is active and its bottom was in view
         private void contentChanged(boolean initial) {
             if (!columns.contains(this) || collapsed()) {
                 return;
@@ -433,12 +440,10 @@ public class ChatCanvas extends ScrollPane implements Safe {
                 new Object[] {title, initial, followLatest, active(), bottom(), bottomVisible(), getVvalue()});
             if (followLatest && active()) {
                 scrollToBottom(false);
-            } else if (!initial && !bottomVisible()) {
-                showRibbon();
             }
             knownContentHeight = contentHeight();
             columns.forEach(ChatColumn::refreshFollow);
-            columns.forEach(ChatColumn::placeRibbon);
+            updateMarkers();
         }
 
         private double bottom() {
@@ -451,13 +456,8 @@ public class ChatCanvas extends ScrollPane implements Safe {
         }
 
         private void refreshFollow() {
-            if (collapsed()) {
-                hideRibbon();
-                return;
-            }
-            followLatest = bottomVisible();
-            if (followLatest) {
-                hideRibbon();
+            if (!collapsed()) {
+                followLatest = bottomVisible();
             }
         }
 
@@ -491,31 +491,23 @@ public class ChatCanvas extends ScrollPane implements Safe {
             }
         }
 
-        private void showRibbon() {
-            ribbon.setVisible(true);
-            placeRibbon();
+        private boolean bottomBelowView() {
+            return bottom() > getVvalue() * hiddenHeight() + getViewportBounds().getHeight() + 1;
         }
 
-        private void hideRibbon() {
-            ribbon.setVisible(false);
-        }
-
-        // keeps the ribbon at the bottom of the visible part of the chat
-        private void placeRibbon() {
-            if (!ribbon.isVisible()) {
+        // the marker shows while the bottom of the chat is below the view, at the bottom of the visible part of the chat
+        private void updateMarker() {
+            final boolean show = columns.contains(this) && !collapsed() && bottomBelowView();
+            marker.setVisible(show);
+            if (!show) {
                 return;
             }
-            if (bottomVisible()) {
-                // the bottom came into view by other means (a scroll, a resize): nothing is left to announce
-                hideRibbon();
-                return;
-            }
-            ribbon.applyCss();
-            ribbon.autosize();
+            marker.applyCss();
+            marker.autosize();
             final double visibleBottom = (getVvalue() * hiddenHeight() + getViewportBounds().getHeight()) / zoom
                 - view.getLayoutY();
-            final double y = Math.min(view.getHeight(), visibleBottom) - ribbon.getHeight() - 12;
-            ribbon.relocate(COLUMN_WIDTH - ribbon.getWidth() - 12, Math.max(0, y));
+            final double y = Math.min(view.getHeight(), visibleBottom) - marker.getHeight() - 12;
+            marker.relocate((COLUMN_WIDTH - marker.getWidth()) / 2, Math.max(0, y));
         }
 
         private Button actionButton(String id, String tooltip, Feather icon, Runnable action) {
@@ -655,12 +647,10 @@ public class ChatCanvas extends ScrollPane implements Safe {
             column.getParent().setManaged(!closed);
             square.setVisible(closed);
             square.setManaged(closed);
-            if (closed) {
-                hideRibbon();
-            }
             final javafx.css.PseudoClass activeState = javafx.css.PseudoClass.getPseudoClass("active");
             column.pseudoClassStateChanged(activeState, active());
             actions.pseudoClassStateChanged(activeState, active());
+            updateMarker();
         }
     }
 }

@@ -50,6 +50,6 @@ even where they do not work yet.
 
 ## Follow latest content, per chat
 - Chats take the height of their content, so the canvas (not the chat) scrolls vertically. "At the bottom" means the bottom of the chat is inside the canvas viewport.
-- Each `ChatColumn` keeps its own follow state, refreshed whenever the user scrolls the canvas (and after content changes).
-- New content: the active chat that was following scrolls the canvas to its bottom; otherwise the chat shows its own "New messages" ribbon, kept at the bottom of the visible part of the chat. An inactive chat never moves the canvas.
-- The ribbon hides when the bottom of its chat becomes visible, or on click (which scrolls there).
+- Each `ChatColumn` keeps its own follow state, refreshed whenever the user scrolls the canvas (and after content changes). New content of the active chat that was following scrolls the canvas to its bottom; an inactive chat never moves the canvas.
+- Each chat shows a down-arrow marker, centered at the bottom of the visible part of the chat, while its bottom border is below the viewport. The marker is derived only from geometry (canvas scroll, viewport, content size, zoom), recomputed on each change: no timers, no "unseen" state.
+- Clicking the marker scrolls the canvas so that the bottom of the chat is in view with a small margin.
