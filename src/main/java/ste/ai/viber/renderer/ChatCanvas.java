@@ -35,6 +35,8 @@ import ste.lazyjava.safe.Safe;
  */
 public class ChatCanvas extends ScrollPane implements Safe {
 
+    private static final java.util.logging.Logger LOG = java.util.logging.Logger.getLogger(ChatCanvas.class.getName());
+
     public static final double SQUARE_SIZE = 200;
     public static final double NEW_CHAT_SIZE = 100;
     public static final double COLUMN_WIDTH = 380;
@@ -399,6 +401,7 @@ public class ChatCanvas extends ScrollPane implements Safe {
 
         /** Scrolls the canvas to the latest content of this chat and hides its ribbon. */
         public void showLatest() {
+            LOG.log(java.util.logging.Level.FINE, "[{0}] ribbon: show latest", title);
             followLatest = true;
             hideRibbon();
             Platform.runLater(() -> {
@@ -415,6 +418,9 @@ public class ChatCanvas extends ScrollPane implements Safe {
                 return;
             }
             ChatCanvas.this.layout();
+            LOG.log(java.util.logging.Level.FINE,
+                "[{0}] content changed: initial={1} follow={2} active={3} bottom={4} visible={5} vvalue={6}",
+                new Object[] {title, initial, followLatest, active(), bottom(), bottomVisible(), getVvalue()});
             if (followLatest && active()) {
                 scrollToBottom();
             } else if (!initial && !bottomVisible()) {
@@ -450,9 +456,14 @@ public class ChatCanvas extends ScrollPane implements Safe {
             try {
                 ChatCanvas.this.layout();
                 final double hidden = hiddenHeight();
-                if (hidden > 0 && !bottomVisible()) {
+                final boolean visible = bottomVisible();
+                LOG.log(java.util.logging.Level.FINE,
+                    "[{0}] scroll to bottom: hidden={1} bottom={2} visible={3} vvalue={4}",
+                    new Object[] {title, hidden, bottom(), visible, getVvalue()});
+                if (hidden > 0 && !visible) {
                     final double top = bottom() + 12 * zoom - getViewportBounds().getHeight();
                     setVvalue(Math.max(0, Math.min(hidden, top)) / hidden);
+                    LOG.log(java.util.logging.Level.FINE, "[{0}] scrolled to vvalue {1}", new Object[] {title, getVvalue()});
                 }
             } finally {
                 scrolling = false;
