@@ -236,7 +236,7 @@ class ChatCanvasTest extends org.testfx.framework.junit5.ApplicationTest {
         grow(pane, 1500);
 
         then(canvas.getVvalue()).isGreaterThan(0.9);
-        then(canvas.activeChat().newMessages()).isFalse();
+        then(canvas.activeChat().moreBelow()).isFalse();
     }
 
     @Test
@@ -249,7 +249,7 @@ class ChatCanvasTest extends org.testfx.framework.junit5.ApplicationTest {
         grow(pane, 1800);
 
         then(canvas.getVvalue()).isEqualTo(0);
-        then(canvas.activeChat().newMessages()).isTrue();
+        then(canvas.activeChat().moreBelow()).isTrue();
     }
 
     @Test
@@ -264,7 +264,7 @@ class ChatCanvasTest extends org.testfx.framework.junit5.ApplicationTest {
         org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
 
         then(canvas.getVvalue()).isGreaterThan(0.9);
-        then(canvas.activeChat().newMessages()).isFalse();
+        then(canvas.activeChat().moreBelow()).isFalse();
         grow(pane, 2100);
         then(canvas.getVvalue()).isGreaterThan(0.9);
     }
@@ -276,28 +276,59 @@ class ChatCanvasTest extends org.testfx.framework.junit5.ApplicationTest {
         org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
         interact(() -> canvas.setVvalue(0));
         grow(pane, 1800);
-        then(canvas.activeChat().newMessages()).isTrue();
+        then(canvas.activeChat().moreBelow()).isTrue();
 
         interact(() -> canvas.setVvalue(1));
 
-        then(canvas.activeChat().newMessages()).isFalse();
+        then(canvas.activeChat().moreBelow()).isFalse();
     }
 
     @Test
-    void the_ribbon_belongs_to_the_chat_that_received_the_content() {
-        final Pane first = content(1500);
-        final Pane second = content(1500);
+    void each_chat_shows_the_marker_only_while_its_own_bottom_is_below_the_view() {
+        final Pane tall = content(1500);
+        final Pane shortOne = content(300);
         interact(() -> {
-            canvas.addChat("first", first);
-            canvas.addChat("second", second);
+            canvas.addChat("tall", tall);
+            canvas.addChat("short", shortOne);
         });
         org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
         interact(() -> canvas.setVvalue(0));
 
-        grow(second, 1800);
+        then(canvas.chats().get(0).moreBelow()).isTrue();
+        then(canvas.chats().get(1).moreBelow()).isFalse();
 
-        then(canvas.chats().get(1).newMessages()).isTrue();
-        then(canvas.chats().get(0).newMessages()).isFalse();
+        grow(shortOne, 1800);
+
+        then(canvas.chats().get(1).moreBelow()).isTrue();
+    }
+
+    @Test
+    void the_marker_follows_the_scroll_of_the_canvas_without_new_content() {
+        final Pane pane = content(1500);
+        interact(() -> canvas.addChat("first", pane));
+        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+
+        interact(() -> canvas.setVvalue(0));
+        then(canvas.activeChat().moreBelow()).isTrue();
+
+        interact(() -> canvas.setVvalue(1));
+        then(canvas.activeChat().moreBelow()).isFalse();
+
+        interact(() -> canvas.setVvalue(0.2));
+        then(canvas.activeChat().moreBelow()).isTrue();
+    }
+
+    @Test
+    void the_marker_is_hidden_when_the_chat_is_collapsed() {
+        final Pane pane = content(1500);
+        interact(() -> canvas.addChat("first", pane));
+        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+        interact(() -> canvas.setVvalue(0));
+        then(canvas.activeChat().moreBelow()).isTrue();
+
+        interact(() -> canvas.activeChat().collapsed(true));
+
+        then(canvas.chats().get(0).moreBelow()).isFalse();
     }
 
     @Test
@@ -314,8 +345,8 @@ class ChatCanvasTest extends org.testfx.framework.junit5.ApplicationTest {
         grow(first, 1500);
 
         then(canvas.getVvalue()).isEqualTo(0);
-        then(canvas.chats().get(0).newMessages()).isTrue();
-        then(canvas.chats().get(1).newMessages()).isFalse();
+        then(canvas.chats().get(0).moreBelow()).isTrue();
+        then(canvas.chats().get(1).moreBelow()).isFalse();
     }
 
     @Test
@@ -335,6 +366,6 @@ class ChatCanvasTest extends org.testfx.framework.junit5.ApplicationTest {
         grow(first, 1800);
 
         then(canvas.getVvalue()).isEqualTo(0);
-        then(canvas.chats().get(0).newMessages()).isTrue();
+        then(canvas.chats().get(0).moreBelow()).isTrue();
     }
 }
