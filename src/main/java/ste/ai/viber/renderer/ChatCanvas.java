@@ -405,7 +405,7 @@ public class ChatCanvas extends ScrollPane implements Safe {
             followLatest = true;
             hideRibbon();
             Platform.runLater(() -> {
-                scrollToBottom();
+                scrollToBottom(true);
                 knownContentHeight = contentHeight();
                 columns.forEach(ChatColumn::refreshFollow);
                 columns.forEach(ChatColumn::placeRibbon);
@@ -422,7 +422,7 @@ public class ChatCanvas extends ScrollPane implements Safe {
                 "[{0}] content changed: initial={1} follow={2} active={3} bottom={4} visible={5} vvalue={6}",
                 new Object[] {title, initial, followLatest, active(), bottom(), bottomVisible(), getVvalue()});
             if (followLatest && active()) {
-                scrollToBottom();
+                scrollToBottom(false);
             } else if (!initial && !bottomVisible()) {
                 showRibbon();
             }
@@ -451,7 +451,8 @@ public class ChatCanvas extends ScrollPane implements Safe {
             }
         }
 
-        private void scrollToBottom() {
+        // forced: the user asked to go to the end, so the bottom is aligned even if it is already (partly) in view
+        private void scrollToBottom(boolean forced) {
             scrolling = true;
             try {
                 ChatCanvas.this.layout();
@@ -460,7 +461,7 @@ public class ChatCanvas extends ScrollPane implements Safe {
                 LOG.log(java.util.logging.Level.FINE,
                     "[{0}] scroll to bottom: hidden={1} bottom={2} visible={3} vvalue={4}",
                     new Object[] {title, hidden, bottom(), visible, getVvalue()});
-                if (hidden > 0 && !visible) {
+                if (hidden > 0 && (forced || !visible)) {
                     final double top = bottom() + 12 * zoom - getViewportBounds().getHeight();
                     setVvalue(Math.max(0, Math.min(hidden, top)) / hidden);
                     LOG.log(java.util.logging.Level.FINE, "[{0}] scrolled to vvalue {1}", new Object[] {title, getVvalue()});
@@ -482,6 +483,11 @@ public class ChatCanvas extends ScrollPane implements Safe {
         // keeps the ribbon at the bottom of the visible part of the chat
         private void placeRibbon() {
             if (!ribbon.isVisible()) {
+                return;
+            }
+            if (bottomVisible()) {
+                // the bottom came into view by other means (a scroll, a resize): nothing is left to announce
+                hideRibbon();
                 return;
             }
             ribbon.applyCss();
