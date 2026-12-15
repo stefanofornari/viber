@@ -453,6 +453,11 @@ public class ChatCanvas extends ScrollPane implements Safe {
 
         // forced: the user asked to go to the end, so the bottom is aligned even if it is already (partly) in view
         private void scrollToBottom(boolean forced) {
+            scrollToBottom(forced, 3);
+        }
+
+        // the scroll bar of the scroll pane may not know the new content size yet and then resets vvalue: retry
+        private void scrollToBottom(boolean forced, int retries) {
             scrolling = true;
             try {
                 ChatCanvas.this.layout();
@@ -463,8 +468,13 @@ public class ChatCanvas extends ScrollPane implements Safe {
                     new Object[] {title, hidden, bottom(), visible, getVvalue()});
                 if (hidden > 0 && (forced || !visible)) {
                     final double top = bottom() + 12 * zoom - getViewportBounds().getHeight();
-                    setVvalue(Math.max(0, Math.min(hidden, top)) / hidden);
-                    LOG.log(java.util.logging.Level.FINE, "[{0}] scrolled to vvalue {1}", new Object[] {title, getVvalue()});
+                    final double target = Math.max(0, Math.min(hidden, top)) / hidden;
+                    setVvalue(target);
+                    LOG.log(java.util.logging.Level.FINE, "[{0}] scrolled to vvalue {1} (target {2})",
+                        new Object[] {title, getVvalue(), target});
+                    if (retries > 0 && Math.abs(getVvalue() - target) > 0.01) {
+                        Platform.runLater(() -> scrollToBottom(forced, retries - 1));
+                    }
                 }
             } finally {
                 scrolling = false;
