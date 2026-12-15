@@ -81,6 +81,20 @@ class WebViewAutoHeightTest extends org.testfx.framework.junit5.ApplicationTest 
     }
 
     @Test
+    void height_is_limited_so_that_the_view_can_always_be_painted() throws Exception {
+        interact(() -> {
+            new WebViewAutoHeight(view, "test");
+            view.setPrefWidth(400);
+            view.getEngine().loadContent(DOCTYPE + "<html><body><div style=\"height:40000px\">tall</div></body></html>");
+        });
+
+        waitForHeight(1000);
+
+        then(view.getPrefHeight()).isLessThanOrEqualTo(WebViewAutoHeight.MAX_TEXTURE_HEIGHT);
+        then(view.getPrefHeight()).isGreaterThan(1000);
+    }
+
+    @Test
     void page_text_has_the_size_of_the_labels_of_the_ui() throws Exception {
         interact(() -> {
             new WebViewAutoHeight(view, "test");

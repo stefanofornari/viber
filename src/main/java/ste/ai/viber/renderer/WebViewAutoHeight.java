@@ -51,6 +51,13 @@ final class WebViewAutoHeight implements Safe {
     static final Duration SETTLE = Duration.millis(600);
     static final double FALLBACK_HEIGHT = 40;
 
+    /**
+     * The tallest a view can be, in device pixels: a taller one cannot be painted
+     * (the texture is limited to 16384 pixels), which breaks the whole window.
+     * Longer pages scroll inside the view.
+     */
+    static final double MAX_TEXTURE_HEIGHT = 16000;
+
     // the look of the page is the one of the markdown library, tightened so
     // that it does not add white space around the content, with the text of the
     // size of the labels of the rest of the UI (the library default is 16px)
@@ -154,6 +161,13 @@ final class WebViewAutoHeight implements Safe {
         }
     }
 
+    // the render scale of the window (e.g. 2 on a hi-dpi screen) multiplies the size of the texture
+    private double maxHeight() {
+        final double scale = view.getScene() != null && view.getScene().getWindow() != null
+            ? Math.max(1, view.getScene().getWindow().getRenderScaleY()) : 1;
+        return Math.floor(MAX_TEXTURE_HEIGHT / scale);
+    }
+
     private void measure() {
         final double width = view.getWidth();
         final double before = view.getPrefHeight();
@@ -164,12 +178,15 @@ final class WebViewAutoHeight implements Safe {
         }
         try {
             final String[] r = String.valueOf(engine.executeScript(MEASURE)).split(",");
-            final double height = Double.parseDouble(r[0]);
+            final double content = Double.parseDouble(r[0]);
+            final double height = Math.min(content, maxHeight());
             if (height <= 0) {
                 LOG.log(Level.FINE, "[{0}] ignore measure ({1}): empty content ({2})",
                     new Object[] {label, lastTrigger, String.join(",", r)});
                 return;
             }
+            // a page taller than the view scrolls inside it
+            engine.executeScript("document.documentElement.style.overflowY='" + (content > height ? "auto" : "hidden") + "'");
             final boolean changed = Math.abs(height - before) >= 1;
             if (changed) {
                 view.setPrefHeight(height);
