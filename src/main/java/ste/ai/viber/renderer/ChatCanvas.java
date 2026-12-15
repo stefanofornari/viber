@@ -88,6 +88,16 @@ public class ChatCanvas extends ScrollPane implements Safe {
         vvalueProperty().addListener((o, was, now) -> {
             // when the content grows the scroll pane moves vvalue by itself: that is not the user scrolling
             final boolean resized = Math.abs(contentHeight() - knownContentHeight) > 0.5;
+            if (LOG.isLoggable(java.util.logging.Level.FINE) && Math.abs(now.doubleValue() - was.doubleValue()) > 0.02) {
+                final StackTraceElement[] stack = new Throwable().getStackTrace();
+                final StringBuilder from = new StringBuilder();
+                for (int i = 1; i < Math.min(stack.length, 14); i++) {
+                    from.append("\n    at ").append(stack[i]);
+                }
+                LOG.log(java.util.logging.Level.FINE,
+                    "vvalue {0} -> {1} (scrolling={2} pending={3} resized={4} content={5}){6}",
+                    new Object[] {was, now, scrolling, pendingGrowth, resized, contentHeight(), from});
+            }
             knownContentHeight = contentHeight();
             if (!scrolling && pendingGrowth == 0 && !resized) {
                 columns.forEach(ChatColumn::refreshFollow);
