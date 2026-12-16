@@ -201,6 +201,28 @@ class GUIRendererTest extends org.testfx.framework.junit5.ApplicationTest {
     }
 
     @Test
+    void messages_of_the_manual_actor_go_to_the_selected_chat_not_to_the_last_one() throws Exception {
+        GUIRenderer renderer = new GUIRenderer();
+        Chat first = new Chat(new PromptMessage("first"));
+        Chat second = new Chat(new PromptMessage("second"));
+        Conversation conversation = new Conversation().addChat(first).addChat(second);
+        ste.ai.viber.actor.FXActor actor = new ste.ai.viber.actor.FXActor(conversation, renderer);
+        interact(() -> renderer.render(conversation));
+        WaitForAsyncUtils.waitForFxEvents();
+        interact(() -> renderer.select(renderer.chats().get(0)));
+        final int firstCount = renderer.controllerOf(renderer.chats().get(0)).messagesContainerChildren().size();
+        final int secondCount = renderer.controllerOf(renderer.chats().get(1)).messagesContainerChildren().size();
+
+        interact(() -> actor.addReply("for the first"));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(first.messages()).extracting(ChatMessage::content).contains("for the first");
+        then(second.messages()).extracting(ChatMessage::content).doesNotContain("for the first");
+        then(renderer.controllerOf(renderer.chats().get(0)).messagesContainerChildren()).hasSize(firstCount + 1);
+        then(renderer.controllerOf(renderer.chats().get(1)).messagesContainerChildren()).hasSize(secondCount);
+    }
+
+    @Test
     void selected_chat_is_the_active_column() throws Exception {
         GUIRenderer renderer = new GUIRenderer();
         Chat first = new Chat(new PromptMessage("A"));
