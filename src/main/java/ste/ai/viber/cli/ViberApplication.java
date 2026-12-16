@@ -132,6 +132,8 @@ public class ViberApplication extends Application {
         Application.launch(ViberApplication.class, args);
     }
 
+    private static final java.time.Duration EXIT_GRACE = java.time.Duration.ofSeconds(3);
+
     /** Ends the process once the application stopped; replaceable for tests. */
     Runnable exit = () -> System.exit(0);
 
@@ -142,8 +144,18 @@ public class ViberApplication extends Application {
         }
         // the MCP client (discovery, connection) leaves non-daemon threads that keep the process alive
         // after the last window is closed: the application is done at this point
-        logLiveThreads();
-        exit.run();
+        // if the process is still alive a few seconds after stopping, something keeps it running: say what, then exit
+        final Thread watchdog = new Thread(() -> {
+            try {
+                Thread.sleep(EXIT_GRACE.toMillis());
+            } catch (InterruptedException x) {
+                return;
+            }
+            logLiveThreads();
+            exit.run();
+        }, "exit-watchdog");
+        watchdog.setDaemon(true);
+        watchdog.start();
     }
 
     // names the non-daemon threads still alive when the application stops: they are what keeps the process running
