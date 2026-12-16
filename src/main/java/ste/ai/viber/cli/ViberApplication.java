@@ -132,6 +132,9 @@ public class ViberApplication extends Application {
         Application.launch(ViberApplication.class, args);
     }
 
+    /** Ends the process once the application stopped; replaceable for tests. */
+    Runnable exit = () -> System.exit(0);
+
     @Override
     public void stop() {
         if (mainAppController != null) {
@@ -139,7 +142,7 @@ public class ViberApplication extends Application {
         }
         // the MCP client (discovery, connection) leaves non-daemon threads that keep the process alive
         // after the last window is closed: the application is done at this point
-        System.exit(0);
+        exit.run();
     }
 
     // --------------------------------------------------------- private methods
