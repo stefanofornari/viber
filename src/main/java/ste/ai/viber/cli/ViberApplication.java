@@ -142,7 +142,23 @@ public class ViberApplication extends Application {
         }
         // the MCP client (discovery, connection) leaves non-daemon threads that keep the process alive
         // after the last window is closed: the application is done at this point
+        logLiveThreads();
         exit.run();
+    }
+
+    // names the non-daemon threads still alive when the application stops: they are what keeps the process running
+    private static void logLiveThreads() {
+        final java.util.logging.Logger log = java.util.logging.Logger.getLogger(ViberApplication.class.getName());
+        Thread.getAllStackTraces().forEach((thread, stack) -> {
+            if (thread.isAlive() && !thread.isDaemon() && thread != Thread.currentThread()) {
+                final StringBuilder frames = new StringBuilder();
+                for (int i = 0; i < Math.min(stack.length, 10); i++) {
+                    frames.append("\n    at ").append(stack[i]);
+                }
+                log.log(java.util.logging.Level.INFO, "non-daemon thread still alive at exit: {0} ({1}){2}",
+                    new Object[] {thread.getName(), thread.getState(), frames});
+            }
+        });
     }
 
     // --------------------------------------------------------- private methods
