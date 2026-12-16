@@ -55,9 +55,6 @@ public class ChatCanvas extends ScrollPane implements Safe {
     private boolean scrolling;
     private int pendingGrowth;
     private double knownContentHeight;
-    // the position a programmatic scroll asked for, defended against the resets of the scroll pane skin
-    private Double pendingTarget;
-    private int corrections;
 
     /** Creates an empty canvas that only shows the "New Chat" square. */
     public ChatCanvas() {
@@ -90,29 +87,12 @@ public class ChatCanvas extends ScrollPane implements Safe {
         vvalueProperty().addListener((o, was, now) -> {
             // when the content grows the scroll pane moves vvalue by itself: that is not the user scrolling
             final boolean resized = Math.abs(contentHeight() - knownContentHeight) > 0.5;
-            if (!scrolling && pendingTarget != null && Math.abs(now.doubleValue() - pendingTarget) > 0.01) {
-                // the skin of the scroll pane resets vvalue when it lays out after our scroll: put it back
-                if (corrections-- > 0) {
-                    scrolling = true;
-                    try {
-                        setVvalue(pendingTarget);
-                    } finally {
-                        scrolling = false;
-                    }
-                    return;
-                }
-                pendingTarget = null;
-            }
             knownContentHeight = contentHeight();
             if (!scrolling && pendingGrowth == 0 && !resized) {
                 columns.forEach(ChatColumn::refreshFollow);
             }
             updateMarkers();
         });
-        // an input of the user ends any scroll we are defending
-        addEventFilter(javafx.scene.input.ScrollEvent.SCROLL, e -> pendingTarget = null);
-        addEventFilter(MouseEvent.MOUSE_DRAGGED, e -> pendingTarget = null);
-        addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> pendingTarget = null);
         // the markers depend only on where the canvas is and how big it and its content are
         viewportBoundsProperty().addListener((o, was, now) -> updateMarkers());
         getContent().layoutBoundsProperty().addListener((o, was, now) -> updateMarkers());
@@ -484,8 +464,6 @@ public class ChatCanvas extends ScrollPane implements Safe {
                     final double top = bottom() + 12 * zoom - getViewportBounds().getHeight();
                     final double target = Math.max(0, Math.min(hidden, top)) / hidden;
                     setVvalue(target);
-                    pendingTarget = target;
-                    corrections = 3;
                     if (retries > 0 && Math.abs(getVvalue() - target) > 0.01) {
                         Platform.runLater(() -> scrollToBottom(forced, retries - 1));
                     }
