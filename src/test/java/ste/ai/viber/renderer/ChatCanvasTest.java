@@ -297,6 +297,8 @@ class ChatCanvasTest extends org.testfx.framework.junit5.ApplicationTest {
         then(canvas.chats().get(0).moreBelow()).isTrue();
         then(canvas.chats().get(1).moreBelow()).isFalse();
 
+        // an inactive chat is not followed: its new content ends below the view
+        interact(() -> canvas.select(canvas.chats().get(0)));
         grow(shortOne, 1800);
 
         then(canvas.chats().get(1).moreBelow()).isTrue();
