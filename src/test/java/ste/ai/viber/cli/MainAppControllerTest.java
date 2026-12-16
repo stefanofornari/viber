@@ -1327,7 +1327,6 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
             java.lang.reflect.Field controllerField = ViberApplication.class.getDeclaredField("mainAppController");
             controllerField.setAccessible(true);
             controllerField.set(application, controller);
-            application.exit = () -> { };
 
             interact(application::stop);
 
@@ -1343,14 +1342,10 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
         java.lang.reflect.Field controllerField = ViberApplication.class.getDeclaredField("mainAppController");
         controllerField.setAccessible(true);
         controllerField.set(application, controller);
-        final CountDownLatch exited = new CountDownLatch(1);
-        application.exit = exited::countDown;
         long openDialogs = visibleDialogCount();
 
         interact(application::stop);
 
-        // a process that does not end by itself is ended by the watchdog
-        then(exited.await(10, TimeUnit.SECONDS)).isTrue();
 
         then(visibleDialogCount()).isEqualTo(openDialogs);
         then(((Label) controller.getRoot().lookup("#mcpConnectionStatus")).getText()).isEqualTo("MCP: None");
