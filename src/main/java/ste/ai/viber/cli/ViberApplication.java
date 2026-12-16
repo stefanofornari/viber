@@ -132,37 +132,21 @@ public class ViberApplication extends Application {
         Application.launch(ViberApplication.class, args);
     }
 
-    private static final java.time.Duration EXIT_GRACE = java.time.Duration.ofSeconds(3);
-
-    /** Ends the process once the application stopped; replaceable for tests. */
-    Runnable exit = () -> System.exit(0);
-
     @Override
     public void stop() {
         if (mainAppController != null) {
             mainAppController.closeMcpSession();
         }
-        // the MCP client (discovery, connection) leaves non-daemon threads that keep the process alive
-        // after the last window is closed: the application is done at this point
-        // if the process is still alive a few seconds after stopping, something keeps it running: say what, then exit
-        final Thread watchdog = new Thread(() -> {
-            try {
-                Thread.sleep(EXIT_GRACE.toMillis());
-            } catch (InterruptedException x) {
-                return;
-            }
-            logLiveThreads();
-            exit.run();
-        }, "exit-watchdog");
-        watchdog.setDaemon(true);
-        watchdog.start();
+        logLiveThreads();
     }
 
-    // names the non-daemon threads still alive when the application stops: they are what keeps the process running
+    // names the non-daemon threads still alive when the application stops (the launcher threads of JavaFX
+    // always are): any other one keeps the process running
     private static void logLiveThreads() {
         final java.util.logging.Logger log = java.util.logging.Logger.getLogger(ViberApplication.class.getName());
         Thread.getAllStackTraces().forEach((thread, stack) -> {
-            if (thread.isAlive() && !thread.isDaemon() && thread != Thread.currentThread()) {
+            if (thread.isAlive() && !thread.isDaemon() && thread != Thread.currentThread()
+                && !"main".equals(thread.getName()) && !"JavaFX-Launcher".equals(thread.getName())) {
                 final StringBuilder frames = new StringBuilder();
                 for (int i = 0; i < Math.min(stack.length, 10); i++) {
                     frames.append("\n    at ").append(stack[i]);
