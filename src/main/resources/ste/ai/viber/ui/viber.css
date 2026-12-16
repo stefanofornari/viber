@@ -1,8 +1,8 @@
 .root {
-    -fx-viber-color-accent-1: #C01E6A;
-    -fx-viber-color-accent-2: #F2692A;
-    -fx-viber-color-accent-3: #2B91B1;
-    -fx-viber-color-accent-4: #FBD13D;
+    -fx-viber-color-accent-1: #7A4FC2;
+    -fx-viber-color-accent-2: #E4672B;
+    -fx-viber-color-accent-3: #2A87A6;
+    -fx-viber-color-accent-4: #D9A00B;
 
     -fx-viber-color-accent-muted-1: derive(-fx-viber-color-accent-1, -7%);
     -fx-viber-color-accent-muted-2: derive(-fx-viber-color-accent-2, -7%);

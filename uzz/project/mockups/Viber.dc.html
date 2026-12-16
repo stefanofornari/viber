@@ -80,7 +80,7 @@ input,textarea{font:inherit;color:inherit}
                         <sc-if value="{{m.shown}}" hint-placeholder-val="{{true}}">
                           <div style="padding: 10px; line-height: 1.55; display: flex; flex-direction: column; gap: 8px">
                             <sc-if value="{{m.isTool}}" hint-placeholder-val="{{false}}">
-                              <span style="align-self: flex-start; border: 1px solid #e5e4e2; border-left: 3px solid #2B91B1; padding: 2px 6px; font-size: 12px">{{m.arg}}</span>
+                              <span style="align-self: flex-start; border: 1px solid #e5e4e2; border-left: 3px solid #2A87A6; padding: 2px 6px; font-size: 12px">{{m.arg}}</span>
                             </sc-if>
                             <div style="white-space: pre-wrap">{{m.text}}</div>
                           </div>
@@ -332,7 +332,7 @@ class Component extends DCLogic {
     const v = this.conv();
     const at = v.chats.findIndex((c) => c.id === v.active);
     const active = v.chats[at];
-    const colors = { prompt: '#C01E6A', reply: '#F2692A', thought: '#2B91B1', tool: '#FBD13D' };
+    const colors = { prompt: '#7A4FC2', reply: '#E4672B', thought: '#2A87A6', tool: '#D9A00B' };
     const columns = v.chats.map((c, k) => {
       const isActive = c.id === v.active;
       const collapsed = c.collapsed || (!!s.only && s.only !== c.id);
@@ -342,7 +342,7 @@ class Component extends DCLogic {
         n: k + 1, title: c.title, collapsed, open: !collapsed, busy: !!s.busy[c.id], empty: c.msgs.length === 0,
         reason: c.collapsed ? 'Collapsed' : 'Focus mode', count: c.msgs.length + ' messages', expandLabel: 'Expand ' + c.title,
         border: isActive ? '#271e1c' : '#d2cabc', shadow: isActive ? '0 8px 24px rgba(39,30,28,0.18)' : 'none',
-        usage: pct + '%', usageLabel: 'Memory used by this chat: ' + pct + '%', usageColor: pct >= 85 ? '#cc0000' : pct >= 60 ? '#F2692A' : '#2B91B1',
+        usage: pct + '%', usageLabel: 'Memory used by this chat: ' + pct + '%', usageColor: pct >= 85 ? '#cc0000' : pct >= 60 ? '#E4672B' : '#2A87A6',
         msgs: c.msgs.map((m, j) => {
           const key = c.id + ':' + j;
           const folded = s.folded[key] === undefined ? m.type === 'tool' || m.type === 'thought' : s.folded[key];
