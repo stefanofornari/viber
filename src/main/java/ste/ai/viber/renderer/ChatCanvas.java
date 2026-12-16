@@ -35,7 +35,6 @@ import ste.lazyjava.safe.Safe;
  */
 public class ChatCanvas extends ScrollPane implements Safe {
 
-    private static final java.util.logging.Logger LOG = java.util.logging.Logger.getLogger(ChatCanvas.class.getName());
 
     public static final double SQUARE_SIZE = 200;
     public static final double NEW_CHAT_SIZE = 100;
@@ -91,20 +90,9 @@ public class ChatCanvas extends ScrollPane implements Safe {
         vvalueProperty().addListener((o, was, now) -> {
             // when the content grows the scroll pane moves vvalue by itself: that is not the user scrolling
             final boolean resized = Math.abs(contentHeight() - knownContentHeight) > 0.5;
-            if (LOG.isLoggable(java.util.logging.Level.FINE) && Math.abs(now.doubleValue() - was.doubleValue()) > 0.02) {
-                final StackTraceElement[] stack = new Throwable().getStackTrace();
-                final StringBuilder from = new StringBuilder();
-                for (int i = 1; i < Math.min(stack.length, 14); i++) {
-                    from.append("\n    at ").append(stack[i]);
-                }
-                LOG.log(java.util.logging.Level.FINE,
-                    "vvalue {0} -> {1} (scrolling={2} pending={3} resized={4} content={5}){6}",
-                    new Object[] {was, now, scrolling, pendingGrowth, resized, contentHeight(), from});
-            }
             if (!scrolling && pendingTarget != null && Math.abs(now.doubleValue() - pendingTarget) > 0.01) {
                 // the skin of the scroll pane resets vvalue when it lays out after our scroll: put it back
                 if (corrections-- > 0) {
-                    LOG.log(java.util.logging.Level.FINE, "vvalue reset to {0}: setting {1} again", new Object[] {now, pendingTarget});
                     scrolling = true;
                     try {
                         setVvalue(pendingTarget);
@@ -347,12 +335,10 @@ public class ChatCanvas extends ScrollPane implements Safe {
         private boolean followLatest = true;
         private Region watched;
         private final javafx.beans.value.ChangeListener<Number> contentHeightListener = (o, was, now) -> {
-            // the first layout of a chat is its initial content, not new content
-            final boolean initial = was.doubleValue() <= 0;
             pendingGrowth++;
             Platform.runLater(() -> {
                 pendingGrowth--;
-                contentChanged(initial);
+                contentChanged();
             });
         };
         private final Button marker = new Button(null, FontIcon.of(Feather.ARROW_DOWN, 18));
@@ -445,7 +431,6 @@ public class ChatCanvas extends ScrollPane implements Safe {
 
         /** Scrolls the canvas so that the bottom of this chat is in view, with some margin. */
         public void showLatest() {
-            LOG.log(java.util.logging.Level.FINE, "[{0}] show latest", title);
             followLatest = true;
             Platform.runLater(() -> {
                 scrollToBottom(true);
@@ -456,14 +441,11 @@ public class ChatCanvas extends ScrollPane implements Safe {
         }
 
         // new content is followed if the chat is active and its bottom was in view
-        private void contentChanged(boolean initial) {
+        private void contentChanged() {
             if (!columns.contains(this) || collapsed()) {
                 return;
             }
             ChatCanvas.this.layout();
-            LOG.log(java.util.logging.Level.FINE,
-                "[{0}] content changed: initial={1} follow={2} active={3} bottom={4} visible={5} vvalue={6}",
-                new Object[] {title, initial, followLatest, active(), bottom(), bottomVisible(), getVvalue()});
             if (followLatest && active()) {
                 scrollToBottom(false);
             }
@@ -498,18 +480,12 @@ public class ChatCanvas extends ScrollPane implements Safe {
             try {
                 ChatCanvas.this.layout();
                 final double hidden = hiddenHeight();
-                final boolean visible = bottomVisible();
-                LOG.log(java.util.logging.Level.FINE,
-                    "[{0}] scroll to bottom: hidden={1} bottom={2} visible={3} vvalue={4}",
-                    new Object[] {title, hidden, bottom(), visible, getVvalue()});
-                if (hidden > 0 && (forced || !visible)) {
+                if (hidden > 0 && (forced || !bottomVisible())) {
                     final double top = bottom() + 12 * zoom - getViewportBounds().getHeight();
                     final double target = Math.max(0, Math.min(hidden, top)) / hidden;
                     setVvalue(target);
                     pendingTarget = target;
                     corrections = 3;
-                    LOG.log(java.util.logging.Level.FINE, "[{0}] scrolled to vvalue {1} (target {2})",
-                        new Object[] {title, getVvalue(), target});
                     if (retries > 0 && Math.abs(getVvalue() - target) > 0.01) {
                         Platform.runLater(() -> scrollToBottom(forced, retries - 1));
                     }

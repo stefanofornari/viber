@@ -240,7 +240,7 @@ class ChatCanvasTest extends org.testfx.framework.junit5.ApplicationTest {
     }
 
     @Test
-    void new_content_shows_the_ribbon_and_does_not_scroll_when_the_user_scrolled_back() {
+    void new_content_shows_the_marker_and_does_not_scroll_when_the_user_scrolled_back() {
         final Pane pane = content(1500);
         interact(() -> canvas.addChat("first", pane));
         org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
@@ -253,7 +253,7 @@ class ChatCanvasTest extends org.testfx.framework.junit5.ApplicationTest {
     }
 
     @Test
-    void the_ribbon_scrolls_to_the_bottom_of_its_chat_and_disappears() {
+    void the_marker_scrolls_to_the_bottom_of_its_chat_and_disappears() {
         final Pane pane = content(1500);
         interact(() -> canvas.addChat("first", pane));
         org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
@@ -270,7 +270,7 @@ class ChatCanvasTest extends org.testfx.framework.junit5.ApplicationTest {
     }
 
     @Test
-    void the_ribbon_disappears_when_the_user_scrolls_back_to_the_bottom() {
+    void the_marker_disappears_when_the_user_scrolls_back_to_the_bottom() {
         final Pane pane = content(1500);
         interact(() -> canvas.addChat("first", pane));
         org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
