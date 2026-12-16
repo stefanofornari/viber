@@ -137,6 +137,9 @@ public class ViberApplication extends Application {
         if (mainAppController != null) {
             mainAppController.closeMcpSession();
         }
+        // the MCP client (discovery, connection) leaves non-daemon threads that keep the process alive
+        // after the last window is closed: the application is done at this point
+        System.exit(0);
     }
 
     // --------------------------------------------------------- private methods
