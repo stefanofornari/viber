@@ -301,7 +301,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
             AtomicReference<DialogPane> choice = new AtomicReference<>();
             WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> {
                 try {
-                    choice.set(dialogPaneWithContent("Server:"));
+                    choice.set(dialogPaneWithContent(McpServerDialog.HEADER_TEXT));
                     return true;
                 } catch (NoSuchElementException e) {
                     return false;
@@ -335,7 +335,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
             AtomicReference<DialogPane> choice = new AtomicReference<>();
             WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> {
                 try {
-                    choice.set(dialogPaneWithContent("Server:"));
+                    choice.set(dialogPaneWithContent(McpServerDialog.HEADER_TEXT));
                     return true;
                 } catch (NoSuchElementException e) {
                     return false;
@@ -1063,6 +1063,9 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
                 if (dialog.getContentText() != null && dialog.getContentText().contains(content)) {
                     return true;
                 }
+                if (dialog.getHeaderText() != null && dialog.getHeaderText().contains(content)) {
+                    return true;
+                }
                 Node contentNode = dialog.getContent();
                 if (contentNode != null) {
                     return findLabels(contentNode).stream()
@@ -1157,6 +1160,55 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
     }
 
     @Test
+    void reconnect_dialog_connects_to_an_entered_url_and_shows_it_in_the_status_line() throws Exception {
+        MainAppController controller = loadController(null);
+        AtomicInteger discoveries = new AtomicInteger();
+        List<URI> connected = new java.util.concurrent.CopyOnWriteArrayList<>();
+        CountDownLatch registered = new CountDownLatch(1);
+
+        try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
+            controller.mcpStartup(new McpStartup(executor, () -> {
+                discoveries.incrementAndGet();
+                return List.of();
+            }, selected -> testMcpSession(), () -> Path.of("/work/acme"), url -> {
+                connected.add(url);
+                return testMcpSession(true, null, new AtomicBoolean(), request -> ToolProviderResult.builder().build(), registered);
+            }));
+
+            interact(((Button) controller.getRoot().lookup("#mcpReconnectButton"))::fire);
+            DialogPane dialog = awaitDialogWithContent(McpServerDialog.NO_SERVERS_TEXT);
+            interact(() -> ((javafx.scene.control.TextField) dialog.lookup("#mcpUrlField")).setText("http://example.org:9000/mcp"));
+            interact(() -> ((Button) dialog.lookupButton(ButtonType.OK)).fire());
+            then(registered.await(2, TimeUnit.SECONDS)).isTrue();
+            WaitForAsyncUtils.waitForFxEvents();
+
+            then(connected).containsExactly(URI.create("http://example.org:9000/mcp"));
+            then(((Label) controller.getRoot().lookup("#mcpConnectionStatus")).getText()).isEqualTo("MCP: http://example.org:9000/mcp");
+            interact(controller::closeMcpSession);
+        }
+    }
+
+    @Test
+    void reconnect_dialog_shows_an_error_and_stays_disconnected_when_the_entered_url_cannot_be_reached() throws Exception {
+        MainAppController controller = loadController(null);
+
+        try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
+            controller.mcpStartup(new McpStartup(executor, List::of, selected -> testMcpSession(), () -> Path.of("/work/acme"), url -> {
+                throw new IllegalStateException("connection refused");
+            }));
+
+            interact(((Button) controller.getRoot().lookup("#mcpReconnectButton"))::fire);
+            DialogPane dialog = awaitDialogWithContent(McpServerDialog.NO_SERVERS_TEXT);
+            interact(() -> ((javafx.scene.control.TextField) dialog.lookup("#mcpUrlField")).setText("http://localhost:1/mcp"));
+            interact(() -> ((Button) dialog.lookupButton(ButtonType.OK)).fire());
+
+            DialogPane error = awaitDialogWithContent("Could not connect to MCP server http://localhost:1/mcp");
+            then(((Label) controller.getRoot().lookup("#mcpConnectionStatus")).getText()).isEqualTo("MCP: None");
+            interact(() -> ((Button) error.lookupButton(ButtonType.OK)).fire());
+        }
+    }
+
+    @Test
     void reconnect_icon_is_small() {
         MainAppController controller = loadController(null);
 
@@ -1204,7 +1256,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
             }));
 
             interact(((Button) controller.getRoot().lookup("#mcpReconnectButton"))::fire);
-            DialogPane dialog = awaitDialogWithContent("Server:");
+            DialogPane dialog = awaitDialogWithContent(McpServerDialog.HEADER_TEXT);
 
             then(dialog).isNotNull();
             interact(() -> ((Button) dialog.lookupButton(ButtonType.CANCEL)).fire());
@@ -1366,7 +1418,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
     }
 
     @Test
-    void reconnect_after_startup_with_mcp_url_runs_discovery() throws Exception {
+    void reconnect_after_startup_with_mcp_url_offers_that_url_and_still_runs_discovery() throws Exception {
         CLIOptions options = new CLIOptions();
         options.mcp(URI.create("http://localhost:8990/mcp"));
         MainAppController controller = loadController(options);
@@ -1387,8 +1439,12 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
             WaitForAsyncUtils.waitForFxEvents();
 
             interact(controller::reconnectMcpServer);
+            DialogPane confirm = awaitDialogWithContent("already connected");
+            interact(() -> ((Button) confirm.lookupButton(ButtonType.OK)).fire());
             then(discovered.await(2, TimeUnit.SECONDS)).isTrue();
             DialogPane noServers = awaitDialogWithContent(McpServerDialog.NO_SERVERS_TEXT);
+            then(((javafx.scene.control.RadioButton) noServers.lookup("#mcpSourceUrl")).isSelected()).isTrue();
+            then(((javafx.scene.control.TextField) noServers.lookup("#mcpUrlField")).getText()).isEqualTo("http://localhost:8990/mcp");
             interact(() -> ((Button) noServers.lookupButton(ButtonType.CANCEL)).fire());
             WaitForAsyncUtils.waitForFxEvents();
         }
@@ -1461,7 +1517,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
             interact(reconnect::fire);
             then(discoveryFinished.await(2, TimeUnit.SECONDS)).isTrue();
             DialogPane noServers = awaitDialogWithContent(McpServerDialog.NO_SERVERS_TEXT);
-            then(noServers.lookupButton(ButtonType.OK)).isNull();
+            then(noServers.lookupButton(ButtonType.OK).isDisabled()).isTrue();
             interact(() -> ((Button) noServers.lookupButton(ButtonType.CANCEL)).fire());
             WaitForAsyncUtils.waitForFxEvents();
 
@@ -1500,7 +1556,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
             AtomicReference<DialogPane> choice = new AtomicReference<>();
             WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> {
                 try {
-                    choice.set(dialogPaneWithContent("Server:"));
+                    choice.set(dialogPaneWithContent(McpServerDialog.HEADER_TEXT));
                     return true;
                 } catch (NoSuchElementException e) {
                     return false;
@@ -1573,7 +1629,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
             ));
 
             interact(reconnect::fire);
-            DialogPane choice = awaitDialogWithContent("Server:");
+            DialogPane choice = awaitDialogWithContent(McpServerDialog.HEADER_TEXT);
             awaitServersShown(choice);
             interact(() -> ((Button) choice.lookupButton(ButtonType.OK)).fire());
             then(registered.await(2, TimeUnit.SECONDS)).isTrue();
@@ -1618,7 +1674,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
             interact(controller::reconnectMcpServer);
             DialogPane confirm = awaitDialogWithContent("already connected");
             interact(() -> ((Button) confirm.lookupButton(ButtonType.OK)).fire());
-            DialogPane choice = awaitDialogWithContent("Server:");
+            DialogPane choice = awaitDialogWithContent(McpServerDialog.HEADER_TEXT);
             awaitServersShown(choice);
             interact(() -> ((Button) choice.lookupButton(ButtonType.OK)).fire());
             then(secondRegistered.await(2, TimeUnit.SECONDS)).isTrue();
@@ -1716,7 +1772,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
             then(discoveries.get()).isEqualTo(1);
 
             interact(((Button) controller.getRoot().lookup("#mcpReconnectButton"))::fire);
-            DialogPane choice = awaitDialogWithContent("Server:");
+            DialogPane choice = awaitDialogWithContent(McpServerDialog.HEADER_TEXT);
             awaitServersShown(choice);
             interact(() -> ((Button) choice.lookupButton(ButtonType.OK)).fire());
             then(reconnected.await(2, TimeUnit.SECONDS)).isTrue();

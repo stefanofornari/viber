@@ -474,6 +474,10 @@ public class MainAppController implements Constants {
             return;
         }
         setMcpBusy(true);
+        connectToMcpUrl(url);
+    }
+
+    private void connectToMcpUrl(URI url) {
         String serverName = url.toString();
         connectToMcpServer(serverName, mcpStartup.connect(url), failure -> {
             Alert alert = new Alert(Alert.AlertType.ERROR);
@@ -514,7 +518,7 @@ public class MainAppController implements Constants {
         }
         disconnectMcpSession();
         setMcpBusy(true);
-        McpServerDialog dialog = chooserDialog();
+        McpServerDialog dialog = chooserDialog(new McpServerDialog(owner, options == null ? null : options.mcp()));
         dialog.show();
         mcpStartup.discover().whenComplete((servers, error) -> Platform.runLater(() -> {
             if (!dialog.isShowing()) {
@@ -534,11 +538,18 @@ public class MainAppController implements Constants {
         }));
     }
 
-    private McpServerDialog chooserDialog() {
-        McpServerDialog dialog = new McpServerDialog(owner);
+    private McpServerDialog chooserDialog(McpServerDialog dialog) {
         dialog.setOnHidden(event -> Optional.ofNullable(dialog.getResult())
-            .ifPresentOrElse(this::connectToMcpServer, this::finishMcpDiscovery));
+            .ifPresentOrElse(this::connectToChoice, this::finishMcpDiscovery));
         return dialog;
+    }
+
+    private void connectToChoice(McpServerDialog.Choice choice) {
+        if (choice.url() != null) {
+            connectToMcpUrl(choice.url());
+        } else {
+            connectToMcpServer(choice.server());
+        }
     }
 
     void disconnectMcpSession() {
@@ -599,7 +610,7 @@ public class MainAppController implements Constants {
     }
 
     private void chooseMcpServer(List<DiscoveredServer> servers) {
-        McpServerDialog dialog = chooserDialog();
+        McpServerDialog dialog = chooserDialog(new McpServerDialog(owner));
         dialog.showServers(servers);
         dialog.show();
     }
