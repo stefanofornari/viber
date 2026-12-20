@@ -99,7 +99,7 @@
                 <Label fx:id="projectName" styleClass="text-small" />
                 <Label fx:id="workingDirectory" styleClass="text-small, text-muted" textOverrun="CENTER_ELLIPSIS" maxWidth="Infinity" HBox.hgrow="ALWAYS" />
                 <Label fx:id="mcpConnectionStatus" styleClass="text-small, text-muted" />
-                <Button fx:id="mcpReconnectButton" styleClass="flat, button-circle, button-icon" onAction="#reconnectMcpServer" accessibleText="Reconnect to MCP server">
+                <Button fx:id="mcpReconnectButton" styleClass="flat, status-line-button" onAction="#reconnectMcpServer" accessibleText="Reconnect to MCP server">
                     <graphic><FontIcon iconLiteral="fth-rotate-cw" iconSize="9" /></graphic>
                     <tooltip><Tooltip text="Reconnect to MCP server" /></tooltip>
                 </Button>
