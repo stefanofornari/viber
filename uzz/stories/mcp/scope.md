@@ -11,7 +11,7 @@ The standalone ViberFX application connects to a UzzoMCP server and gives its to
 
 **Tools** — while connected, the server's tools replace Viber's built-in `FileSystemTools` in every LLM-backed actor (LangChain4j, Scope, Story, Code). AskTools and agent skills stay. When Viber has no server from the start, the built-in tools are used.
 
-**Registration** — after connecting and before the model runs, Viber registers as agent `Viber`, with the working directory (`user.dir`) as base directory, requesting `fs:rw:<working directory>`. The user decides the grant and its lifetime in the server's dialog. A denied grant leaves Viber connected: it tells the user, and protected tools answer with errors.
+**Registration** — after connecting and before the model runs, Viber registers as agent `Viber`, with the working directory (`user.dir`) as base directory, requesting `fs:rw:<working directory>`, `https:r:/` and `userinfo:r:/`. The user decides each grant and its lifetime in the server's dialog. A denied grant leaves Viber connected: it tells the user, and protected tools answer with errors.
 
 **Server lost** — if a connected server stops, Viber shows an error and stays disconnected: prompts fail until the user reconnects or restarts Viber. It does not fall back to the built-in tools and does not rediscover by itself.
 
@@ -34,7 +34,9 @@ The standalone ViberFX application connects to a UzzoMCP server and gives its to
   - [ ] Show an error and stay disconnected when the `--mcp` connection fails
 * **Registration**:
   - [ ] Request read-write access to the working directory
-  - [ ] Tell the user when the grant is denied or registration fails
+  - [ ] Request HTTPS access to any host
+  - [ ] Request user-information access
+  - [ ] Tell the user when a grant is denied or registration fails
 * **Tools**:
   - [ ] Give the server's tools to the LangChain4j, Scope, Story and Code actors
   - [ ] Replace the built-in `FileSystemTools` while connected
@@ -55,7 +57,7 @@ The standalone ViberFX application connects to a UzzoMCP server and gives its to
 * `ViberCLI`, `ViberNB`, the embeddable component and Dev Mode
 * More than one server at a time
 * Automatic rediscovery or reconnection
-* Network grants (`http`, `https`) and configurable grants
+* Plain HTTP grants and configurable grants
 * Remembering the chosen server or the `--mcp` URL across restarts
 * Human-in-the-middle policy for server tools (see US-000024 to US-000028); the server's own approvals apply
 * HTTP authentication (UzzoMCP has none in v1)
@@ -81,3 +83,5 @@ The standalone ViberFX application connects to a UzzoMCP server and gives its to
 * command-line
 * tools
 * registration
+* network-grant
+* userinfo-grant

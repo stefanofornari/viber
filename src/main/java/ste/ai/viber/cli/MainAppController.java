@@ -592,7 +592,7 @@ public class MainAppController implements Constants {
                 case DENIED -> showMcpRegistrationWarning(
                     "UzzoMCP access denied",
                     "Viber is connected to " + serverName
-                        + ", but access to the working directory was denied. Protected tools may return errors."
+                        + ", but the requested access was denied. Protected tools may return errors."
                 );
                 case FAILED -> {
                     Exception failure = connection.registrationFailure();

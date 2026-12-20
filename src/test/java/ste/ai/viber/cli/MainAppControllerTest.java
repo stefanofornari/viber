@@ -220,7 +220,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
     }
 
     @Test
-    void startup_reports_denied_filesystem_access_and_keeps_the_session() throws Exception {
+    void startup_reports_denied_access_and_keeps_the_session() throws Exception {
         MainAppController controller = loadController(null);
         DiscoveredServer server = new DiscoveredServer("Uzzo", "127.0.0.1", 8990, "/mcp", "");
         AtomicBoolean sessionClosed = new AtomicBoolean();
@@ -237,7 +237,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
             AtomicReference<DialogPane> warning = new AtomicReference<>();
             WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> {
                 try {
-                    warning.set(dialogPaneWithContent("access to the working directory was denied"));
+                    warning.set(dialogPaneWithContent("the requested access was denied"));
                     return true;
                 } catch (NoSuchElementException e) {
                     return false;
