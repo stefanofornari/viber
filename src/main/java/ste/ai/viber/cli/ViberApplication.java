@@ -23,7 +23,7 @@ import java.nio.file.Paths;
 
 import ste.ai.viber.renderer.StringRenderer;
 import ste.llm.chat.model.Conversation;
-import ste.llm.tools.FileSystemTools;
+import ste.llm.tools.fs.FileSystemTools;
 import ste.llm.tools.InputTool;
 
 public class ViberApplication extends Application {
