@@ -25,7 +25,7 @@ import ste.llm.chat.model.ChatMessage;
 import ste.llm.chat.model.PromptMessage;
 import ste.llm.chat.model.ReplyMessage;
 import ste.llm.chat.model.ToolInvocationMessage;
-import ste.llm.tools.FileSystemTools;
+import ste.llm.tools.fs.FileSystemTools;
 import ste.uzzo.agent.tools.AskTools;
 
 import java.nio.file.Path;

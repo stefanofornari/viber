@@ -2136,7 +2136,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
         };
 
         ste.ai.viber.actor.ScopeActor scopeActor = new ste.ai.viber.actor.ScopeActor(
-            model, askTools, new ste.llm.tools.FileSystemTools(tmp)
+            model, askTools, new ste.llm.tools.fs.FileSystemTools(tmp)
         );
         java.lang.reflect.Field actorField = MainAppController.class.getDeclaredField("currentActor");
         actorField.setAccessible(true);
