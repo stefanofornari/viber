@@ -17,6 +17,9 @@
 
 package ste.ai.viber.cli;
 
+import javafx.animation.Animation;
+import javafx.animation.Interpolator;
+import javafx.animation.RotateTransition;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.collections.ListChangeListener;
@@ -43,6 +46,7 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
+import javafx.util.Duration;
 import ste.ai.viber.actor.Actor;
 import ste.ai.viber.actor.AgentActorBase;
 import ste.ai.viber.actor.CancellableActor;
@@ -193,6 +197,8 @@ public class MainAppController implements Constants {
     private boolean mcpConnectionEstablished;
     private boolean mcpShuttingDown;
     private boolean mcpDiscoveryInProgress;
+    private RotateTransition mcpReconnectSpin;
+    static final String MCP_CONNECTING_STYLE = "connecting";
     private SoundPlayer soundPlayer;
     private SoundSettings soundSettings;
     private SettingsDialog settingsDialog;
@@ -384,13 +390,9 @@ public class MainAppController implements Constants {
     }
 
     private void updateMcpConnectionStatus(String serverName) {
-        boolean disconnected = serverName == null;
         mcpConnectionStatus.setText(serverName == null
             ? "MCP: None"
             : "MCP: " + serverName);
-        mcpReconnectButton.setManaged(disconnected);
-        mcpReconnectButton.setVisible(disconnected);
-        mcpReconnectButton.setDisable(mcpDiscoveryInProgress);
     }
 
     void showAboutDialog() {
@@ -431,8 +433,7 @@ public class MainAppController implements Constants {
         if (mcpShuttingDown || mcpDiscoveryInProgress) {
             return;
         }
-        mcpDiscoveryInProgress = true;
-        mcpReconnectButton.setDisable(true);
+        setMcpBusy(true);
         mcpStartup.discover().whenComplete((servers, error) -> Platform.runLater(() -> {
             if (mcpShuttingDown) {
                 finishMcpDiscovery();
@@ -472,8 +473,7 @@ public class MainAppController implements Constants {
         if (mcpShuttingDown || mcpDiscoveryInProgress) {
             return;
         }
-        mcpDiscoveryInProgress = true;
-        mcpReconnectButton.setDisable(true);
+        setMcpBusy(true);
         String serverName = url.toString();
         connectToMcpServer(serverName, mcpStartup.connect(url), failure -> {
             Alert alert = new Alert(Alert.AlertType.ERROR);
@@ -501,9 +501,19 @@ public class MainAppController implements Constants {
         if (mcpShuttingDown || mcpDiscoveryInProgress) {
             return;
         }
+        if (mcpSession != null) {
+            confirmMcpReconnect(this::reconnectConfirmed);
+        } else {
+            reconnectConfirmed();
+        }
+    }
+
+    private void reconnectConfirmed() {
+        if (mcpShuttingDown || mcpDiscoveryInProgress) {
+            return;
+        }
         disconnectMcpSession();
-        mcpDiscoveryInProgress = true;
-        mcpReconnectButton.setDisable(true);
+        setMcpBusy(true);
         McpServerDialog dialog = chooserDialog();
         dialog.show();
         mcpStartup.discover().whenComplete((servers, error) -> Platform.runLater(() -> {
@@ -543,8 +553,49 @@ public class MainAppController implements Constants {
     }
 
     private void finishMcpDiscovery() {
-        mcpDiscoveryInProgress = false;
-        mcpReconnectButton.setDisable(false);
+        setMcpBusy(false);
+    }
+
+    /**
+     * Marks MCP discovery/connection as in progress or settled; while in progress
+     * the reconnect icon spins.
+     */
+    private void setMcpBusy(boolean busy) {
+        mcpDiscoveryInProgress = busy;
+        if (busy) {
+            if (!mcpReconnectButton.getStyleClass().contains(MCP_CONNECTING_STYLE)) {
+                mcpReconnectButton.getStyleClass().add(MCP_CONNECTING_STYLE);
+            }
+            if (mcpReconnectSpin == null) {
+                mcpReconnectSpin = new RotateTransition(Duration.millis(900), mcpReconnectButton.getGraphic());
+                mcpReconnectSpin.setByAngle(360);
+                mcpReconnectSpin.setInterpolator(Interpolator.LINEAR);
+                mcpReconnectSpin.setCycleCount(Animation.INDEFINITE);
+            }
+            mcpReconnectSpin.playFromStart();
+        } else {
+            mcpReconnectButton.getStyleClass().remove(MCP_CONNECTING_STYLE);
+            if (mcpReconnectSpin != null) {
+                mcpReconnectSpin.stop();
+            }
+            mcpReconnectButton.getGraphic().setRotate(0);
+        }
+    }
+
+    private void confirmMcpReconnect(Runnable onConfirmed) {
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, null, ButtonType.OK, ButtonType.CANCEL);
+        alert.setTitle("Reconnect to MCP server");
+        alert.setHeaderText(null);
+        alert.setContentText("Viber is already connected to the MCP server. Disconnect and connect again?");
+        if (owner != null && owner.getScene() != null) {
+            alert.initOwner(owner);
+        }
+        alert.setOnHidden(event -> {
+            if (alert.getResult() == ButtonType.OK) {
+                onConfirmed.run();
+            }
+        });
+        alert.show();
     }
 
     private void chooseMcpServer(List<DiscoveredServer> servers) {
