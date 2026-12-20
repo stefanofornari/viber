@@ -1157,6 +1157,95 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
     }
 
     @Test
+    void reconnect_icon_is_small() {
+        MainAppController controller = loadController(null);
+
+        Button reconnect = (Button) controller.getRoot().lookup("#mcpReconnectButton");
+
+        then(((org.kordamp.ikonli.javafx.FontIcon) reconnect.getGraphic()).getIconSize()).isLessThan(12);
+    }
+
+    @Test
+    void reconnect_while_connected_asks_for_confirmation_and_cancel_keeps_the_session() throws Exception {
+        MainAppController controller = loadController(null);
+        DiscoveredServer server = new DiscoveredServer("Uzzo", "127.0.0.1", 8990, "/mcp", "");
+        CountDownLatch registered = new CountDownLatch(1);
+        AtomicBoolean sessionClosed = new AtomicBoolean();
+        AtomicInteger discoveries = new AtomicInteger();
+
+        try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
+            controller.mcpStartup(new McpStartup(executor, () -> {
+                discoveries.incrementAndGet();
+                return List.of(server);
+            }, selected -> testMcpSession(true, null, sessionClosed, request -> ToolProviderResult.builder().build(), registered)));
+            interact(controller::discoverMcpServers);
+            then(registered.await(2, TimeUnit.SECONDS)).isTrue();
+            WaitForAsyncUtils.waitForFxEvents();
+
+            interact(((Button) controller.getRoot().lookup("#mcpReconnectButton"))::fire);
+            DialogPane confirm = awaitDialogWithContent("already connected");
+            interact(() -> ((Button) confirm.lookupButton(ButtonType.CANCEL)).fire());
+            WaitForAsyncUtils.waitForFxEvents();
+
+            then(discoveries.get()).isEqualTo(1);
+            then(sessionClosed.get()).isFalse();
+            then(((Label) controller.getRoot().lookup("#mcpConnectionStatus")).getText()).isEqualTo("MCP: Uzzo");
+
+            interact(controller::closeMcpSession);
+        }
+    }
+
+    @Test
+    void reconnect_when_not_connected_does_not_ask_for_confirmation() throws Exception {
+        MainAppController controller = loadController(null);
+        try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
+            controller.mcpStartup(new McpStartup(executor, List::of, selected -> {
+                throw new AssertionError("not expected");
+            }));
+
+            interact(((Button) controller.getRoot().lookup("#mcpReconnectButton"))::fire);
+            DialogPane dialog = awaitDialogWithContent("Server:");
+
+            then(dialog).isNotNull();
+            interact(() -> ((Button) dialog.lookupButton(ButtonType.CANCEL)).fire());
+            WaitForAsyncUtils.waitForFxEvents();
+        }
+    }
+
+    @Test
+    void reconnect_icon_spins_while_connecting_and_stops_when_settled() throws Exception {
+        MainAppController controller = loadController(null);
+        DiscoveredServer server = new DiscoveredServer("Uzzo", "127.0.0.1", 8990, "/mcp", "");
+        CountDownLatch release = new CountDownLatch(1);
+        CountDownLatch registered = new CountDownLatch(1);
+        Button reconnect = (Button) controller.getRoot().lookup("#mcpReconnectButton");
+
+        try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
+            controller.mcpStartup(new McpStartup(executor, () -> {
+                try {
+                    release.await(5, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                return List.of(server);
+            }, selected -> testMcpSession(true, null, new AtomicBoolean(), request -> ToolProviderResult.builder().build(), registered)));
+
+            interact(controller::discoverMcpServers);
+            WaitForAsyncUtils.waitForFxEvents();
+            then(reconnect.getStyleClass()).contains(MainAppController.MCP_CONNECTING_STYLE);
+            WaitForAsyncUtils.waitFor(2, TimeUnit.SECONDS, () -> reconnect.getGraphic().getRotate() != 0);
+
+            release.countDown();
+            then(registered.await(2, TimeUnit.SECONDS)).isTrue();
+            WaitForAsyncUtils.waitForFxEvents();
+
+            then(reconnect.getStyleClass()).doesNotContain(MainAppController.MCP_CONNECTING_STYLE);
+            then(reconnect.getGraphic().getRotate()).isZero();
+            interact(controller::closeMcpSession);
+        }
+    }
+
+    @Test
     void status_line_tracks_mcp_connection_and_session_close() throws Exception {
         MainAppController controller = loadController(null);
         DiscoveredServer server = new DiscoveredServer("Uzzo", "127.0.0.1", 8990, "/mcp", "");
@@ -1175,8 +1264,8 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
             WaitForAsyncUtils.waitForFxEvents();
 
             then(mcpStatus.getText()).isEqualTo("MCP: Uzzo");
-            then(reconnect.isVisible()).isFalse();
-            then(reconnect.isManaged()).isFalse();
+            then(reconnect.isVisible()).isTrue();
+            then(reconnect.isManaged()).isTrue();
 
             interact(controller::closeMcpSession);
 
@@ -1271,7 +1360,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
             then(((Label) controller.getRoot().lookup("#mcpConnectionStatus")).getText()).isEqualTo("MCP: None");
             Button reconnect = (Button) controller.getRoot().lookup("#mcpReconnectButton");
             then(reconnect.isVisible()).isTrue();
-            then(reconnect.isDisabled()).isFalse();
+            then(reconnect.getStyleClass()).doesNotContain(MainAppController.MCP_CONNECTING_STYLE);
             interact(() -> ((Button) error.get().lookupButton(ButtonType.OK)).fire());
         }
     }
@@ -1418,14 +1507,14 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
                 }
             });
             awaitServersShown(choice.get());
-            then(reconnect.isDisabled()).isTrue();
+            then(reconnect.getStyleClass()).contains(MainAppController.MCP_CONNECTING_STYLE);
             then(discoveries.get()).isEqualTo(1);
 
             interact(() -> ((Button) choice.get().lookupButton(ButtonType.CANCEL)).fire());
             WaitForAsyncUtils.waitForFxEvents();
 
-            then(reconnect.isDisabled()).isFalse();
-            then(reconnect.isVisible()).isTrue();
+            then(reconnect.getStyleClass()).doesNotContain(MainAppController.MCP_CONNECTING_STYLE);
+            then(reconnect.getGraphic().getRotate()).isZero();
             then(connectionAttempted.get()).isFalse();
         }
     }
@@ -1491,7 +1580,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
             WaitForAsyncUtils.waitForFxEvents();
 
             then(((Label) controller.getRoot().lookup("#mcpConnectionStatus")).getText()).isEqualTo("MCP: Uzzo");
-            then(reconnect.isVisible()).isFalse();
+            then(reconnect.isVisible()).isTrue();
             interact(controller::closeMcpSession);
         }
     }
@@ -1527,6 +1616,8 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
             List<ChatCanvas.ChatColumn> existingColumns = List.copyOf(controller.conversation.chats());
 
             interact(controller::reconnectMcpServer);
+            DialogPane confirm = awaitDialogWithContent("already connected");
+            interact(() -> ((Button) confirm.lookupButton(ButtonType.OK)).fire());
             DialogPane choice = awaitDialogWithContent("Server:");
             awaitServersShown(choice);
             interact(() -> ((Button) choice.lookupButton(ButtonType.OK)).fire());
@@ -1539,7 +1630,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
             then(reconnectDiscoverySawClosedSession.get()).isTrue();
             then(controller.conversation.chats()).containsExactlyElementsOf(existingColumns);
             then(((Label) controller.getRoot().lookup("#mcpConnectionStatus")).getText()).isEqualTo("MCP: Uzzo");
-            then(((Button) controller.getRoot().lookup("#mcpReconnectButton")).isVisible()).isFalse();
+            then(((Button) controller.getRoot().lookup("#mcpReconnectButton")).isVisible()).isTrue();
 
             interact(controller::closeMcpSession);
         }
