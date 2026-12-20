@@ -1,5 +1,5 @@
 # Project Name: Viber — UzzoMCP tools (domain: mcp)
-**Version:** 0.2.0
+**Version:** 0.3.0
 
 ## Overall Description
 
@@ -15,7 +15,13 @@ The standalone ViberFX application connects to a UzzoMCP server and gives its to
 
 **Server lost** — if a connected server stops, Viber shows an error and stays disconnected: prompts fail until the user reconnects or restarts Viber. It does not fall back to the built-in tools and does not rediscover by itself.
 
-**Reconnect** — a user action ends the current session, if any, and runs discovery, selection and registration again. Open conversations are kept. Reconnect always runs discovery, also when Viber was started with `--mcp`.
+**Reconnect** — a user action ends the current session, if any, and opens the connection dialog, then connects and registers again. If Viber is connected, the user confirms first; cancelling keeps the session. The reconnect icon is always shown and spins while Viber is discovering or connecting. Open conversations are kept.
+
+**Connection dialog** — the dialog opened by Reconnect lets the user choose the server in one of two ways, selected with radio buttons:
+- *Discovered*: the combo box of advertised servers, filled by discovery, which runs in the background with a progress indicator, as today.
+- *URL*: a text field for a full `http` or `https` URL, with the same validation as `--mcp`. An invalid URL is flagged inline (red border and a short message) and the Connect button is disabled; no alert is shown.
+
+The URL option is usable at once, without waiting for discovery. When Viber was started with `--mcp`, the dialog opens with URL selected and the field filled with that value; otherwise it opens with Discovered selected and an empty URL field. When discovery finds no server, or fails, the dialog says to enter a URL and switches to the URL option. The confirming button reads "Connect". A failed connection shows the existing error alert and leaves Viber disconnected. The startup chooser (several servers found) is unchanged.
 
 **Status line** — extends the existing status line (US-000063) with the connected server's name, or an indication that there is none; it follows connection changes.
 
@@ -44,13 +50,20 @@ The standalone ViberFX application connects to a UzzoMCP server and gives its to
 * **Failure and recovery**:
   - [ ] Show an error when the server is lost and stay disconnected
   - [ ] Reconnect action that keeps open conversations
+  - [ ] Reconnect icon always shown, confirming first when connected, and spinning while connecting
+  - [ ] Connection dialog with a Discovered/URL choice
+  - [ ] URL field validated as for `--mcp`, flagged inline, Connect disabled while invalid
+  - [ ] URL option available while discovery runs; switch to it when nothing is found or discovery fails
+  - [ ] URL field defaulting to the `--mcp` value, with URL selected, when given
 * **UI**:
   - [ ] Server name, or none, in the status line
   - [ ] The `--mcp` URL as server name in the status line
 
 ## Out-of-Scope / Future Enhancements
 * A `host:port` short form for `--mcp`
-* Reconnecting to the `--mcp` server: Reconnect always runs discovery
+* Automatic reconnection to the `--mcp` server: the user does it through the dialog, where the URL is the default
+* The URL option in the startup chooser (several servers found)
+* A history or list of recently used URLs
 * Falling back to discovery after a failed `--mcp` connection
 * `--mcp` in ViberCLI mode (without `--gui`)
 * More than one `--mcp` URL
@@ -58,7 +71,7 @@ The standalone ViberFX application connects to a UzzoMCP server and gives its to
 * More than one server at a time
 * Automatic rediscovery or reconnection
 * Plain HTTP grants and configurable grants
-* Remembering the chosen server or the `--mcp` URL across restarts
+* Remembering the chosen server or any entered URL across restarts: the only default is `--mcp`
 * Human-in-the-middle policy for server tools (see US-000024 to US-000028); the server's own approvals apply
 * HTTP authentication (UzzoMCP has none in v1)
 * Changes to the UzzoMCP server
