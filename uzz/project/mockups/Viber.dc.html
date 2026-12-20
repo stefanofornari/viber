@@ -138,9 +138,7 @@ input,textarea{font:inherit;color:inherit}
     <span>Viber</span>
     <span style="flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis">/home/ste/projects/viber</span>
     <span>{{mcp}}</span>
-    <sc-if value="{{mcpDown}}" hint-placeholder-val="{{true}}">
-      <button onClick="{{reconnect}}" aria-label="Reconnect to MCP server" title="Reconnect to MCP server" style="width: 20px; height: 20px; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: transparent"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 4v6h-6M20 14a8 8 0 1 1-2-8l3 4"></path></svg></button>
-    </sc-if>
+    <button onClick="{{reconnect}}" aria-label="Reconnect to MCP server" title="Reconnect to MCP server" style="width: 18px; height: 18px; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 2px; background: transparent"><svg aria-hidden="true" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 4v6h-6M20 14a8 8 0 1 1-2-8l3 4"></path></svg></button>
   </footer>
 
   <sc-if value="{{wrapOpen}}" hint-placeholder-val="{{false}}">
@@ -156,6 +154,26 @@ input,textarea{font:inherit;color:inherit}
         <div style="display: flex; justify-content: flex-end; gap: 8px">
           <button onClick="{{cancel}}" style="background: #f2efea; border: 1px solid #d2cabc; padding: 6px 14px">Cancel</button>
           <button onClick="{{confirmWrap}}" style="background: #271e1c; color: #f9f6f1; border: 1px solid #271e1c; padding: 6px 14px">Wrap-up</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{connOpen}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; inset: 0; z-index: 40; background: rgba(39,30,28,0.35); display: flex; align-items: center; justify-content: center; padding: 16px">
+      <div role="dialog" aria-label="Connect to UzzoMCP" style="width: 480px; max-width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; background: #f9f6f1; border: 1px solid #d2cabc; border-radius: 4px; padding: 18px">
+        <div style="font-weight: 700; font-size: 15px">Connect to UzzoMCP</div>
+        <div>Choose an MCP server for this Viber session</div>
+        <label style="display: flex; align-items: center; gap: 8px"><input type="radio" name="src" checked="{{srcDiscovered}}" onChange="{{pickDiscovered}}">Discovered
+          <select disabled="{{srcUrl}}" style="flex: 1; background: #fcfbf8; border: 1px solid #d2cabc; border-radius: 4px; padding: 6px 8px"><option>UzzoMCP (192.168.1.5:8990)</option></select>
+        </label>
+        <label style="display: flex; align-items: center; gap: 8px"><input type="radio" name="src" checked="{{srcUrl}}" onChange="{{pickUrl}}">URL
+          <input value="{{connUrl}}" onInput="{{setConnUrl}}" disabled="{{srcDiscovered}}" style="flex: 1; background: #fcfbf8; border: 1px solid {{urlBorder}}; border-radius: 4px; padding: 6px 8px">
+        </label>
+        <sc-if value="{{urlInvalid}}" hint-placeholder-val="{{false}}"><div style="color: #a8164f; font-size: 12px; margin-left: 62px">Enter a full http or https URL, e.g. http://localhost:8990/mcp</div></sc-if>
+        <div style="display: flex; justify-content: flex-end; gap: 8px">
+          <button onClick="{{cancel}}" style="background: #f2efea; border: 1px solid #d2cabc; padding: 6px 14px">Cancel</button>
+          <button onClick="{{connect}}" disabled="{{connectOff}}" style="background: #271e1c; color: #f9f6f1; border: 1px solid #271e1c; padding: 6px 14px">Connect</button>
         </div>
       </div>
     </div>
@@ -191,7 +209,7 @@ class Component extends DCLogic {
       }
     };
     this.state = {
-      conv: 0, crumbStart: 0, barW: 1440, seq: 10, zoom: 1, only: null, menu: null, mode: 'Explore', draft: '', busy: {}, folded: {}, wrap: null, forget: null, mcp: false,
+      conv: 0, crumbStart: 0, barW: 1440, seq: 10, zoom: 1, only: null, menu: null, mode: 'Explore', draft: '', busy: {}, folded: {}, wrap: null, forget: null, mcp: null, conn: null,
       convs: [
         { title: 'Project Atlas — Cloud Storage', active: 'c3', chats: [
           chat('c1', 'Requirements & Constraints', null, true, [
@@ -368,6 +386,7 @@ class Component extends DCLogic {
       go: () => this.go(it.id)
     }));
     const w = s.wrap;
+    const urlBad = !!s.conn && s.conn.src === 'url' && !/^https?:\/\/[^\s\/]+/.test(s.conn.url.trim());
     const forgetting = v.chats.find((c) => c.id === s.forget);
     const wedge = (label, x, y, radius, pad) => ({ label, x, y, radius, pad, bg: s.mode === label ? '#271e1c' : '#f9f6f1', fg: s.mode === label ? '#f9f6f1' : '#271e1c', pick: () => this.setState({ mode: label }) });
     return {
@@ -404,13 +423,21 @@ class Component extends DCLogic {
       noDraft: !active || !s.draft.trim(), noMsgs: !active || active.msgs.length === 0, noActive: !active,
       summarizeActive: () => { if (active) this.summarizeChat(active); },
       wrapActive: () => { if (active) this.wrapChat(active); },
-      mcp: s.mcp ? 'MCP: UzzoMCP' : 'MCP: None', mcpDown: !s.mcp, reconnect: () => this.setState({ mcp: true }),
+      mcp: s.mcp ? 'MCP: ' + s.mcp : 'MCP: None',
+      reconnect: () => { if (!s.mcp || window.confirm('Viber is already connected to the MCP server. Disconnect and connect again?')) this.setState({ conn: { src: 'url', url: 'http://localhost:8990/mcp' } }); },
+      connOpen: !!s.conn, srcUrl: !!s.conn && s.conn.src === 'url', srcDiscovered: !!s.conn && s.conn.src === 'discovered',
+      connUrl: s.conn ? s.conn.url : '', urlInvalid: urlBad, urlBorder: urlBad ? '#a8164f' : '#d2cabc',
+      connectOff: !!s.conn && s.conn.src === 'url' && urlBad,
+      pickUrl: () => this.setState((st) => ({ conn: { ...st.conn, src: 'url' } })),
+      pickDiscovered: () => this.setState((st) => ({ conn: { ...st.conn, src: 'discovered' } })),
+      setConnUrl: (e) => { const val = e.target.value; this.setState((st) => ({ conn: { ...st.conn, url: val } })); },
+      connect: () => this.setState((st) => ({ mcp: st.conn.src === 'url' ? st.conn.url.trim() : 'UzzoMCP', conn: null })),
       wrapOpen: !!w, wrapFrom: w ? w.from : '', wrapTitle: w ? w.title : '', wrapSummary: w ? w.summary : '',
       setWrapTitle: (e) => { const val = e.target.value; this.setState((st) => ({ wrap: { ...st.wrap, title: val } })); },
       setWrapSummary: (e) => { const val = e.target.value; this.setState((st) => ({ wrap: { ...st.wrap, summary: val } })); },
       confirmWrap: () => this.addChat(w.title.trim() || 'New chat', w.id, w.summary.trim() ? [{ type: 'thought', text: 'Summary carried over: ' + w.summary.trim() }] : [], w.id),
       forgetOpen: !!forgetting, forgetName: forgetting ? forgetting.title : '', confirmForget: () => this.confirmForget(),
-      cancel: () => this.setState({ wrap: null, forget: null })
+      cancel: () => this.setState({ wrap: null, forget: null, conn: null })
     };
   }
 }
