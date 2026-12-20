@@ -491,8 +491,9 @@ public class ChatCanvas extends ScrollPane implements Safe {
             }
             marker.applyCss();
             marker.autosize();
+            // the minY of the viewport bounds follows the scroll position: only its height tells where the bottom is
             marker.relocate(centerX - marker.getWidth() / 2,
-                getViewportBounds().getMaxY() - marker.getHeight() - 12);
+                getInsets().getTop() + getViewportBounds().getHeight() - marker.getHeight() - 12);
         }
 
         private Button actionButton(String id, String tooltip, Feather icon, Runnable action) {

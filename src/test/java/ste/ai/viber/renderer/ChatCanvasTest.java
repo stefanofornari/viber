@@ -270,6 +270,29 @@ class ChatCanvasTest extends org.testfx.framework.junit5.ApplicationTest {
     }
 
     @Test
+    void the_marker_stays_just_above_the_bottom_of_the_canvas_wherever_the_canvas_is_scrolled() {
+        final Pane pane = content(3000);
+        interact(() -> canvas.addChat("first", pane));
+        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+        interact(() -> canvas.setVvalue(0));
+        grow(pane, 4000);
+        final javafx.scene.Node marker = canvas.lookup("#moreBelow");
+
+        final double[] bottoms = new double[3];
+        int i = 0;
+        for (double vvalue : new double[] {0, 0.3, 0.6}) {
+            interact(() -> canvas.setVvalue(vvalue));
+            org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+
+            then(canvas.activeChat().moreBelow()).isTrue();
+            bottoms[i++] = marker.getBoundsInParent().getMaxY();
+        }
+        then(bottoms[1]).isCloseTo(bottoms[0], org.assertj.core.api.Assertions.within(1.0));
+        then(bottoms[2]).isCloseTo(bottoms[0], org.assertj.core.api.Assertions.within(1.0));
+        then(bottoms[0]).isCloseTo(canvas.getHeight() - 12, org.assertj.core.api.Assertions.within(3.0));
+    }
+
+    @Test
     void the_marker_disappears_when_the_user_scrolls_back_to_the_bottom() {
         final Pane pane = content(1500);
         interact(() -> canvas.addChat("first", pane));
