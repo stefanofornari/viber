@@ -448,9 +448,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
         interact(() -> dialogButton(confirmation.get(), "Forget").fire());
         WaitForAsyncUtils.waitForFxEvents();
 
-        AtomicReference<DialogPane> unavailable = new AtomicReference<>();
-        interact(() -> unavailable.set(dialogPaneWithContent("persistence not yet implemented")));
-        then(unavailable.get()).isNull();
+        then(visibleDialogCount()).isZero();
         then(controller.conversation.getTabs()).hasSize(1);
         then(conversation.chats()).containsExactly(remaining);
     }
