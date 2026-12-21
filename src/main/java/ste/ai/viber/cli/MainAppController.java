@@ -213,7 +213,7 @@ public class MainAppController implements Constants {
         }
 
         this.conversation.archiveHandler(this::archive);
-        this.conversation.forgetHandler(this::persistenceNotImplemented);
+        this.conversation.forgetHandler(this::forget);
         this.conversation.render(conversation);
 
         updateActorMenuSelection();
@@ -309,6 +309,12 @@ public class MainAppController implements Constants {
             conversation.newChat();
         }
         return archived;
+    }
+
+    private boolean forget(Chat chat) {
+        // nothing is persisted yet, so forgetting means dropping the chat from the conversation
+        conversationModel.removeChat(chat);
+        return true;
     }
 
     private boolean persistenceNotImplemented(Chat chat) {
