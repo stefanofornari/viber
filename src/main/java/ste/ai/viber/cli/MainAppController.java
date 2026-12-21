@@ -262,7 +262,7 @@ public class MainAppController implements Constants {
             }
         }
 
-        this.conversation.forgetHandler(this::persistenceNotImplemented);
+        this.conversation.forgetHandler(this::forget);
         this.conversation.render(conversation);
 
         updateActorMenuSelection();
@@ -358,16 +358,10 @@ public class MainAppController implements Constants {
         });
     }
 
-    private boolean persistenceNotImplemented(Chat chat) {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle("Persistence unavailable");
-        alert.setHeaderText(null);
-        alert.setContentText("persistence not yet implemented");
-        alert.getDialogPane().getStyleClass().add("dialog-pane");
-        alert.getDialogPane().getStylesheets().add(
-            getClass().getResource("/ste/ai/viber/ui/viber.css").toExternalForm());
-        alert.show();
-        return false;
+    private boolean forget(Chat chat) {
+        // nothing is persisted yet, so forgetting means dropping the chat from the conversation
+        conversationModel.removeChat(chat);
+        return true;
     }
 
     public javafx.scene.Node getRoot() {
