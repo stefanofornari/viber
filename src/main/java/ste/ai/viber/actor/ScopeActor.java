@@ -22,7 +22,7 @@ import dev.langchain4j.model.chat.StreamingChatModel;
 import dev.langchain4j.service.TokenStream;
 import dev.langchain4j.service.tool.ToolProvider;
 import java.nio.file.Paths;
-import ste.llm.tools.FileSystemTools;
+import ste.llm.tools.fs.FileSystemTools;
 import ste.uzzo.agent.UzzoAgentBuilder;
 import ste.uzzo.agent.scope.UzzoScopeAgent;
 import ste.uzzo.agent.tools.AskTools;

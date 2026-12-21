@@ -52,7 +52,7 @@ import ste.llm.chat.model.ReplyMessage;
 import ste.llm.chat.model.ThoughtMessage;
 import ste.llm.chat.model.ToolExecutionMessage;
 import ste.llm.chat.model.ToolInvocationMessage;
-import ste.llm.tools.FileSystemTools;
+import ste.llm.tools.fs.FileSystemTools;
 import ste.llm.tools.InputTool;
 import ste.xtest.llm.DummyStreamingChatModel;
 
