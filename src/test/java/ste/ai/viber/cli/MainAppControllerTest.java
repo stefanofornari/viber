@@ -428,8 +428,10 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
     }
 
     @Test
-    void confirmed_forget_shows_persistence_placeholder_without_closing_the_tab() {
-        Conversation conversation = new Conversation().addChat(new Chat(new PromptMessage("Hello")));
+    void confirmed_forget_closes_the_tab_and_removes_the_chat_without_messages() {
+        Chat forgotten = new Chat(new PromptMessage("Hello"));
+        Chat remaining = new Chat(new PromptMessage("World"));
+        Conversation conversation = new Conversation().addChat(forgotten).addChat(remaining);
         MainAppController controller = loadController(conversation, null);
         WaitForAsyncUtils.waitForFxEvents();
 
@@ -440,18 +442,17 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
         AtomicReference<DialogPane> confirmation = new AtomicReference<>();
         interact(() -> confirmation.set(dialogPaneWithContent("completely discarded")));
         then(confirmation.get()).isNotNull();
-        then(controller.conversation.getTabs()).hasSize(1);
+        then(controller.conversation.getTabs()).hasSize(2);
+        then(conversation.chats()).containsExactly(forgotten, remaining);
 
         interact(() -> dialogButton(confirmation.get(), "Forget").fire());
         WaitForAsyncUtils.waitForFxEvents();
 
         AtomicReference<DialogPane> unavailable = new AtomicReference<>();
         interact(() -> unavailable.set(dialogPaneWithContent("persistence not yet implemented")));
-        then(unavailable.get()).isNotNull();
-        interact(() -> ((Button) unavailable.get().lookupButton(ButtonType.OK)).fire());
-        WaitForAsyncUtils.waitForFxEvents();
-
+        then(unavailable.get()).isNull();
         then(controller.conversation.getTabs()).hasSize(1);
+        then(conversation.chats()).containsExactly(remaining);
     }
 
     @Test
