@@ -134,6 +134,9 @@ class ChatPaneControllerTest extends ApplicationTest {
 
         ScrollPane chat = panes[0].chat();
         ScrollPane outer = panes[0].nested();
+        // let the pending follow-latest scroll settle, then start from the top like the other tests
+        WaitForAsyncUtils.waitForFxEvents();
+        interact(() -> chat.setVvalue(chat.getVmin()));
         then(outer.getVmax()).isGreaterThan(outer.getVmin());
 
         interact(() -> fireScroll(chat, 0, -40));
