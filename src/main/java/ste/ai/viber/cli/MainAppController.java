@@ -78,7 +78,7 @@ import ste.ai.viber.sound.SoundSettings;
 import ste.ai.viber.sound.SettingsDialog;
 import dev.langchain4j.service.tool.ToolProvider;
 import java.nio.file.Paths;
-import ste.llm.tools.FileSystemTools;
+import ste.llm.tools.fs.FileSystemTools;
 import ste.llm.tools.Tool;
 import ste.uzzo.mcp.client.DiscoveredServer;
 import java.util.logging.Level;

@@ -20,7 +20,7 @@ import ste.llm.chat.model.Chat;
 import ste.llm.chat.model.Conversation;
 import ste.llm.chat.model.ErrorMessage;
 import ste.llm.chat.model.PromptMessage;
-import ste.llm.tools.FileSystemTools;
+import ste.llm.tools.fs.FileSystemTools;
 import ste.llm.tools.InputTool;
 
 public class MainCommand implements Callable<Integer> {

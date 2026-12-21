@@ -23,7 +23,7 @@ import dev.langchain4j.service.TokenStream;
 import dev.langchain4j.service.tool.ToolProvider;
 import java.nio.file.Paths;
 import ste.ai.viber.tools.ViberGUIAskTools;
-import ste.llm.tools.FileSystemTools;
+import ste.llm.tools.fs.FileSystemTools;
 import ste.llm.chat.model.Chat;
 import ste.llm.chat.model.ToolExecutionMessage;
 import ste.uzzo.agent.UzzoAgentBuilder;
