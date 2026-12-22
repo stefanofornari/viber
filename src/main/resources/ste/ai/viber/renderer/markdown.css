@@ -1,0 +1,19 @@
+/*
+ * Overrides the styles hardcoded in the markdown preview library. This is a
+ * WebView user stylesheet, therefore !important is needed to win over them.
+ */
+body {
+    background: #f9f6f1 !important; /* same as -fx-viber-color-bg in viber.css */
+    margin: 0 !important;
+    padding: 2px 8px !important; /* keeps the text off the accent border */
+    max-width: none !important;
+}
+
+body > :first-child {
+    margin-top: 0 !important;
+}
+
+/* the last element before the script appended by the library */
+body > :nth-last-child(2) {
+    margin-bottom: 0 !important;
+}
