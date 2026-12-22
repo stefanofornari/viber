@@ -13,11 +13,13 @@ import javafx.collections.ObservableList;
  * can be bound to UI controls and observed by host code.
  *
  * <p>Text properties are never {@code null}; an unset text is the empty string.
- * Equality is based on the content of all fields.
+ * Equality is based on the content of all fields except the domain, which is
+ * where the story lives and not part of its content.
  */
 public class UserStory {
 
     private final StringProperty id = new SimpleStringProperty("");
+    private final StringProperty domain = new SimpleStringProperty("");
     private final StringProperty title = new SimpleStringProperty("");
     private final StringProperty role = new SimpleStringProperty("");
     private final StringProperty want = new SimpleStringProperty("");
@@ -36,6 +38,13 @@ public class UserStory {
     public void id(final String value) { id.set(text(value)); }
     /** @return the story identifier property */
     public StringProperty idProperty() { return id; }
+
+    /** @return the knowledge base domain, e.g. {@code ui/menu}; not part of the story markdown */
+    public String domain() { return domain.get(); }
+    /** @param value the knowledge base domain */
+    public void domain(final String value) { domain.set(text(value)); }
+    /** @return the domain property */
+    public StringProperty domainProperty() { return domain; }
 
     /** @return the story title */
     public String title() { return title.get(); }

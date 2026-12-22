@@ -85,6 +85,8 @@ public class UserStoryEditor extends VBox {
     @FXML
     protected TextField idField;
     @FXML
+    protected TextField domainField;
+    @FXML
     protected TextField titleField;
     @FXML
     protected TextField roleField;
@@ -155,12 +157,19 @@ public class UserStoryEditor extends VBox {
     /**
      * Loads the story from a markdown file, replacing the current one. On failure
      * the current story is kept and the error is published on {@link #errorProperty()}.
+     * If the file is {@code uzz/stories/<domain>/<US-ID>/<US-ID>.md}, the story domain is
+     * derived from its path and the domain field is read-only; otherwise the domain is
+     * empty and editable.
      *
      * @param file the UTF-8 markdown file
      */
     public void load(final Path file) {
         try {
-            load(Files.readString(file, StandardCharsets.UTF_8));
+            final String domain = domainOf(file);
+            if (parse(Files.readString(file, StandardCharsets.UTF_8))) {
+                story.get().domain(domain);
+                domainField.setEditable(domain.isEmpty());
+            }
         } catch (final IOException x) {
             error.set(x);
         }
@@ -173,13 +182,35 @@ public class UserStoryEditor extends VBox {
      * @param markdown the story markdown
      */
     public void load(final String markdown) {
+        parse(markdown);
+    }
+
+    private boolean parse(final String markdown) {
         try {
             final UserStory parsed = new UserStoryMarkdown().parse(markdown);
             error.set(null);
             story.set(parsed);
+            return true;
         } catch (final IllegalArgumentException x) {
             error.set(x);
+            return false;
         }
+    }
+
+    // The domain is the folder path between "uzz/stories" and the story folder.
+    private static String domainOf(final Path file) {
+        final Path abs = file.toAbsolutePath().normalize();
+        final String name = abs.getFileName().toString();
+        final Path folder = abs.getParent();
+        if (folder == null || !name.equals(folder.getFileName() + ".md")) {
+            return "";
+        }
+        for (int i = abs.getNameCount() - 4; i >= 1; --i) {
+            if (abs.getName(i - 1).toString().equals("uzz") && abs.getName(i).toString().equals("stories")) {
+                return abs.subpath(i + 1, abs.getNameCount() - 2).toString().replace('\\', '/');
+            }
+        }
+        return "";
     }
 
     /**
@@ -201,6 +232,9 @@ public class UserStoryEditor extends VBox {
             error.set(x);
         }
     }
+
+    /** @param value whether the user can edit the domain field */
+    public void domainEditable(final boolean value) { domainField.setEditable(value); }
 
     /** @return the current story as markdown, or an empty string if there is none */
     public String toMarkdown() {
@@ -384,6 +418,7 @@ public class UserStoryEditor extends VBox {
         setDependencyText(newStory == null ? "" : String.join(", ", newStory.dependencies()));
         if (oldStory != null) {
             idField.textProperty().unbindBidirectional(oldStory.idProperty());
+            domainField.textProperty().unbindBidirectional(oldStory.domainProperty());
             titleField.textProperty().unbindBidirectional(oldStory.titleProperty());
             roleField.textProperty().unbindBidirectional(oldStory.roleProperty());
             wantArea.textProperty().unbindBidirectional(oldStory.wantProperty());
@@ -397,6 +432,7 @@ public class UserStoryEditor extends VBox {
         notesForm.setDisable(newStory == null);
         if (newStory == null) {
             idField.clear();
+            domainField.clear();
             titleField.clear();
             roleField.clear();
             wantArea.clear();
@@ -407,6 +443,8 @@ public class UserStoryEditor extends VBox {
             return;
         }
         idField.textProperty().bindBidirectional(newStory.idProperty());
+        domainField.textProperty().bindBidirectional(newStory.domainProperty());
+        domainField.setEditable(true);
         titleField.textProperty().bindBidirectional(newStory.titleProperty());
         roleField.textProperty().bindBidirectional(newStory.roleProperty());
         wantArea.textProperty().bindBidirectional(newStory.wantProperty());

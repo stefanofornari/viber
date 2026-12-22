@@ -24,8 +24,8 @@ This index lists the user stories derived from `stories/scope.md`.
 | [US-000018](ui/US-000018/US-000018.md) | ViberFX Standalone Application Entry Point | DONE |
 | [US-000019](ui/US-000019/US-000019.md) | GUI Prompt Input Area | DONE |
 | [US-000020](ui/US-000020/US-000020.md) | New Chat GUI Action | DONE |
-| [US-000021](ui/US-000021/US-000021.md) | Actor Selection Menu | DONE |
-| [US-000022](ui/US-000022/US-000022.md) | Actor Settings Configuration | TODO |
+| [US-000021](ui/menu/US-000021/US-000021.md) | Actor Selection Menu | DONE |
+| [US-000022](ui/menu/US-000022/US-000022.md) | Actor Settings Configuration | TODO |
 | [US-000030](ui/US-000030/US-000030.md) | Tool Invocation and Execution Result Rendering | DONE |
 | [US-000042](ui/US-000042/US-000042.md) | Scroll Chat Content with the Mouse Wheel | DONE |
 | [US-000043](ui/US-000043/US-000043.md) | Scroll Focused Chat Content with the Keyboard | TODO |
@@ -36,19 +36,25 @@ This index lists the user stories derived from `stories/scope.md`.
 | [US-000077](ui/US-000077/US-000077.md) | Chat Activity Indicator in the Chat Tab | DONE |
 | [US-000078](ui/US-000078/US-000078.md) | Confirm and Stop an Active Chat Response | DONE |
 | [US-000079](ui/US-000079/US-000079.md) | Stop a Tool-Mediated Chat Interaction | DONE |
-| [US-000081](ui/US-000081/US-000081.md) | Quit Application with Keyboard Shortcut and Menu Item | DONE |
-| [US-000082](ui/US-000082/US-000082.md) | About Dialog | DONE |
+| [US-000081](ui/menu/US-000081/US-000081.md) | Quit Application with Keyboard Shortcut and Menu Item | DONE |
+| [US-000082](ui/menu/US-000082/US-000082.md) | About Dialog | DONE |
 | [US-000083](ui/US-000083/US-000083.md) | Preserve Conversation Context When Switching Activities | DONE |
 | [US-000084](ui/US-000084/US-000084.md) | Show a New Messages Indicator When Scrolled Up | DONE |
 | [US-000085](ui/prompt-history/US-000085/US-000085.md) | Persist Prompt History to Disk | DONE |
 | [US-000087](ui/prompt-history/US-000087/US-000087.md) | Navigate Prompt History with Ctrl+Arrow Keys in ViberFX | DONE |
 | [US-000097](ui/US-000097/US-000097.md) | SoundPlayer Core Service | TODO |
 | [US-000098](ui/US-000098/US-000098.md) | Sound Settings Persistence | TODO |
-| [US-000099](ui/US-000099/US-000099.md) | Sound Settings Panel | TODO |
+| [US-000099](ui/menu/US-000099/US-000099.md) | Sound Settings Panel | TODO |
 | [US-000100](ui/US-000100/US-000100.md) | Sound Notification on LLM Round-Trip Completion | TODO |
 | [US-000101](ui/breadcrumbs/US-000101/US-000101.md) | Show the Conversation and Chat Breadcrumbs | DONE |
 | [US-000102](ui/breadcrumbs/US-000102/US-000102.md) | Navigate the Chats with the Breadcrumbs | DONE |
 | [US-000104](ui/prompt-actions/US-000104/US-000104.md) | Act on the Chat with Buttons Next to the Prompt | DONE |
+| [US-000106](ui/menu/US-000106/US-000106.md) | Open the User Story Search from the Uzzo Menu | DONE |
+| [US-000107](ui/menu/US-000107/US-000107.md) | Filter the Stories by Typing Text | DONE |
+| [US-000108](ui/menu/US-000108/US-000108.md) | Open and Save a Picked Story in the Editor | DONE |
+| [US-000109](ui/menu/US-000109/US-000109.md) | See the Domain of a Story in the Editor | DONE |
+| [US-000110](ui/menu/US-000110/US-000110.md) | Start a New User Story from the Uzzo Menu | DONE |
+| [US-000111](ui/menu/US-000111/US-000111.md) | Save a New Story into Its Domain | DONE |
 
 ### actor
 

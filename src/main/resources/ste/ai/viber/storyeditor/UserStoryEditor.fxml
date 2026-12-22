@@ -39,23 +39,26 @@
                         <Label text="ID" styleClass="text-bold" GridPane.rowIndex="0" GridPane.columnIndex="0" />
                         <TextField fx:id="idField" GridPane.rowIndex="0" GridPane.columnIndex="1" />
 
-                        <Label text="Title" styleClass="text-bold" GridPane.rowIndex="1" GridPane.columnIndex="0" />
-                        <TextField fx:id="titleField" GridPane.rowIndex="1" GridPane.columnIndex="1" />
+                        <Label text="Domain" styleClass="text-bold" GridPane.rowIndex="1" GridPane.columnIndex="0" />
+                        <TextField fx:id="domainField" GridPane.rowIndex="1" GridPane.columnIndex="1" />
 
-                        <Label text="AS A" styleClass="text-bold" GridPane.rowIndex="2" GridPane.columnIndex="0" />
-                        <TextField fx:id="roleField" GridPane.rowIndex="2" GridPane.columnIndex="1" />
+                        <Label text="Title" styleClass="text-bold" GridPane.rowIndex="2" GridPane.columnIndex="0" />
+                        <TextField fx:id="titleField" GridPane.rowIndex="2" GridPane.columnIndex="1" />
 
-                        <Label text="I WANT" styleClass="text-bold" GridPane.rowIndex="3" GridPane.columnIndex="0" GridPane.valignment="TOP" />
-                        <TextArea fx:id="wantArea" prefRowCount="3" wrapText="true" GridPane.rowIndex="3" GridPane.columnIndex="1" />
+                        <Label text="AS A" styleClass="text-bold" GridPane.rowIndex="3" GridPane.columnIndex="0" />
+                        <TextField fx:id="roleField" GridPane.rowIndex="3" GridPane.columnIndex="1" />
 
-                        <Label text="SO THAT" styleClass="text-bold" GridPane.rowIndex="4" GridPane.columnIndex="0" GridPane.valignment="TOP" />
-                        <TextArea fx:id="soThatArea" prefRowCount="3" wrapText="true" GridPane.rowIndex="4" GridPane.columnIndex="1" />
+                        <Label text="I WANT" styleClass="text-bold" GridPane.rowIndex="4" GridPane.columnIndex="0" GridPane.valignment="TOP" />
+                        <TextArea fx:id="wantArea" prefRowCount="3" wrapText="true" GridPane.rowIndex="4" GridPane.columnIndex="1" />
 
-                        <Label text="Status" styleClass="text-bold" GridPane.rowIndex="5" GridPane.columnIndex="0" />
-                        <ComboBox fx:id="statusBox" GridPane.rowIndex="5" GridPane.columnIndex="1" />
+                        <Label text="SO THAT" styleClass="text-bold" GridPane.rowIndex="5" GridPane.columnIndex="0" GridPane.valignment="TOP" />
+                        <TextArea fx:id="soThatArea" prefRowCount="3" wrapText="true" GridPane.rowIndex="5" GridPane.columnIndex="1" />
 
-                        <Label text="Dependencies" styleClass="text-bold" GridPane.rowIndex="6" GridPane.columnIndex="0" />
-                        <TextField fx:id="dependenciesField" promptText="US-000001, US-000002" GridPane.rowIndex="6" GridPane.columnIndex="1" />
+                        <Label text="Status" styleClass="text-bold" GridPane.rowIndex="6" GridPane.columnIndex="0" />
+                        <ComboBox fx:id="statusBox" GridPane.rowIndex="6" GridPane.columnIndex="1" />
+
+                        <Label text="Dependencies" styleClass="text-bold" GridPane.rowIndex="7" GridPane.columnIndex="0" />
+                        <TextField fx:id="dependenciesField" promptText="US-000001, US-000002" GridPane.rowIndex="7" GridPane.columnIndex="1" />
                      </children>
                   </GridPane>
                      </children>

@@ -56,6 +56,8 @@ import ste.ai.viber.actor.FXActor;
 import ste.ai.viber.actor.LangChain4jActor;
 import ste.ai.viber.actor.ScopeActor;
 import ste.ai.viber.actor.StoryActor;
+import ste.ai.viber.storyeditor.StoryCatalog;
+import ste.ai.viber.storyeditor.StoryEntry;
 import ste.ai.viber.cli.command.CLIOptions;
 import ste.ai.viber.renderer.CanvasBar;
 import ste.ai.viber.renderer.ChatCanvas;
@@ -175,6 +177,12 @@ public class MainAppController implements Constants {
     javafx.scene.control.MenuItem quitMenuItem;
 
     @FXML
+    javafx.scene.control.MenuItem editStoryMenuItem;
+
+    @FXML
+    javafx.scene.control.MenuItem newStoryMenuItem;
+
+    @FXML
     javafx.scene.control.MenuItem aboutMenuItem;
 
     private Conversation conversationModel;
@@ -202,6 +210,12 @@ public class MainAppController implements Constants {
     private SoundPlayer soundPlayer;
     private SoundSettings soundSettings;
     private SettingsDialog settingsDialog;
+    // The folder of the stories; the working directory's uzz/stories when null. Set by tests.
+    Path storiesRoot;
+    // The last story dialog or message shown from the Uzzo menu
+    javafx.scene.control.Dialog<?> storyDialog;
+    // The last story editor window opened from the Uzzo menu
+    StoryEditorWindow storyEditorWindow;
     // Agent instances capture their tool provider, so refresh after each successful connection.
     private boolean agentNeedsMcpRefresh;
 
@@ -303,6 +317,8 @@ public class MainAppController implements Constants {
         quitMenuItem.setOnAction(e -> Platform.exit());
         aboutMenuItem.setOnAction(e -> showAboutDialog());
         settingsMenuItem.setOnAction(e -> showSettingsDialog());
+        editStoryMenuItem.setOnAction(e -> showStorySearch());
+        newStoryMenuItem.setOnAction(e -> showNewStory());
 
         sendButton.disableProperty().bind(Bindings.createBooleanBinding(
             () -> prompt.getText() == null || prompt.getText().isBlank(), prompt.textProperty()));
@@ -391,6 +407,66 @@ public class MainAppController implements Constants {
 
     void showAboutDialog() {
         new AboutDialog(owner, Path.of(System.getProperty("user.dir"))).show();
+    }
+
+    /** Opens the story search form, or tells the user that the knowledge base is missing. */
+    void showStorySearch() {
+        final StoryCatalog catalog = new StoryCatalog(storiesRoot());
+        if (!catalog.exists()) {
+            final Alert alert = new Alert(Alert.AlertType.INFORMATION,
+                "Knowledge base not found: " + catalog.root());
+            alert.setHeaderText(null);
+            alert.initOwner(owner);
+            storyDialog = alert;
+            alert.show();
+            return;
+        }
+        final StorySearchDialog dialog = new StorySearchDialog(owner, catalog);
+        storyDialog = dialog;
+        dialog.resultProperty().addListener((observable, old, entry) -> {
+            if (entry != null) {
+                openStory(entry);
+            }
+        });
+        dialog.show();
+    }
+
+    /** Opens the editor on an empty story with the next free id, or tells that the knowledge base is missing. */
+    void showNewStory() {
+        final StoryCatalog catalog = new StoryCatalog(storiesRoot());
+        storyEditorWindow = null;
+        if (!catalog.exists()) {
+            final Alert alert = new Alert(Alert.AlertType.INFORMATION,
+                "Knowledge base not found: " + catalog.root());
+            alert.setHeaderText(null);
+            alert.initOwner(owner);
+            storyDialog = alert;
+            alert.show();
+            return;
+        }
+        storyEditorWindow = new StoryEditorWindow(owner, catalog, catalog.nextId());
+        storyEditorWindow.show();
+    }
+
+    private void openStory(final StoryEntry entry) {
+        storyEditorWindow = null;
+        final StoryEditorWindow window = new StoryEditorWindow(owner, entry);
+        if (window.error() != null) {
+            final Alert alert = new Alert(Alert.AlertType.ERROR,
+                "Cannot open " + entry.label() + ": " + window.error().getMessage());
+            alert.setHeaderText(null);
+            alert.initOwner(owner);
+            storyDialog = alert;
+            alert.show();
+            return;
+        }
+        storyEditorWindow = window;
+        window.show();
+    }
+
+    private Path storiesRoot() {
+        return storiesRoot != null
+            ? storiesRoot : Path.of(System.getProperty("user.dir"), "uzz", "stories");
     }
 
     void showSettingsDialog() {

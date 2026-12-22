@@ -22,7 +22,9 @@ Prompt processing runs on a worker thread; UI state changes run on the JavaFX Ap
 
 **Prompt actions** — the prompt area shows, to the right of the prompt text area and top-aligned with it, four buttons: Send, Summarize, Summarize in a new Chat and New Chat. They act on the active chat (New Chat adds an empty one) and duplicate the Wrap-up and Summarize buttons of the chat action tab and the `New Chat` tile. See [prompt-actions/scope.md](prompt-actions/scope.md).
 
-**Sound notification** — Viber plays a configurable sound when a chat round-trip with the LLM completes and the chat becomes ready for input again. The user can select a WAV file or mute the sound via a Settings panel accessible from the File menu. The sound plays only when the Viber window is not in the foreground. The sound player is available as a shared service so other components (e.g., AskTools while waiting for an answer) can also play it.
+**Main menu** — the menu bar of the standalone ViberFX main window (File, Actor, Uzzo, Help), with all its items and the dialogs they open, is scoped in [Menu scope](menu/scope.md).
+
+**Sound notification** — Viber plays a configurable sound when a chat round-trip with the LLM completes and the chat becomes ready for input again. The user can select a WAV file or mute the sound via a Settings panel (opened from the File menu, see [Menu scope](menu/scope.md)). The sound plays only when the Viber window is not in the foreground. The sound player is available as a shared service so other components (e.g., AskTools while waiting for an answer) can also play it.
 
 ## In-Scope Capabilities
 
@@ -64,7 +66,7 @@ Prompt processing runs on a worker thread; UI state changes run on the JavaFX Ap
   - [ ] A newly created chat starts with fresh actor memory and does not inherit memory from a different chat.
   - [ ] Preserve existing API-key validation, failure handling, and error messages for LLM, Explore, and phase initialization.
   - [ ] Preserve existing `scopePhaseIndicator` text and styling behavior after a radial selection.
-  - [ ] Leave the existing Actor menu unchanged, including Manual, LLM, Scope, Story, and Coding entries.
+  - [ ] Leave the existing Actor menu unchanged (see [Menu scope](menu/scope.md)).
 
 * **Chat Tab Lifecycle**:
   - [ ] Each chat tab title contains separate small icon buttons for “Close and archive” and “Close and forget,” using the existing AtlantaFX framework and icon set.
@@ -109,7 +111,7 @@ Prompt processing runs on a worker thread; UI state changes run on the JavaFX Ap
   - [ ] Play the sound only when the Viber main window is not in the foreground (not focused)
   - [ ] Respect the mute setting — no sound when muted
   - [ ] Volume control: adjustable volume level (0–100%) in addition to mute
-  - [ ] Settings panel accessible from File > Settings menu to select a WAV file, set volume, or mute
+  - [ ] Settings panel to select a WAV file, set volume, or mute (opened from File > Settings, see [Menu scope](menu/scope.md))
   - [ ] Persist the WAV file path, volume level, and mute state across restarts (Java Preferences API)
   - [ ] Expose a shared `SoundPlayer` service available to other classes (e.g., AskTools while waiting for an answer)
   - [ ] Default state: muted, no WAV file configured
@@ -119,6 +121,9 @@ Prompt processing runs on a worker thread; UI state changes run on the JavaFX Ap
 
 * **Prompt Actions**:
   - [ ] [Prompt actions feature scope](prompt-actions/scope.md)
+
+* **Main Menu**:
+  - [ ] [Menu feature scope](menu/scope.md): File, Actor, Uzzo and Help menus
 
 * **Integration**:
   - [ ] Add the `com.github.stefanofornari:fx-radial-menu:1.0-SNAPSHOT` Maven dependency.
@@ -133,7 +138,6 @@ Prompt processing runs on a worker thread; UI state changes run on the JavaFX Ap
 * Kinetic/inertial scrolling.
 * Scrolling behavior changes to the CLI or other non-JavaFX interfaces.
 * Adding the radial phase selector to the embeddable JavaFX component, the Dev Mode conversation editor, `ViberNB`, or `ViberCLI`.
-* Adding Explore to the Actor menu, or removing/replacing any Actor menu item.
 * Exposing Manual as a radial wedge, or exposing LLM and Explore as separate wedges.
 * Implementing an independent `ExploreActor` or changing LLM actor behavior.
 * Changes to conversation-history storage, chat persistence, archive/forget behavior, or phase completion detection beyond providing the current chat's history to the selected actor.
