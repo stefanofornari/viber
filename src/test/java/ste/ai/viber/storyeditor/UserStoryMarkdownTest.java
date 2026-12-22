@@ -28,10 +28,6 @@ public class UserStoryMarkdownTest {
         - US-000001
         - US-000002
 
-        #### Technical Context & Constraints
-        * **Target System**: Java
-        * **Toolchain / Rules**: JUnit 5
-
         #### Notes
         1. First note, with a fenced example:
         ```
@@ -73,13 +69,22 @@ public class UserStoryMarkdownTest {
         then(story.soThat()).isEqualTo("I can bind it");
         then(story.status()).isEqualTo(UserStoryStatus.WIP);
         then(story.dependencies()).containsExactly("US-000001", "US-000002");
-        then(story.technicalContext()).startsWith("* **Target System**: Java").endsWith("JUnit 5");
         then(story.notes()).startsWith("1. First note").contains("#### Notes");
         then(story.scenarios()).hasSize(2);
         then(story.scenarios().get(0)).startsWith("Scenario: Happy path").endsWith("Then  an outcome");
         then(story.scenarios().get(1)).startsWith("Scenario: Edge case");
         then(story.references()).containsExactly("[Scope](../scope.md)");
         then(story.keywords()).containsExactly("model", "markdown");
+    }
+
+    @Test
+    public void legacy_technical_context_section_is_dropped() {
+        final UserStory story = markdown.parse(STORY.replace(
+            "#### Notes\n1.", "#### Technical Context & Constraints\n* legacy text\n\n#### Notes\n1."
+        ));
+
+        then(story.notes()).startsWith("1. First note").doesNotContain("legacy text");
+        then(markdown.render(story)).doesNotContain("Technical Context", "legacy text");
     }
 
     @Test

@@ -83,8 +83,63 @@ A message is any exchange between the two actors chatting. It can be of differen
 
 ## Technical Context & Infrastructure
 
-- **Development Toolchain**: Java, JavaFX, CommonsFX, AtlantaFX, Maven, JUnit 5, TestFX, AssertJ, Headless test execution support, TDD-oriented workflow, Byte Buddy
-- **Target Systems/Platforms**: JavaFX desktop applications, Terminal application, Demo application for local desktop execution, Host applications embedding the component
+- **Development Toolchain**: Java 26, JavaFX 26.0.2, LangChain4j 1.24.0, PicoCLI, CommonsFX, AtlantaFX, Maven, JUnit 5, TestFX, AssertJ, headless test execution, TDD-oriented workflow, Byte Buddy (versions are defined by `pom.xml`)
+- **Target Systems/Platforms**: JavaFX desktop applications, terminal application (`ViberCLI`), host applications embedding the component, NetBeans (`ViberNB`)
 - **Project Reference Docs**:
-  - Coding Standard: `project/coding-standard.md`
-  - Development Framework: `project/development-framework.md`
+  - Coding Standard: `uzz/project/coding_standard.md`
+  - Development Framework: `uzz/project/development_framework.md`
+
+## Technical Constraints
+
+These apply to every user story in their area.
+
+### General
+
+- Follow the coding standard and the TDD workflow of the development framework
+- Prefer immutable data and explicit types in the core model
+- Keep UI construction separate from business logic; use FXML descriptors whenever practical
+- Keep reusable logic (e.g. rendering) independent of any specific UI framework
+- UI parts meant for embedding are reusable, do not hard-code provider-specific behaviour, and leave window control to the host application
+
+### JavaFX UI
+
+- AtlantaFX styles are applied as the user agent stylesheet (`Application.setUserAgentStylesheet`) before any scene is shown
+- Colors come from CSS custom properties in `viber.css`; no hardcoded colors or fonts in Java code
+- The radial menu is `com.github.stefanofornari:fx-radial-menu` (see `uzz/library/fx-radial-menu`)
+- `FXActor` is the default actor at startup; `LangChain4jActor` defaults come from `CLIOptions`
+- The GUI is an alternative to `ViberCLI`, which remains available
+- Status line and About dialog belong to the standalone `MainAppWindow` only, not to the embeddable component, Dev Mode window, `ViberNB` or `ViberCLI`
+- The conversation renderer is shared by the standalone application and the embeddable component
+
+### CLI
+
+- Keep parsing logic isolated from UI construction
+- `--gui` is optional, queryable from the parsed options, replaces `--dev` and `--fx-render`, and does not interfere with the other flags (`--show-log`, `--echo`, `--key`, `--endpoint`, `--model`, `--system-prompt`)
+
+### Dev Mode
+
+- The dev window reuses the existing `GUIRenderer`, embeds its root node and creates no additional `Stage`
+- It opens only after the main window is showing, adjacent to it, with both windows centered on screen
+- JSON parsing errors are reported through `fxActor.addError()`, as in `DevModeController.handleAddToolInvocation()`
+
+### Actors and Tools
+
+- Tool policy builds on the `@ToolPolicy` annotation and the `AbstractTool.humanInTheMiddle()` hook
+- `AskTools` methods are annotated `@ToolPolicy(INTERACTIVE)`
+
+### Scope, Story and Coding Phases
+
+- They build on the uzzo-workflow agents and the `Chat`/`Message` model, each with its own system prompt
+- The scoping and story generation phases are visually distinct from general chat
+- Story generation requires a scope document; later phases build on the generated story files
+
+### UserStoryEditor
+
+- A JavaFX control with FXML layout, controller and JavaFX-property model, isolated in its own package
+- Java NIO for files, `javafx-markdown-preview` for the preview
+- Hosted only in `DevModeWindow` with `FXActor`; no wiring into the chat flow or other actors
+
+## Delivery Phases
+
+- Stories are MVP unless listed here
+- **Post-MVP**: US-000009 (NetBeans module, after the pure JavaFX MVP), US-000013, US-000020, US-000022, US-000024, US-000025, US-000026, US-000028, US-000029

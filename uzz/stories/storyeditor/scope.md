@@ -4,9 +4,9 @@
 ## Overall Description
 `UserStoryEditor` is a reusable JavaFX control to load, edit and save a single user story in the uzz story markdown format (`uzz/skills/kb/references/user_story.md`). It serves two users: a **Developer** editing a story visually, and a **tool** (e.g. a Viber actor) that shows the user a story proposed by an LLM so the user can adjust it before saving.
 
-**Model** — a JavaFX-property-based `UserStory` model (ID, title, role, want, so-that, status, dependencies, technical context, notes, acceptance scenarios). The control exposes it as a property, so host code can bind to it, listen to changes and set it programmatically. A dirty flag tracks unsaved changes.
+**Model** — a JavaFX-property-based `UserStory` model (ID, title, role, want, so-that, status, dependencies, notes, acceptance scenarios). The control exposes it as a property, so host code can bind to it, listen to changes and set it programmatically. A dirty flag tracks unsaved changes.
 
-**Editing** — structured fields: role / want / so-that, a status dropdown (`TODO`, `WIP`, `DONE`), a dependencies list, technical context, notes, and a list of Gherkin scenarios. A raw-markdown tab shows and edits the same story as plain text (no rich-text editing); the two views stay in sync. The raw tab has a **Preview** button that renders the current markdown, using the markdown preview component already in the project.
+**Editing** — structured fields: role / want / so-that, a status dropdown (`TODO`, `WIP`, `DONE`), a dependencies list, notes, and a list of Gherkin scenarios. A raw-markdown tab shows and edits the same story as plain text (no rich-text editing); the two views stay in sync. The raw tab has a **Preview** button that renders the current markdown, using the markdown preview component already in the project.
 
 **Loading an LLM proposal** — a proposed story is loaded as a plain current story (no diff, no per-field accept/reject); the user edits and saves as for any other story.
 
@@ -34,7 +34,7 @@
   - [ ] Status dropdown
   - [ ] Add / remove / edit dependencies
   - [ ] Add / remove / reorder / edit Gherkin scenarios
-  - [ ] Technical context and notes text areas
+  - [ ] Notes text area
   - [ ] Raw-markdown plain-text tab kept in sync with the structured view
   - [ ] Preview button rendering the markdown
   - [ ] Visible unsaved-changes indication

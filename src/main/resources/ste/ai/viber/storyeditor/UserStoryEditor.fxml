@@ -99,8 +99,6 @@
                         <Insets top="10" />
                      </padding>
                      <children>
-                        <Label text="Technical context" styleClass="text-bold" />
-                        <TextArea fx:id="technicalContextArea" wrapText="true" VBox.vgrow="ALWAYS" />
                         <Label text="Notes" styleClass="text-bold" />
                         <TextArea fx:id="notesArea" wrapText="true" VBox.vgrow="ALWAYS" />
                      </children>

@@ -38,15 +38,14 @@ class UserStoryEditorNotesTest extends ApplicationTest {
     }
 
     @Test
-    void shows_technical_context_and_notes() {
+    void shows_only_the_notes() {
         final UserStory story = new UserStory();
-        story.technicalContext("JavaFX\n\nTestFX");
-        story.notes("1. first");
+        story.notes("1. first\n\n2. second");
 
         show(story);
 
-        then(area("#technicalContextArea").getText()).isEqualTo("JavaFX\n\nTestFX");
-        then(area("#notesArea").getText()).isEqualTo("1. first");
+        then(lookup("#technicalContextArea").tryQuery()).isEmpty();
+        then(area("#notesArea").getText()).isEqualTo("1. first\n\n2. second");
     }
 
     @Test

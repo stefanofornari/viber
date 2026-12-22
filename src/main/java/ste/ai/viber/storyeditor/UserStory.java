@@ -25,7 +25,6 @@ public class UserStory {
     private final StringProperty want = new SimpleStringProperty("");
     private final StringProperty soThat = new SimpleStringProperty("");
     private final ObjectProperty<UserStoryStatus> status = new SimpleObjectProperty<>(UserStoryStatus.TODO);
-    private final StringProperty technicalContext = new SimpleStringProperty("");
     private final StringProperty notes = new SimpleStringProperty("");
     private final ObservableList<String> dependencies = FXCollections.observableArrayList();
     private final ObservableList<String> scenarios = FXCollections.observableArrayList();
@@ -81,13 +80,6 @@ public class UserStory {
     /** @return the status property */
     public ObjectProperty<UserStoryStatus> statusProperty() { return status; }
 
-    /** @return the technical context and constraints text */
-    public String technicalContext() { return technicalContext.get(); }
-    /** @param value the technical context and constraints text */
-    public void technicalContext(final String value) { technicalContext.set(text(value)); }
-    /** @return the technical context property */
-    public StringProperty technicalContextProperty() { return technicalContext; }
-
     /** @return the notes text */
     public String notes() { return notes.get(); }
     /** @param value the notes text */
@@ -123,7 +115,7 @@ public class UserStory {
             && id().equals(s.id()) && title().equals(s.title())
             && role().equals(s.role()) && want().equals(s.want()) && soThat().equals(s.soThat())
             && status() == s.status()
-            && technicalContext().equals(s.technicalContext()) && notes().equals(s.notes())
+            && notes().equals(s.notes())
             && dependencies.equals(s.dependencies) && scenarios.equals(s.scenarios)
             && references.equals(s.references) && keywords.equals(s.keywords);
     }
@@ -131,7 +123,7 @@ public class UserStory {
     @Override
     public int hashCode() {
         return Objects.hash(id(), title(), role(), want(), soThat(), status(),
-            technicalContext(), notes(), dependencies, scenarios, references, keywords);
+            notes(), dependencies, scenarios, references, keywords);
     }
 
     private static String text(final String value) {

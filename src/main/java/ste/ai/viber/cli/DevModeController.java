@@ -45,9 +45,6 @@ public class DevModeController {
         #### Dependencies
         - None
 
-        #### Technical Context & Constraints
-        * **Target System**: JavaFX desktop application
-
         #### Notes
         1. Sample content for trying out the story editor.
 

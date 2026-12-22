@@ -20,7 +20,6 @@ public class UserStoryMarkdown implements Safe {
     private static final String SECTION_USER_STORY = "user story";
     private static final String SECTION_STATUS = "status";
     private static final String SECTION_DEPENDENCIES = "dependencies";
-    private static final String SECTION_TECHNICAL = "technical context & constraints";
     private static final String SECTION_NOTES = "notes";
     private static final String SECTION_CRITERIA = "acceptance criteria";
     private static final String SECTION_REFERENCES = "references";
@@ -84,7 +83,6 @@ public class UserStoryMarkdown implements Safe {
         story.status(parseStatus(sections.get(SECTION_STATUS)));
         story.dependencies().setAll(items(sections.get(SECTION_DEPENDENCIES)).stream()
             .filter(item -> !NONE.equalsIgnoreCase(item)).toList());
-        story.technicalContext(block(sections.get(SECTION_TECHNICAL)));
         story.notes(block(sections.get(SECTION_NOTES)));
         story.scenarios().setAll(scenarios(sections.get(SECTION_CRITERIA)));
         story.references().setAll(items(sections.get(SECTION_REFERENCES)));
@@ -114,8 +112,7 @@ public class UserStoryMarkdown implements Safe {
         } else {
             story.dependencies().forEach(d -> out.append("- ").append(d).append('\n'));
         }
-        out.append("\n#### Technical Context & Constraints\n").append(story.technicalContext()).append("\n\n");
-        out.append("#### Notes\n").append(story.notes()).append("\n\n");
+        out.append("\n#### Notes\n").append(story.notes()).append("\n\n");
         out.append("### Acceptance Criteria\n\n```gherkin\n");
         out.append(String.join("\n\n", story.scenarios())).append("\n```\n\n");
         out.append("### References\n");
