@@ -101,7 +101,23 @@ public class FXActor implements Actor, Safe {
      */
     public void render(final ChatMessage message) {
         requireNonNull(message, "message");
-        renderer.render(message);
+        renderTo(targetChat(), message);
+    }
+
+    // messages go to the chat selected in the UI, not to the last one created
+    private Chat targetChat() {
+        if (renderer instanceof ste.ai.viber.renderer.GUIRenderer gui && gui.selectedChat() != null) {
+            currentChat = gui.selectedChat();
+        }
+        return currentChat;
+    }
+
+    private void renderTo(Chat chat, ChatMessage message) {
+        if (renderer instanceof ste.ai.viber.renderer.GUIRenderer gui && chat != null) {
+            gui.render(chat, message);
+        } else {
+            renderer.render(message);
+        }
     }
 
     @Override
@@ -201,13 +217,14 @@ public class FXActor implements Actor, Safe {
     }
 
     private void addMessage(final ChatMessage message) {
-        if (currentChat == null) {
+        final Chat chat = targetChat();
+        if (chat == null) {
             throw new IllegalStateException("No active chat");
         }
-        currentChat.addMessage(message);
-        renderer.render(message);
+        chat.addMessage(message);
+        renderTo(chat, message);
         if (message instanceof ReplyMessage || message instanceof ErrorMessage) {
-            communicationEndHandler.accept(currentChat);
+            communicationEndHandler.accept(chat);
         }
     }
 }

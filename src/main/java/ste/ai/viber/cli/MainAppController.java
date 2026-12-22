@@ -17,6 +17,9 @@
 
 package ste.ai.viber.cli;
 
+import javafx.animation.Animation;
+import javafx.animation.Interpolator;
+import javafx.animation.RotateTransition;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.collections.ListChangeListener;
@@ -43,6 +46,7 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
+import javafx.util.Duration;
 import ste.ai.viber.actor.Actor;
 import ste.ai.viber.actor.AgentActorBase;
 import ste.ai.viber.actor.CancellableActor;
@@ -53,6 +57,8 @@ import ste.ai.viber.actor.LangChain4jActor;
 import ste.ai.viber.actor.ScopeActor;
 import ste.ai.viber.actor.StoryActor;
 import ste.ai.viber.cli.command.CLIOptions;
+import ste.ai.viber.renderer.CanvasBar;
+import ste.ai.viber.renderer.ChatCanvas;
 import ste.ai.viber.renderer.GUIRenderer;
 import ste.ai.viber.renderer.QuestionsPane;
 import ste.fx.control.radialmenu.MenuItem;
@@ -112,6 +118,12 @@ public class MainAppController implements Constants {
     VBox inputArea;
 
     @FXML
+    VBox canvasBarSlot;
+
+    @FXML
+    Label promptTarget;
+
+    @FXML
     HBox statusLine;
 
     @FXML
@@ -125,6 +137,21 @@ public class MainAppController implements Constants {
 
     @FXML
     Button mcpReconnectButton;
+
+    @FXML
+    VBox promptActions;
+
+    @FXML
+    Button sendButton;
+
+    @FXML
+    Button summarizeButton;
+
+    @FXML
+    Button summarizeInNewChatButton;
+
+    @FXML
+    Button newChatButton;
 
     @FXML
     CheckMenuItem fxActorItem;
@@ -170,6 +197,8 @@ public class MainAppController implements Constants {
     private boolean mcpConnectionEstablished;
     private boolean mcpShuttingDown;
     private boolean mcpDiscoveryInProgress;
+    private RotateTransition mcpReconnectSpin;
+    static final String MCP_CONNECTING_STYLE = "connecting";
     private SoundPlayer soundPlayer;
     private SoundSettings soundSettings;
     private SettingsDialog settingsDialog;
@@ -179,10 +208,31 @@ public class MainAppController implements Constants {
     // Stop confirmation dialog tracking for auto-close
     private Alert stopConfirmationDialog;
     private Chat currentStopChat;
+    private ChatCanvas.ChatColumn routedColumn;
+
+    private void routePromptToActiveChat() {
+        final ChatCanvas.ChatColumn active = conversation.activeChat();
+        // a column being created has no chat yet: it is routed once it is complete
+        if (active != routedColumn && (active == null || active.data() != null)) {
+            routedColumn = active;
+            conversationManager.select(conversation.selectedChat());
+        }
+    }
+
+    private void updatePromptTarget() {
+        final ChatCanvas.ChatColumn active = conversation.activeChat();
+        promptTarget.setText(active == null ? "To: -" : "To: #" + active.number() + " " + active.title());
+    }
 
     public void initialize(Conversation conversation, CLIOptions options, Stage owner) {
         this.conversationModel = conversation;
         this.options = options;
+        canvasBarSlot.getChildren().setAll(new CanvasBar(this.conversation));
+        promptTarget.setPadding(new javafx.geometry.Insets(4, 10, 0, RADIAL_SIZE + 20));
+        this.conversation.onChange(this::updatePromptTarget);
+        this.conversation.onChange(this::routePromptToActiveChat);
+        this.conversation.newChatHandler(this::startNewChat);
+        updatePromptTarget();
         inputArea.getChildren().addListener((ListChangeListener<Node>) change -> updateAskToolLayout());
 
         if (!hasApiKey()) {
@@ -212,7 +262,6 @@ public class MainAppController implements Constants {
             }
         }
 
-        this.conversation.archiveHandler(this::archive);
         this.conversation.forgetHandler(this::forget);
         this.conversation.render(conversation);
 
@@ -254,6 +303,14 @@ public class MainAppController implements Constants {
         quitMenuItem.setOnAction(e -> Platform.exit());
         aboutMenuItem.setOnAction(e -> showAboutDialog());
         settingsMenuItem.setOnAction(e -> showSettingsDialog());
+
+        sendButton.disableProperty().bind(Bindings.createBooleanBinding(
+            () -> prompt.getText() == null || prompt.getText().isBlank(), prompt.textProperty()));
+        sendButton.setOnAction(e -> handleSend());
+        newChatButton.setOnAction(e -> startNewChat());
+        // Summarize and Summarize in a new Chat are not implemented yet, like the buttons of the chat action tab
+        summarizeButton.setOnAction(e -> { });
+        summarizeInNewChatButton.setOnAction(e -> { });
 
         prompt.setOnKeyPressed(e -> {
             if (e.isControlDown() && e.getCode() == KeyCode.ENTER) {
@@ -301,30 +358,10 @@ public class MainAppController implements Constants {
         });
     }
 
-    private boolean archive(Chat chat) {
-        boolean archived = persistenceNotImplemented(chat);
-        if (conversationManager.isCurrent(chat)) {
-            // the next prompt starts a new chat, in a new tab
-            conversationManager.reset();
-            conversation.newChat();
-        }
-        return archived;
-    }
-
     private boolean forget(Chat chat) {
         // nothing is persisted yet, so forgetting means dropping the chat from the conversation
         conversationModel.removeChat(chat);
         return true;
-    }
-
-    private boolean persistenceNotImplemented(Chat chat) {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle("Persistence unavailable");
-        alert.setHeaderText(null);
-        alert.setContentText("persistence not yet implemented");
-        alert.getDialogPane().getStyleClass().add("dialog-pane");
-        alert.show();
-        return false;
     }
 
     public javafx.scene.Node getRoot() {
@@ -347,13 +384,9 @@ public class MainAppController implements Constants {
     }
 
     private void updateMcpConnectionStatus(String serverName) {
-        boolean disconnected = serverName == null;
         mcpConnectionStatus.setText(serverName == null
             ? "MCP: None"
             : "MCP: " + serverName);
-        mcpReconnectButton.setManaged(disconnected);
-        mcpReconnectButton.setVisible(disconnected);
-        mcpReconnectButton.setDisable(mcpDiscoveryInProgress);
     }
 
     void showAboutDialog() {
@@ -361,10 +394,8 @@ public class MainAppController implements Constants {
     }
 
     void showSettingsDialog() {
-        if (settingsDialog == null) {
-            settingsDialog = new SettingsDialog(owner, soundPlayer, soundSettings);
-        }
-        settingsDialog.show();
+        settingsDialog = new SettingsDialog(owner, soundPlayer, soundSettings);
+        settingsDialog.showAndWait();
         if (settingsDialog.confirmed()) {
             settingsDialog.apply();
         }
@@ -396,8 +427,7 @@ public class MainAppController implements Constants {
         if (mcpShuttingDown || mcpDiscoveryInProgress) {
             return;
         }
-        mcpDiscoveryInProgress = true;
-        mcpReconnectButton.setDisable(true);
+        setMcpBusy(true);
         mcpStartup.discover().whenComplete((servers, error) -> Platform.runLater(() -> {
             if (mcpShuttingDown) {
                 finishMcpDiscovery();
@@ -437,8 +467,11 @@ public class MainAppController implements Constants {
         if (mcpShuttingDown || mcpDiscoveryInProgress) {
             return;
         }
-        mcpDiscoveryInProgress = true;
-        mcpReconnectButton.setDisable(true);
+        setMcpBusy(true);
+        connectToMcpUrl(url);
+    }
+
+    private void connectToMcpUrl(URI url) {
         String serverName = url.toString();
         connectToMcpServer(serverName, mcpStartup.connect(url), failure -> {
             Alert alert = new Alert(Alert.AlertType.ERROR);
@@ -466,10 +499,20 @@ public class MainAppController implements Constants {
         if (mcpShuttingDown || mcpDiscoveryInProgress) {
             return;
         }
+        if (mcpSession != null) {
+            confirmMcpReconnect(this::reconnectConfirmed);
+        } else {
+            reconnectConfirmed();
+        }
+    }
+
+    private void reconnectConfirmed() {
+        if (mcpShuttingDown || mcpDiscoveryInProgress) {
+            return;
+        }
         disconnectMcpSession();
-        mcpDiscoveryInProgress = true;
-        mcpReconnectButton.setDisable(true);
-        McpServerDialog dialog = chooserDialog();
+        setMcpBusy(true);
+        McpServerDialog dialog = chooserDialog(new McpServerDialog(owner, options == null ? null : options.mcp()));
         dialog.show();
         mcpStartup.discover().whenComplete((servers, error) -> Platform.runLater(() -> {
             if (!dialog.isShowing()) {
@@ -489,11 +532,18 @@ public class MainAppController implements Constants {
         }));
     }
 
-    private McpServerDialog chooserDialog() {
-        McpServerDialog dialog = new McpServerDialog(owner);
+    private McpServerDialog chooserDialog(McpServerDialog dialog) {
         dialog.setOnHidden(event -> Optional.ofNullable(dialog.getResult())
-            .ifPresentOrElse(this::connectToMcpServer, this::finishMcpDiscovery));
+            .ifPresentOrElse(this::connectToChoice, this::finishMcpDiscovery));
         return dialog;
+    }
+
+    private void connectToChoice(McpServerDialog.Choice choice) {
+        if (choice.url() != null) {
+            connectToMcpUrl(choice.url());
+        } else {
+            connectToMcpServer(choice.server());
+        }
     }
 
     void disconnectMcpSession() {
@@ -508,12 +558,53 @@ public class MainAppController implements Constants {
     }
 
     private void finishMcpDiscovery() {
-        mcpDiscoveryInProgress = false;
-        mcpReconnectButton.setDisable(false);
+        setMcpBusy(false);
+    }
+
+    /**
+     * Marks MCP discovery/connection as in progress or settled; while in progress
+     * the reconnect icon spins.
+     */
+    private void setMcpBusy(boolean busy) {
+        mcpDiscoveryInProgress = busy;
+        if (busy) {
+            if (!mcpReconnectButton.getStyleClass().contains(MCP_CONNECTING_STYLE)) {
+                mcpReconnectButton.getStyleClass().add(MCP_CONNECTING_STYLE);
+            }
+            if (mcpReconnectSpin == null) {
+                mcpReconnectSpin = new RotateTransition(Duration.millis(900), mcpReconnectButton.getGraphic());
+                mcpReconnectSpin.setByAngle(360);
+                mcpReconnectSpin.setInterpolator(Interpolator.LINEAR);
+                mcpReconnectSpin.setCycleCount(Animation.INDEFINITE);
+            }
+            mcpReconnectSpin.playFromStart();
+        } else {
+            mcpReconnectButton.getStyleClass().remove(MCP_CONNECTING_STYLE);
+            if (mcpReconnectSpin != null) {
+                mcpReconnectSpin.stop();
+            }
+            mcpReconnectButton.getGraphic().setRotate(0);
+        }
+    }
+
+    private void confirmMcpReconnect(Runnable onConfirmed) {
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, null, ButtonType.OK, ButtonType.CANCEL);
+        alert.setTitle("Reconnect to MCP server");
+        alert.setHeaderText(null);
+        alert.setContentText("Viber is already connected to the MCP server. Disconnect and connect again?");
+        if (owner != null && owner.getScene() != null) {
+            alert.initOwner(owner);
+        }
+        alert.setOnHidden(event -> {
+            if (alert.getResult() == ButtonType.OK) {
+                onConfirmed.run();
+            }
+        });
+        alert.show();
     }
 
     private void chooseMcpServer(List<DiscoveredServer> servers) {
-        McpServerDialog dialog = chooserDialog();
+        McpServerDialog dialog = chooserDialog(new McpServerDialog(owner));
         dialog.showServers(servers);
         dialog.show();
     }
@@ -557,7 +648,7 @@ public class MainAppController implements Constants {
                 case DENIED -> showMcpRegistrationWarning(
                     "UzzoMCP access denied",
                     "Viber is connected to " + serverName
-                        + ", but access to the working directory was denied. Protected tools may return errors."
+                        + ", but the requested access was denied. Protected tools may return errors."
                 );
                 case FAILED -> {
                     Exception failure = connection.registrationFailure();
@@ -781,6 +872,12 @@ public class MainAppController implements Constants {
         }
         resetRadialHighlight();
         updateHub();
+    }
+
+    private void startNewChat() {
+        conversationManager.reset();
+        conversation.newChat();
+        javafx.application.Platform.runLater(prompt::requestFocus);
     }
 
     private void selectCurrentChat() {

@@ -137,6 +137,24 @@ public class ViberApplication extends Application {
         if (mainAppController != null) {
             mainAppController.closeMcpSession();
         }
+        logLiveThreads();
+    }
+
+    // names the non-daemon threads still alive when the application stops (the launcher threads of JavaFX
+    // always are): any other one keeps the process running
+    private static void logLiveThreads() {
+        final java.util.logging.Logger log = java.util.logging.Logger.getLogger(ViberApplication.class.getName());
+        Thread.getAllStackTraces().forEach((thread, stack) -> {
+            if (thread.isAlive() && !thread.isDaemon() && thread != Thread.currentThread()
+                && !"main".equals(thread.getName()) && !"JavaFX-Launcher".equals(thread.getName())) {
+                final StringBuilder frames = new StringBuilder();
+                for (int i = 0; i < Math.min(stack.length, 10); i++) {
+                    frames.append("\n    at ").append(stack[i]);
+                }
+                log.log(java.util.logging.Level.INFO, "non-daemon thread still alive at exit: {0} ({1}){2}",
+                    new Object[] {thread.getName(), thread.getState(), frames});
+            }
+        });
     }
 
     // --------------------------------------------------------- private methods

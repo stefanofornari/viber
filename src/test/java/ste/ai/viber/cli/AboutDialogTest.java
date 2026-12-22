@@ -22,6 +22,7 @@ import static org.assertj.core.api.BDDAssertions.then;
 import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicReference;
 
+import dev.dirs.ProjectDirectories;
 import org.junit.jupiter.api.Test;
 import org.testfx.framework.junit5.ApplicationTest;
 import org.testfx.util.WaitForAsyncUtils;
@@ -31,6 +32,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextArea;
 import javafx.scene.image.ImageView;
 import javafx.stage.Stage;
 
@@ -66,8 +68,28 @@ class AboutDialogTest extends ApplicationTest {
         then(((ImageView) content.lookup("#aboutLogo")).getImage()).isNotNull();
         then(((Label) content.lookup("#aboutName")).getText()).isEqualTo("Viber");
         then(((Label) content.lookup("#aboutVersion")).getText()).isEqualTo("Version " + AboutDialog.version());
-        then(((Label) content.lookup("#aboutWorkingDirectory")).getText())
-            .isEqualTo("Working directory: " + Path.of("/tmp/some-project").toAbsolutePath());
+        then(((TextArea) content.lookup("#aboutSystemInfo")).getText())
+            .contains("Working directory: " + Path.of("/tmp/some-project").toAbsolutePath());
+    }
+
+    @Test
+    void dialog_shows_home_config_and_log_directories() throws Exception {
+        final AtomicReference<AboutDialog> ref = new AtomicReference<>();
+        Platform.runLater(() -> ref.set(new AboutDialog(null, Path.of("."))));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        final ProjectDirectories dirs = ProjectDirectories.from("viber", "", "viber");
+        final Parent content = (Parent) ref.get().getDialogPane().getContent();
+
+        final TextArea info = (TextArea) content.lookup("#aboutSystemInfo");
+
+        then(((Label) content.lookup("#aboutSystemTitle")).getText()).isEqualTo("About the system");
+        then(content.lookup(".separator")).isNotNull();
+        then(info.isEditable()).isFalse();
+        then(info.getText()).contains(
+            "Home directory: " + Path.of(dirs.dataDir).toAbsolutePath(),
+            "Config directory: " + Path.of(dirs.configDir).toAbsolutePath(),
+            "Log directory: " + Path.of(dirs.dataDir).resolve("logs").toAbsolutePath());
     }
 
     @Test

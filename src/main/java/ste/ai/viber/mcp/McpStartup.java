@@ -126,12 +126,15 @@ public final class McpStartup {
             McpSession session = sessionFactory.get();
             try {
                 Path basedir = workingDirectory.get().toAbsolutePath().normalize();
-                String grant = "fs:rw:" + basedir;
                 boolean granted = session.registerAgent(
                     "Viber",
                     UUID.randomUUID().toString(),
                     basedir,
-                    List.of(grant)
+                    List.of(
+                        "fs:rw:" + basedir,
+                        "https:r:/",
+                        "userinfo:r:/"
+                    )
                 );
                 return new Connection(
                     session,
