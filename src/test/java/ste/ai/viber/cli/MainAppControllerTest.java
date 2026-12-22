@@ -1618,6 +1618,9 @@ private DialogPane dialogPaneWithContent(String content) {
             then(discoveries.get()).isEqualTo(1);
 
             interact(((Button) controller.getRoot().lookup("#mcpReconnectButton"))::fire);
+            DialogPane choice = awaitDialogWithContent("Server:");
+            awaitServersShown(choice);
+            interact(() -> ((Button) choice.lookupButton(ButtonType.OK)).fire());
             then(reconnected.await(2, TimeUnit.SECONDS)).isTrue();
             WaitForAsyncUtils.waitForFxEvents();
 
