@@ -264,7 +264,7 @@
 .message > .content {
     -fx-background-color: -fx-viber-color-bg;
     -fx-border-color: transparent;
-    -fx-padding: 10px;
+    -fx-padding: 0;
 }
 
 .message > .title:hover,
@@ -346,6 +346,7 @@
 *******************************************************************************/
 .tool-invocation-pane {
     -fx-background-color: -color-bg-default;
+    -fx-padding: 2px 8px;
 }
 
 .tool-invocation-pane .tool-name {

@@ -62,6 +62,9 @@ public class MessagePane extends TitledPane implements Initializable {
     public void initialize(URL location, ResourceBundle resources) {
         this.markdownPreview = new MarkdownWebView(this.webView, "", ViberApplication.HOST);
         this.autoHeight = new WebViewAutoHeight(this.webView, "message");
+        this.webView.getEngine().setUserStyleSheetLocation(
+            getClass().getResource("markdown.css").toExternalForm()
+        );
     }
 
     public void message(ChatMessage message) {
