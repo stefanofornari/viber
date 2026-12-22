@@ -17,6 +17,7 @@
 
 package ste.ai.viber.cli;
 
+import dev.dirs.ProjectDirectories;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
@@ -26,12 +27,13 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextArea;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 
 /**
- * The About dialog: logo, application name, version and the current working
- * directory, styled with the Viber look and feel.
+ * The About dialog: logo, application name, version, the current working
+ * directory and the home, config and log directories, styled with the Viber look and feel.
  */
 class AboutDialog extends Alert {
 
@@ -54,8 +56,13 @@ class AboutDialog extends Alert {
         final Map<String, Object> ui = loader.getNamespace();
         ((Label) ui.get("aboutName")).setText(APP_NAME);
         ((Label) ui.get("aboutVersion")).setText("Version " + version());
-        ((Label) ui.get("aboutWorkingDirectory"))
-            .setText("Working directory: " + workingDirectory.toAbsolutePath().normalize());
+        final ProjectDirectories dirs = ProjectDirectories.from("viber", "", "viber");
+        final Path dataDir = Path.of(dirs.dataDir).toAbsolutePath();
+        ((TextArea) ui.get("aboutSystemInfo")).setText(String.join("\n",
+            "Working directory: " + workingDirectory.toAbsolutePath().normalize(),
+            "Home directory: " + dataDir,
+            "Config directory: " + Path.of(dirs.configDir).toAbsolutePath(),
+            "Log directory: " + dataDir.resolve("logs")));
         getDialogPane().getStylesheets().add(
             AboutDialog.class.getResource("/ste/ai/viber/ui/viber.css").toExternalForm());
         getButtonTypes().setAll(ButtonType.CLOSE);

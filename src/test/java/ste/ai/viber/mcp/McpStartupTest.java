@@ -61,7 +61,7 @@ class McpStartupTest {
     }
 
     @Test
-    void registers_viber_with_the_read_write_grant_for_the_working_directory() throws Exception {
+    void registers_viber_with_filesystem_https_and_userinfo_grants() throws Exception {
         try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
             TestMcpSession session = new TestMcpSession();
             McpStartup startup = new McpStartup(executor, List::of, ignored -> session, () -> Path.of("/work/acme"));
@@ -72,7 +72,10 @@ class McpStartupTest {
             then(session.agentName).isEqualTo("Viber");
             then(session.agentId).matches("[0-9a-fA-F-]{36}");
             then(session.baseDirectory).isEqualTo(Path.of("/work/acme"));
-            then(session.grants).containsExactly("fs:rw:/work/acme");
+            then(session.grants).containsExactly(
+                "fs:rw:/work/acme",
+                "https:r:/",
+                "userinfo:r:/");
             then(connection.registrationStatus()).isEqualTo(McpStartup.RegistrationStatus.GRANTED);
         }
     }
@@ -167,7 +170,10 @@ class McpStartupTest {
             then(connectedUrl.get()).isEqualTo(URI.create("http://localhost:8990/mcp"));
             then(connectionThread.get()).isNotSameAs(Thread.currentThread());
             then(session.agentName).isEqualTo("Viber");
-            then(session.grants).containsExactly("fs:rw:/work/acme");
+            then(session.grants).containsExactly(
+                "fs:rw:/work/acme",
+                "https:r:/",
+                "userinfo:r:/");
         }
     }
 

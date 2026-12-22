@@ -1,8 +1,8 @@
 .root {
-    -fx-viber-color-accent-1: #C01E6A;
-    -fx-viber-color-accent-2: #F2692A;
-    -fx-viber-color-accent-3: #2B91B1;
-    -fx-viber-color-accent-4: #FBD13D;
+    -fx-viber-color-accent-1: #7A4FC2;
+    -fx-viber-color-accent-2: #E4672B;
+    -fx-viber-color-accent-3: #2A87A6;
+    -fx-viber-color-accent-4: #D9A00B;
 
     -fx-viber-color-accent-muted-1: derive(-fx-viber-color-accent-1, -7%);
     -fx-viber-color-accent-muted-2: derive(-fx-viber-color-accent-2, -7%);
@@ -184,6 +184,18 @@
     -fx-cursor: hand;
 }
 
+.chat-more-below {
+    -fx-background-color: -fx-viber-color-accent-4;
+    -fx-text-fill: -color-fg-default;
+    -fx-background-radius: 16px;
+    -fx-padding: 6px 12px;
+    -fx-cursor: hand;
+}
+
+.chat-more-below:hover {
+    -fx-background-color: -color-bg-inset;
+}
+
 .new-messages-indicator:hover {
     -fx-background-color: -color-bg-inset;
 }
@@ -253,6 +265,11 @@
     -fx-background-color: -fx-viber-color-bg;
     -fx-border-color: transparent;
     -fx-padding: 0;
+}
+
+.message > .title:hover,
+.message.message-tool-response > .title:hover {
+    -fx-background-color: -fx-viber-color-bg;
 }
 
 .message:focused > .title {
@@ -482,6 +499,15 @@
    Default Components
 *******************************************************************************/
 
+.prompt-actions .button {
+    -fx-padding: 4px 10px;
+}
+
+.text-area {
+    -fx-highlight-fill: -fx-viber-color-accent-3;
+    -fx-highlight-text-fill: white;
+}
+
 .prompt-row .text-area {
     -fx-border-color: transparent -color-border-default -color-border-default -color-border-default;
 }
@@ -520,4 +546,162 @@
 .status-line {
     -fx-border-color: -color-border-muted transparent transparent transparent;
     -fx-border-width: 1 0 0 0;
+}
+
+.status-line .button.status-line-button {
+    -fx-padding: 2px 4px;
+}
+
+/*******************************************************************************
+   Chat canvas
+*******************************************************************************/
+.chat-canvas,
+.chat-canvas > .viewport,
+.chat-canvas-track {
+    -fx-background-color: -fx-viber-color-bg;
+}
+
+.chat-column {
+    -fx-background-color: -fx-viber-color-bg;
+    -fx-border-color: -color-border-muted;
+    -fx-border-width: 2px;
+    -fx-border-radius: 4px;
+    -fx-background-radius: 4px;
+}
+
+.chat-column:active {
+    -fx-border-color: -color-fg-default;
+    -fx-effect: dropshadow(gaussian, rgba(39, 30, 28, 0.18), 16, 0, 0, 6);
+}
+
+.chat-column-header {
+    -fx-background-color: derive(-fx-viber-color-bg, -3%);
+    -fx-border-color: transparent transparent -color-border-muted transparent;
+}
+
+.chat-column-header > HBox {
+    -fx-padding: 8px;
+}
+
+.chat-column-title {
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-text-fill: -color-fg-default;
+}
+
+.memory-bar {
+    -fx-background-color: -fx-viber-color-accent-3;
+}
+
+.chat-actions {
+    -fx-padding: 4px;
+    -fx-background-color: derive(-fx-viber-color-bg, -3%);
+    -fx-border-color: -color-border-muted;
+    -fx-border-width: 2px 2px 2px 0;
+    -fx-border-radius: 0 4px 4px 0;
+    -fx-background-radius: 0 4px 4px 0;
+}
+
+.chat-actions:active {
+    -fx-border-color: -color-fg-default;
+}
+
+.chat-actions > .button.chat-action {
+    -fx-min-width: 30px;
+    -fx-pref-width: 30px;
+    -fx-max-width: 30px;
+    -fx-min-height: 30px;
+    -fx-pref-height: 30px;
+    -fx-max-height: 30px;
+    -fx-padding: 0;
+    -fx-background-radius: 0;
+}
+
+.chat-actions > .button.chat-action.danger .ikonli-font-icon {
+    -fx-icon-color: -color-danger-fg;
+}
+
+.chat-square,
+.new-chat-square {
+    -fx-background-color: -fx-viber-color-bg;
+    -fx-border-color: -color-border-muted;
+    -fx-border-width: 2px;
+    -fx-text-fill: -color-fg-default;
+    -fx-font-weight: bold;
+    -fx-wrap-text: true;
+    -fx-text-alignment: center;
+}
+
+.new-chat-square {
+    -fx-border-style: dashed;
+}
+
+.new-chat-square:hover {
+    -fx-background-color: -color-fg-default;
+    -fx-text-fill: -fx-viber-color-bg;
+    -fx-border-color: -color-fg-default;
+}
+
+.new-chat-square:hover .ikonli-font-icon {
+    -fx-icon-color: -fx-viber-color-bg;
+}
+
+
+/*******************************************************************************
+   Canvas bar: breadcrumbs and zoom
+*******************************************************************************/
+.canvas-bar {
+    -fx-padding: 4px 10px;
+    -fx-background-color: derive(-fx-viber-color-bg, -3%);
+    -fx-border-color: transparent transparent -color-border-muted transparent;
+}
+
+.canvas-bar .crumb {
+    -fx-padding: 2px 4px;
+}
+
+.canvas-bar .label.crumb {
+    -fx-background-color: transparent;
+}
+
+.canvas-bar .crumb.current {
+    -fx-font-weight: bold;
+}
+
+.canvas-bar .zoom-controls {
+    -fx-padding: 3px;
+    -fx-background-color: derive(-fx-viber-color-bg, -3%);
+    -fx-border-color: -color-border-muted;
+    -fx-border-width: 1px;
+    -fx-border-radius: 4px;
+    -fx-background-radius: 4px;
+}
+
+/*
+  Buttons of the bar (crumbs, breadcrumb scrolling and zoom): the standard flat button,
+  so that idle, hover and pressed are the same everywhere in the bar. Style
+  them here, never per group.
+*/
+.canvas-bar .button.canvas-bar-button,
+.canvas-bar .button.canvas-bar-button .text,
+.canvas-bar .button.canvas-bar-button .label {
+    -fx-underline: false;
+}
+
+.canvas-bar .zoom-controls > .button {
+    -fx-padding: 4px 10px;
+}
+
+.canvas-bar .zoom-controls > #zoomReset {
+    -fx-padding: 4px 2px;
+}
+
+.canvas-bar .zoom-label {
+    -fx-min-width: 0;
+    -fx-alignment: center;
+}
+
+.prompt-target {
+    -fx-font-size: 12px;
+    -fx-text-fill: -color-fg-default;
 }

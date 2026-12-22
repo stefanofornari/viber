@@ -2,6 +2,8 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.TextArea?>
 <?import javafx.scene.image.Image?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.VBox?>
@@ -18,6 +20,12 @@
         </ImageView>
         <Label fx:id="aboutName" styleClass="title-2" />
         <Label fx:id="aboutVersion" styleClass="text-muted" />
-        <Label fx:id="aboutWorkingDirectory" styleClass="text-small, text-muted" wrapText="true" maxWidth="360.0" />
+        <Separator maxWidth="360.0">
+            <VBox.margin>
+                <Insets top="8.0" bottom="4.0" />
+            </VBox.margin>
+        </Separator>
+        <Label fx:id="aboutSystemTitle" text="About the system" styleClass="title-4" />
+        <TextArea fx:id="aboutSystemInfo" editable="false" wrapText="false" prefColumnCount="40" prefRowCount="4" maxWidth="360.0" styleClass="text-small" />
     </children>
 </VBox>

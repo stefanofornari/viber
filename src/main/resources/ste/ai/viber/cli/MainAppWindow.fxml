@@ -48,15 +48,45 @@
         </MenuBar>
         <SplitPane dividerPositions="0.75" orientation="VERTICAL" VBox.vgrow="ALWAYS">
             <items>
-                <GUIRenderer fx:id="conversation" />
-                <VBox fx:id="inputArea">
+                <VBox>
+                    <children>
+                        <VBox fx:id="canvasBarSlot" />
+                        <GUIRenderer fx:id="conversation" VBox.vgrow="ALWAYS" />
+                    </children>
+                </VBox>
+                <VBox>
+                    <children>
+                        <Label fx:id="promptTarget" styleClass="prompt-target" />
+                <VBox fx:id="inputArea" VBox.vgrow="ALWAYS">
                     <children>
                         <HBox fx:id="promptRow" spacing="10.0" styleClass="prompt-row" alignment="TOP_LEFT" VBox.vgrow="ALWAYS">
                             <children>
                                 <StackPane fx:id="radialSlot" styleClass="radial-slot" />
                                 <TextArea fx:id="prompt" promptText="Type a prompt..." prefRowCount="4" wrapText="true" styleClass="text-normal" HBox.hgrow="ALWAYS" />
+                                <VBox fx:id="promptActions" styleClass="prompt-actions" spacing="4.0" minWidth="200.0" prefWidth="200.0" maxWidth="200.0" alignment="TOP_LEFT">
+                                    <children>
+                                        <Button fx:id="sendButton" text="Send" styleClass="accent, text-small" graphicTextGap="8.0" alignment="CENTER_LEFT" maxWidth="Infinity" accessibleText="Send">
+                                            <graphic><FontIcon iconLiteral="fth-send" iconSize="14" /></graphic>
+                                            <tooltip><Tooltip text="Send to the active chat (Ctrl+Enter)" /></tooltip>
+                                        </Button>
+                                        <Button fx:id="summarizeButton" text="Summarize" styleClass="text-small" graphicTextGap="8.0" alignment="CENTER_LEFT" maxWidth="Infinity" accessibleText="Summarize">
+                                            <graphic><FontIcon iconLiteral="fth-align-left" iconSize="14" /></graphic>
+                                            <tooltip><Tooltip text="Summarize the active chat (TODO)" /></tooltip>
+                                        </Button>
+                                        <Button fx:id="summarizeInNewChatButton" text="Summarize in a new Chat" styleClass="text-small" graphicTextGap="8.0" alignment="CENTER_LEFT" maxWidth="Infinity" accessibleText="Summarize in a new Chat">
+                                            <graphic><FontIcon iconLiteral="fth-arrow-right" iconSize="14" /></graphic>
+                                            <tooltip><Tooltip text="Summarize the active chat in a new chat (TODO)" /></tooltip>
+                                        </Button>
+                                        <Button fx:id="newChatButton" text="New Chat" styleClass="text-small" graphicTextGap="8.0" alignment="CENTER_LEFT" maxWidth="Infinity" accessibleText="New Chat">
+                                            <graphic><FontIcon iconLiteral="fth-plus" iconSize="14" /></graphic>
+                                            <tooltip><Tooltip text="New chat" /></tooltip>
+                                        </Button>
+                                    </children>
+                                </VBox>
                             </children>
                         </HBox>
+                    </children>
+                </VBox>
                     </children>
                 </VBox>
             </items>
@@ -69,8 +99,8 @@
                 <Label fx:id="projectName" styleClass="text-small" />
                 <Label fx:id="workingDirectory" styleClass="text-small, text-muted" textOverrun="CENTER_ELLIPSIS" maxWidth="Infinity" HBox.hgrow="ALWAYS" />
                 <Label fx:id="mcpConnectionStatus" styleClass="text-small, text-muted" />
-                <Button fx:id="mcpReconnectButton" styleClass="flat, button-circle, button-icon" onAction="#reconnectMcpServer" accessibleText="Reconnect to MCP server">
-                    <graphic><FontIcon iconLiteral="fth-rotate-cw" iconSize="12" /></graphic>
+                <Button fx:id="mcpReconnectButton" styleClass="flat, status-line-button" onAction="#reconnectMcpServer" accessibleText="Reconnect to MCP server">
+                    <graphic><FontIcon iconLiteral="fth-rotate-cw" iconSize="9" /></graphic>
                     <tooltip><Tooltip text="Reconnect to MCP server" /></tooltip>
                 </Button>
             </children>
