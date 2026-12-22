@@ -64,6 +64,9 @@ public class ToolMessagePane extends TitledPane implements Initializable {
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         this.markdownPreview = new MarkdownWebView(this.resultWebView, "", ViberApplication.HOST);
+        this.resultWebView.getEngine().setUserStyleSheetLocation(
+            getClass().getResource("markdown.css").toExternalForm()
+        );
 
         WebEngine engine = resultWebView.getEngine();
         engine.documentProperty().addListener(documentListener = (obs, oldDoc, newDoc) -> {
