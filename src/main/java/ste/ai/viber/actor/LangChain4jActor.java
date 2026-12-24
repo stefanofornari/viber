@@ -17,6 +17,7 @@
 
 package ste.ai.viber.actor;
 
+import dev.langchain4j.memory.chat.MessageWindowChatMemory;
 import dev.langchain4j.model.chat.StreamingChatModel;
 import dev.langchain4j.service.AiServices;
 import dev.langchain4j.service.TokenStream;
@@ -85,6 +86,7 @@ public class LangChain4jActor extends AgentActorBase {
 
         var builder = AiServices.builder(ActorService.class)
             .streamingChatModel(streamingChatModel)
+            .chatMemory(MessageWindowChatMemory.withMaxMessages(Integer.MAX_VALUE))
             .tools(tools.toArray())
             .systemMessageProvider(o -> systemPrompt);
         if (askTools != null) {

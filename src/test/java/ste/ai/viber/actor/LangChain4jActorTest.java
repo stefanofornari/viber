@@ -531,4 +531,27 @@ class LangChain4jActorTest {
 
         then(chat.tokenUsage()).isNull();
     }
+
+    @Test
+    void chat_sends_the_previous_turns_with_a_follow_up_prompt() {
+        List<ChatRequest> requests = new ArrayList<>();
+        StreamingChatModel model = new StreamingChatModel() {
+            @Override
+            public void doChat(ChatRequest request, StreamingChatResponseHandler handler) {
+                requests.add(request);
+                handler.onCompleteResponse(ChatResponse.builder().aiMessage(AiMessage.from("ok")).build());
+            }
+        };
+        LangChain4jActor actor = new LangChain4jActor(model, List.of(new InputTool()), "system");
+
+        Chat chat = new Chat(new PromptMessage("first"));
+        actor.chat(chat, msg -> {});
+        chat.addMessage(new PromptMessage("second"));
+        actor.chat(chat, msg -> {});
+
+        then(requests).hasSize(2);
+        then(requests.get(1).messages()).extracting(Object::toString)
+            .hasSize(4)
+            .anyMatch(message -> message.contains("first"));
+    }
 }
