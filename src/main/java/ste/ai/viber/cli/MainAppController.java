@@ -299,7 +299,7 @@ public class MainAppController implements Constants {
         });
         langChain4jActorItem.setOnAction(e -> {
             switchToLangChain4jActor();
-            onMenuActorSwitch(false);
+            onMenuActorSwitch(true);
         });
         scopeAgentItem.setOnAction(e -> {
             switchToScopeActor();
@@ -917,18 +917,13 @@ public class MainAppController implements Constants {
 
     private void handleRadialSelection(RadialMode mode) {
         radialMode = mode;
-        if (mode == RadialMode.EXPLORE) {
-            conversationManager.reset();
-        }
         switch (mode) {
             case SCOPE -> switchToScopeActor();
             case STORY -> switchToStoryActor();
             case CODE -> switchToCodingActor();
             case EXPLORE -> switchToLangChain4jActor();
         }
-        if (mode != RadialMode.EXPLORE) {
-            selectCurrentChat();
-        }
+        selectCurrentChat();
 
         if (matchesActiveActor(mode)) {
             updateHub();
@@ -1058,9 +1053,6 @@ public class MainAppController implements Constants {
             this.actorMemoryChat = conversation.selectedChat();
             this.agentNeedsMcpRefresh = false;
             updateActorMenuSelection();
-            if (type == ActorType.LANGCHAIN4J) {
-                conversation.render(actor.conversation());
-            }
             radialError = null;
             closeDevModeWindow();
         } finally {

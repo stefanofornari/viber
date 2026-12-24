@@ -777,6 +777,25 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
     }
 
     @Test
+    void switching_to_and_from_explore_keeps_the_chats_on_the_canvas() throws Exception {
+        CLIOptions options = new CLIOptions();
+        options.key("test-key");
+        Chat chat = new Chat(new PromptMessage("scope request"));
+        MainAppController controller = loadController(new Conversation().addChat(chat), options);
+        layout(controller, 800, 700);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        for (int wedge : new int[] {1, 3, 0}) {
+            fireWedge(controller, wedge);
+            WaitForAsyncUtils.waitForFxEvents();
+
+            then(controller.conversation.chats()).hasSize(1);
+            then(controller.conversation.selectedChat()).isSameAs(chat);
+            then(conversationManager(controller).isCurrent(chat)).isTrue();
+        }
+    }
+
+    @Test
     void radial_wedge_selects_coding_actor() {
         CLIOptions options = new CLIOptions();
         options.key("test-key");
