@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.scene.control.TitledPane?>
+<?import ste.ai.viber.renderer.CopyButton?>
 <?import javafx.scene.web.WebView?>
 
 
-<fx:root type="javafx.scene.control.TitledPane" id="message" styleClass="message" animated="true" stylesheets="@../ui/viber.css" xmlns:fx="http://javafx.com/fxml/1">
+<fx:root type="ste.fx.control.actiontitledpane.ActionTitledPane" id="message" styleClass="message" animated="true" stylesheets="@../ui/viber.css" xmlns:fx="http://javafx.com/fxml/1">
+   <actions>
+      <CopyButton fx:id="copyButton"/>
+   </actions>
    <content>
       <WebView fx:id="webView" prefHeight="0"/>
    </content>

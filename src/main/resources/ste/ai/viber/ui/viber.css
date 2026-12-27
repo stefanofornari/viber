@@ -246,11 +246,16 @@
     -fx-padding: 8px;
 }
 
-.message > .title > .text {
-    -fx-fill: -color-fg-default;
+.message > .title .title-label {
+    -fx-text-fill: -color-fg-default;
     -fx-font-family: "Segoe UI", sans-serif;
     -fx-font-weight: bold;
     -fx-font-size: 12px;
+}
+
+.message > .title .copy-button {
+    -fx-padding: 0 4px;
+    -fx-cursor: hand;
 }
 
 .message > .title > .arrow-button {

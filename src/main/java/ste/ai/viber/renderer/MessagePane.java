@@ -19,16 +19,18 @@ package ste.ai.viber.renderer;
 
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
-import javafx.scene.control.TitledPane;
 import javafx.scene.web.WebView;
 import javafx.fxml.Initializable;
 import io.github.raghultech.markdown.javafx.preview.MarkdownWebView;
 import ste.ai.viber.cli.ViberApplication;
+import ste.fx.control.actiontitledpane.ActionTitledPane;
 
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URL;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.ResourceBundle;
 
 import ste.llm.chat.model.ChatMessage;
@@ -39,10 +41,16 @@ import ste.llm.chat.model.ThoughtMessage;
 import ste.llm.chat.model.ToolExecutionMessage;
 import ste.llm.chat.model.ToolInvocationMessage;
 
-public class MessagePane extends TitledPane implements Initializable {
+public class MessagePane extends ActionTitledPane implements Initializable {
 
     @FXML
     private WebView webView;
+
+    @FXML
+    private CopyButton copyButton;
+
+    // the content of each message as received, which is what gets copied
+    private final List<String> received = new ArrayList<>();
 
     private MarkdownWebView markdownPreview;
     private WebViewAutoHeight autoHeight;
@@ -65,6 +73,7 @@ public class MessagePane extends TitledPane implements Initializable {
         this.webView.getEngine().setUserStyleSheetLocation(
             getClass().getResource("markdown.css").toExternalForm()
         );
+        this.copyButton.content(() -> String.join("\n", received));
     }
 
     public void message(ChatMessage message) {
@@ -75,6 +84,8 @@ public class MessagePane extends TitledPane implements Initializable {
         getStyleClass().add(styleClassFor(message));
 
         autoHeight.label(setTextLabel(message, type));
+        received.clear();
+        received.add(content);
         markdownPreview.setContent(content);
 
         // Only prompts and replies are shown expanded; everything else starts collapsed.
@@ -87,6 +98,7 @@ public class MessagePane extends TitledPane implements Initializable {
     }
 
     public void appendMessage(ChatMessage message) {
+        received.add(message.content());
         appendContent(message.content());
     }
 
@@ -98,6 +110,7 @@ public class MessagePane extends TitledPane implements Initializable {
 
     public void appendAskToolResponse(String question, ToolExecutionMessage response) {
         applyAskToolResponseStyle();
+        received.add(response.content());
         appendContent(formatAskToolResponse(question, response.content()));
     }
 

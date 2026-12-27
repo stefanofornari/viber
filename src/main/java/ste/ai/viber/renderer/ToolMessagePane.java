@@ -20,7 +20,6 @@ package ste.ai.viber.renderer;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
-import javafx.scene.control.TitledPane;
 import javafx.scene.web.WebView;
 import javafx.scene.web.WebEngine;
 import javafx.application.Platform;
@@ -28,21 +27,30 @@ import javafx.beans.value.ChangeListener;
 import org.w3c.dom.Document;
 import io.github.raghultech.markdown.javafx.preview.MarkdownWebView;
 import ste.ai.viber.cli.ViberApplication;
+import ste.fx.control.actiontitledpane.ActionTitledPane;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URL;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.ResourceBundle;
 import ste.llm.chat.model.ToolInvocationMessage;
 import static ste.lloop.Loop.on;
 
-public class ToolMessagePane extends TitledPane implements Initializable {
+public class ToolMessagePane extends ActionTitledPane implements Initializable {
 
     @FXML
     private ToolInvocationPane invocationPane;
 
     @FXML
     private WebView resultWebView;
+
+    @FXML
+    private CopyButton copyButton;
+
+    // invocation and results as received, which is what gets copied
+    private final List<String> received = new ArrayList<>();
 
     private MarkdownWebView markdownPreview;
     private WebViewAutoHeight autoHeight;
@@ -70,6 +78,8 @@ public class ToolMessagePane extends TitledPane implements Initializable {
 
         this.autoHeight = new WebViewAutoHeight(resultWebView, "tool result");
 
+        copyButton.content(() -> String.join("\n", received));
+
         setMaxWidth(Double.MAX_VALUE);
         invocationPane.setMaxWidth(Double.MAX_VALUE);
         resultWebView.setMaxWidth(Double.MAX_VALUE);
@@ -77,6 +87,7 @@ public class ToolMessagePane extends TitledPane implements Initializable {
 
     public void invocation(String content) {
         invocationSet = true;
+        received.add(content);
         invocationPane.rawContent(content);
         invocationPane.hideName();
         setText(invocationPane.toolName());
@@ -84,6 +95,7 @@ public class ToolMessagePane extends TitledPane implements Initializable {
 
     public void invocation(ToolInvocationMessage message) {
         invocationSet = true;
+        received.add(message.content());
         // Handle special "input" tool case for display
         String displayName = "input".equals(message.invocation.name) ? "ask for the name" : message.invocation.name;
         invocationPane.nameLabel.setText(displayName);
@@ -103,6 +115,7 @@ public class ToolMessagePane extends TitledPane implements Initializable {
             setText("VIBER / " + invocationPane.toolName());
             invocationPane.setVisible(false);
         }
+        received.add(result);
         String current = markdownPreview.getContent();
         String newContent = current == null || current.isEmpty() ? result : current + "\n\n" + result;
         markdownPreview.setContent(newContent);
