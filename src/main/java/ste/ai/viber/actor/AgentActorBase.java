@@ -17,6 +17,8 @@
 
 package ste.ai.viber.actor;
 
+import dev.langchain4j.model.output.TokenUsage;
+import ste.llm.chat.model.ChatTokenUsage;
 import dev.langchain4j.service.TokenStream;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import dev.langchain4j.exception.ToolExecutionException;
@@ -157,6 +159,49 @@ public abstract class AgentActorBase implements CancellableActor, Safe {
         });
     }
 
+    /**
+     * Records the usage of one LLM response on the chat: the chat usage becomes
+     * the sum of the previous usage and this one, the context in use becomes
+     * the input tokens of this response (each request carries the whole
+     * history) and the model name is remembered.
+     */
+    private void recordTokenUsage(Chat chat, String modelName, TokenUsage usage) {
+        safe(modelName, chat::modelName);
+        final ChatTokenUsage previous = chat.tokenUsage();
+        final Integer context = (usage.inputTokenCount() != null)
+            ? usage.inputTokenCount()
+            : (previous == null) ? null : previous.contextTokenCount();
+        final TokenUsage total = TokenUsage.sum(previous, usage);
+        chat.tokenUsage(new ChatTokenUsage(
+            total.inputTokenCount(), total.outputTokenCount(), total.totalTokenCount(), context));
+    }
+
+    /**
+     * LangChain4j reports on the complete response the sum of the usage of
+     * all tool-loop steps: returns the part of the last step only.
+     *
+     * @param total the usage of the complete response
+     * @param intermediate the usage of the intermediate steps already recorded, or null
+     * @return the usage of the last step
+     */
+    TokenUsage lastStepUsage(TokenUsage total, TokenUsage intermediate) {
+        if (intermediate == null) {
+            return total;
+        }
+        return new TokenUsage(
+            difference(total.inputTokenCount(), intermediate.inputTokenCount()),
+            difference(total.outputTokenCount(), intermediate.outputTokenCount()),
+            difference(total.totalTokenCount(), intermediate.totalTokenCount())
+        );
+    }
+
+    private Integer difference(Integer total, Integer counted) {
+        if (total == null) {
+            return null;
+        }
+        return Math.max(0, total - ((counted == null) ? 0 : counted));
+    }
+
     private void handleTokenStream(
         TokenStream tokenStream,
         Chat chat,
@@ -167,6 +212,7 @@ public abstract class AgentActorBase implements CancellableActor, Safe {
         AtomicBoolean partialReceived = new AtomicBoolean(false);
         StringBuilder replyBuffer = new StringBuilder();
         StringBuilder thinkingBuffer = new StringBuilder();
+        AtomicReference<TokenUsage> intermediateUsage = new AtomicReference<>();
 
         activeStream.onCancel(() -> {
             appendBufferedReply(replyBuffer, chat, onMessage);
@@ -214,6 +260,11 @@ public abstract class AgentActorBase implements CancellableActor, Safe {
                 activeStream.streamingHandle(context.streamingHandle());
             })
             .onIntermediateResponse(response -> {
+                // each tool-loop step reports its own usage: count it now, the final response sums all steps
+                safe(response.metadata().tokenUsage(), usage -> {
+                    intermediateUsage.accumulateAndGet(usage, TokenUsage::sum);
+                    recordTokenUsage(chat, response.metadata().modelName(), usage);
+                });
                 activeStream.ifActive(() -> {
                     LOG.log(Level.FINEST, "onIntermediateResponse: hasToolExecutionRequests={0}", response.aiMessage().hasToolExecutionRequests());
                     if (response.aiMessage().hasToolExecutionRequests()) {
@@ -263,7 +314,8 @@ public abstract class AgentActorBase implements CancellableActor, Safe {
                         appendBufferedReply(replyBuffer, chat, onMessage);
                     }
 
-                    safe(response.metadata().tokenUsage(), usage -> chat.tokenUsage(usage));
+                    safe(response.metadata().tokenUsage(), usage ->
+                        recordTokenUsage(chat, response.metadata().modelName(), lastStepUsage(usage, intermediateUsage.get())));
                 });
             })
             .onError(err -> {

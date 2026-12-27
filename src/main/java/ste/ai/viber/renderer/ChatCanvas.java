@@ -12,6 +12,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.Node;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.transform.Scale;
+import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.Tooltip;
 import org.kordamp.ikonli.feather.Feather;
@@ -306,7 +307,8 @@ public class ChatCanvas extends ScrollPane implements Safe {
         private final VBox column = new VBox();
         private final Button square = new Button();
         private final Label titleLabel = new Label();
-        private final Region memoryBar = new Region();
+        private final ProgressBar memoryBar = new ProgressBar(0);
+        private final Tooltip memoryTip = new Tooltip();
         private final VBox actions = new VBox();
         private final RingProgressIndicator ring = new RingProgressIndicator(0, false);
         private Runnable forgetHandler = () -> { };
@@ -331,9 +333,15 @@ public class ChatCanvas extends ScrollPane implements Safe {
             column.setMaxWidth(COLUMN_WIDTH);
             column.setOnMousePressed(e -> activate(this));
 
+            memoryBar.setId("contextBar");
             memoryBar.getStyleClass().add("memory-bar");
             memoryBar.setPrefHeight(6);
+            memoryBar.setMinHeight(6);
             memoryBar.setMaxHeight(6);
+            memoryBar.setMaxWidth(Double.MAX_VALUE);
+            memoryBar.setTooltip(memoryTip);
+            // hidden but managed: showing it never shifts the chat
+            memoryBar.setVisible(false);
             titleLabel.getStyleClass().add("chat-column-title");
             HBox.setHgrow(titleLabel, Priority.ALWAYS);
             ring.setMinSize(16, 16);
@@ -527,6 +535,24 @@ public class ChatCanvas extends ScrollPane implements Safe {
         /** @param data the object to attach to this chat */
         public void data(Object data) {
             this.data = data;
+        }
+
+        /** @return the used fraction of the context shown by the bar, negative when hidden */
+        public double context() {
+            return memoryBar.isVisible() ? memoryBar.getProgress() : -1;
+        }
+
+        /**
+         * Shows how much of its context window this chat uses, as a thin bar on top of the chat.
+         *
+         * @param fraction the used fraction in [0, 1]; a negative value hides the bar
+         * @param tooltip the text shown when hovering the bar
+         */
+        public void context(double fraction, String tooltip) {
+            final boolean known = fraction >= 0;
+            memoryBar.setVisible(known);
+            memoryBar.setProgress(known ? Math.min(1, fraction) : 0);
+            memoryTip.setText(tooltip);
         }
 
         /** @return true while the activity ring of this chat is shown */

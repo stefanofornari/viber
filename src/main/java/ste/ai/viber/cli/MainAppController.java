@@ -120,6 +120,20 @@ public class MainAppController implements Constants {
     VBox inputArea;
 
     @FXML
+    VBox usageBox;
+
+    @FXML
+    Label usageContext;
+
+    @FXML
+    Label usageIn;
+
+    @FXML
+    Label usageOut;
+
+    final javafx.scene.control.Tooltip usageTooltip = new javafx.scene.control.Tooltip();
+
+    @FXML
     VBox canvasBarSlot;
 
     @FXML
@@ -223,6 +237,7 @@ public class MainAppController implements Constants {
     private Alert stopConfirmationDialog;
     private Chat currentStopChat;
     private ChatCanvas.ChatColumn routedColumn;
+    private ste.ai.viber.usage.ChatUsage shownUsage;
 
     private void routePromptToActiveChat() {
         final ChatCanvas.ChatColumn active = conversation.activeChat();
@@ -230,6 +245,26 @@ public class MainAppController implements Constants {
         if (active != routedColumn && (active == null || active.data() != null)) {
             routedColumn = active;
             conversationManager.select(conversation.selectedChat());
+        }
+    }
+
+    // the label below the radial follows the usage of the selected chat
+    private void showSelectedChatUsage() {
+        final ste.ai.viber.usage.ChatUsage usage = conversation.usageOf(conversation.selectedChat());
+        if (usage == shownUsage) {
+            return;
+        }
+        shownUsage = usage;
+        usageContext.textProperty().unbind();
+        usageIn.textProperty().unbind();
+        usageOut.textProperty().unbind();
+        usageTooltip.textProperty().unbind();
+        usageBox.setVisible(usage != null);
+        if (usage != null) {
+            usageContext.textProperty().bind(usage.contextValueProperty());
+            usageIn.textProperty().bind(usage.inputValueProperty());
+            usageOut.textProperty().bind(usage.outputValueProperty());
+            usageTooltip.textProperty().bind(usage.detailsProperty());
         }
     }
 
@@ -245,6 +280,12 @@ public class MainAppController implements Constants {
         promptTarget.setPadding(new javafx.geometry.Insets(4, 10, 0, RADIAL_SIZE + 20));
         this.conversation.onChange(this::updatePromptTarget);
         this.conversation.onChange(this::routePromptToActiveChat);
+        this.conversation.onChange(this::showSelectedChatUsage);
+        javafx.scene.control.Tooltip.install(usageBox, usageTooltip);
+        usageBox.setMaxWidth(RADIAL_SIZE + 10);
+        usageBox.setVisible(false);
+        javafx.scene.layout.VBox.setMargin(usageBox, new javafx.geometry.Insets(0, 0, 0, 10));
+        showSelectedChatUsage();
         this.conversation.newChatHandler(this::startNewChat);
         updatePromptTarget();
         inputArea.getChildren().addListener((ListChangeListener<Node>) change -> updateAskToolLayout());

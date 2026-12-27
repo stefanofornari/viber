@@ -26,7 +26,10 @@ This document defines the development framework and workflow for the Quick Quest
 - Use TestFX for JavaFX UI tests.
 - Support headless execution for automated test runs.
 - Use AssertJ BDD assertions with `then()`.
-- Use WireMock to stub external HTTP endpoints; tests must not depend on real network services or live sites.
+
+## Web access and web access mocking
+- Whenever an HTTP client is needed to fetch a URL, prefer JDK HttpClient over otehr libraries and implementations
+- If mocking a URL is needed and JDK HTTP Client is used, use xtest's mocking capabilities as described in library/xtest/HOWTOStubHttpClient.md
 
 ## Build and Execution
 - Use Maven as the build tool.

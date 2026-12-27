@@ -67,7 +67,20 @@
                     <children>
                         <HBox fx:id="promptRow" spacing="10.0" styleClass="prompt-row" alignment="TOP_LEFT" VBox.vgrow="ALWAYS">
                             <children>
-                                <StackPane fx:id="radialSlot" styleClass="radial-slot" />
+                                <VBox fx:id="radialColumn" spacing="10.0">
+                                    <children>
+                                        <StackPane fx:id="radialSlot" styleClass="radial-slot" />
+                                        <VBox fx:id="usageBox" styleClass="usage-box">
+                                            <children>
+                                                <Label text="Context" styleClass="usage-title" />
+                                                <Label fx:id="usageContext" styleClass="usage-value" />
+                                                <Label text="Token usage" styleClass="usage-title, usage-group" />
+                                                <Label fx:id="usageIn" styleClass="usage-value" />
+                                                <Label fx:id="usageOut" styleClass="usage-value" />
+                                            </children>
+                                        </VBox>
+                                    </children>
+                                </VBox>
                                 <TextArea fx:id="prompt" promptText="Type a prompt..." prefRowCount="4" wrapText="true" styleClass="text-normal" HBox.hgrow="ALWAYS" />
                                 <VBox fx:id="promptActions" styleClass="prompt-actions" spacing="4.0" minWidth="200.0" prefWidth="200.0" maxWidth="200.0" alignment="TOP_LEFT">
                                     <children>

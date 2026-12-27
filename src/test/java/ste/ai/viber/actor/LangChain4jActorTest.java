@@ -531,4 +531,89 @@ class LangChain4jActorTest {
 
         then(chat.tokenUsage()).isNull();
     }
+
+    @Test
+    void chat_accumulates_token_usage_across_exchanges() {
+        DummyStreamingChatModel model = new DummyStreamingChatModel();
+        model.tokenUsage = new TokenUsage(10, 20, 30);
+        LangChain4jActor actor = new LangChain4jActor(model, List.of(new InputTool()), "system");
+
+        Chat chat = new Chat(new PromptMessage("hi"));
+        actor.chat(chat, m -> {});
+        chat.addMessage(new PromptMessage("again"));
+        actor.chat(chat, m -> {});
+
+        then(chat.tokenUsage().inputTokenCount()).isEqualTo(20);
+        then(chat.tokenUsage().outputTokenCount()).isEqualTo(40);
+        then(chat.tokenUsage().totalTokenCount()).isEqualTo(60);
+        then(chat.tokenUsage().contextTokenCount()).isEqualTo(10);
+    }
+
+    @Test
+    void chat_counts_intermediate_tool_loop_responses_once() {
+        ToolLoopUsageModel model = new ToolLoopUsageModel(
+            new TokenUsage(100, 5, 105), new TokenUsage(150, 40, 190));
+        LangChain4jActor actor = new LangChain4jActor(model, List.of(new EchoTool()), "system");
+
+        Chat chat = new Chat(new PromptMessage("hi"));
+        List<Integer> totals = new ArrayList<>();
+        chat.addTokenUsageListener(c -> safeAdd(totals, c));
+        actor.chat(chat, m -> {});
+
+        then(chat.tokenUsage().inputTokenCount()).isEqualTo(250);
+        then(chat.tokenUsage().outputTokenCount()).isEqualTo(45);
+        then(chat.tokenUsage().totalTokenCount()).isEqualTo(295);
+        then(chat.tokenUsage().contextTokenCount()).isEqualTo(150);
+        then(totals).containsSubsequence(105, 295);
+    }
+
+    @Test
+    void chat_remembers_the_model_name_of_the_response() {
+        ToolLoopUsageModel model = new ToolLoopUsageModel(
+            new TokenUsage(1, 1, 2), new TokenUsage(2, 1, 3));
+        LangChain4jActor actor = new LangChain4jActor(model, List.of(new EchoTool()), "system");
+
+        Chat chat = new Chat(new PromptMessage("hi"));
+        actor.chat(chat, m -> {});
+
+        then(chat.modelName()).isEqualTo("gpt-4o");
+    }
+
+    private static void safeAdd(List<Integer> totals, Chat chat) {
+        if (chat.tokenUsage() != null && !totals.contains(chat.tokenUsage().totalTokenCount())) {
+            totals.add(chat.tokenUsage().totalTokenCount());
+        }
+    }
+
+    private static class ToolLoopUsageModel extends ControlledStreamingChatModel {
+        private final TokenUsage toolStep;
+        private final TokenUsage finalStep;
+        private int requestCount;
+
+        ToolLoopUsageModel(TokenUsage toolStep, TokenUsage finalStep) {
+            super(List.of(), "");
+            this.toolStep = toolStep;
+            this.finalStep = finalStep;
+        }
+
+        @Override
+        public void chat(ChatRequest chatRequest, StreamingChatResponseHandler handler) {
+            boolean first = requestCount++ == 0;
+            AiMessage message = first
+                ? AiMessage.from(ToolExecutionRequest.builder().id("1").name("echo").arguments("{}").build())
+                : AiMessage.from("done");
+            handler.onCompleteResponse(ChatResponse.builder()
+                .aiMessage(message)
+                .modelName("gpt-4o")
+                .tokenUsage(first ? toolStep : finalStep)
+                .build());
+        }
+    }
+
+    public static class EchoTool implements ste.llm.tools.Tool {
+        @dev.langchain4j.agent.tool.Tool("Echoes")
+        public String echo() {
+            return "echo";
+        }
+    }
 }

@@ -515,6 +515,20 @@
 /*******************************************************************************
    Radial mode selector
 *******************************************************************************/
+.usage-box .label {
+    -fx-font-size: 11px;
+    -fx-text-fill: -color-fg-muted;
+}
+
+.usage-box .usage-title {
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-fg-default;
+}
+
+.usage-box .usage-group {
+    -fx-padding: 6px 0 0 0;
+}
+
 .radial-slot {
     -fx-padding: 10px 0 0 10px;
 }
@@ -590,7 +604,21 @@
 }
 
 .memory-bar {
+    -fx-padding: 0;
+    -fx-indeterminate-bar-length: 0;
+}
+
+.memory-bar > .track {
+    -fx-background-color: derive(-fx-viber-color-bg, -6%);
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+}
+
+.memory-bar > .bar {
     -fx-background-color: -fx-viber-color-accent-3;
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+    -fx-padding: 3px;
 }
 
 .chat-actions {

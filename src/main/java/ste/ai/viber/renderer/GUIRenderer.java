@@ -97,6 +97,14 @@ public class GUIRenderer extends ChatCanvas implements Renderer, Safe {
         return conversationPaneController.chatOf(column);
     }
 
+    /**
+     * @param chat the chat, may be null
+     * @return the JavaFX view of the token usage of the chat, or null if chat is null
+     */
+    public ste.ai.viber.usage.ChatUsage usageOf(Chat chat) {
+        return conversationPaneController.usageOf(chat);
+    }
+
     public boolean isCommunicating(Chat chat) {
         return conversationPaneController.isCommunicating(chat);
     }

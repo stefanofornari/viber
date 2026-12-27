@@ -366,4 +366,55 @@ class GUIRendererTest extends org.testfx.framework.junit5.ApplicationTest {
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("message must not be null");
     }
+
+    @Test
+    void context_bar_follows_the_usage_of_its_chat() throws Exception {
+        GUIRenderer renderer = new GUIRenderer();
+        Chat first = new Chat(new PromptMessage("A"));
+        Chat second = new Chat(new PromptMessage("B"));
+        first.modelName("gpt-4o");
+        second.modelName("gpt-4o");
+        interact(() -> renderer.render(new Conversation().addChat(first).addChat(second)));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(renderer.chats().get(0).context()).isEqualTo(0.0);
+
+        Thread worker = new Thread(() -> {
+            first.tokenUsage(new ste.llm.chat.model.ChatTokenUsage(32000, 10, 32010, 32000));
+            second.tokenUsage(new ste.llm.chat.model.ChatTokenUsage(76800, 10, 76810, 76800));
+        });
+        worker.start();
+        worker.join();
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(renderer.chats().get(0).context()).isEqualTo(0.25);
+        then(renderer.chats().get(1).context()).isEqualTo(0.60);
+    }
+
+    @Test
+    void context_bar_is_hidden_for_a_model_with_unknown_limit() throws Exception {
+        GUIRenderer renderer = new GUIRenderer();
+        Chat chat = new Chat(new PromptMessage("A"));
+        chat.modelName("my-local-model");
+        interact(() -> renderer.render(new Conversation().addChat(chat)));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(renderer.chats().get(0).context()).isNegative();
+    }
+
+    @Test
+    void chat_usage_survives_a_rebuild_of_the_conversation() throws Exception {
+        GUIRenderer renderer = new GUIRenderer();
+        Chat chat = new Chat(new PromptMessage("A"));
+        Conversation conversation = new Conversation().addChat(chat);
+        interact(() -> renderer.render(conversation));
+        WaitForAsyncUtils.waitForFxEvents();
+        ste.ai.viber.usage.ChatUsage usage = renderer.usageOf(chat);
+
+        interact(() -> renderer.render(conversation));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(renderer.usageOf(chat)).isSameAs(usage);
+        then(renderer.usageOf(null)).isNull();
+    }
 }

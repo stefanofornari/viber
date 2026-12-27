@@ -393,4 +393,38 @@ class ChatCanvasTest extends org.testfx.framework.junit5.ApplicationTest {
         then(canvas.getVvalue()).isEqualTo(0);
         then(canvas.chats().get(0).moreBelow()).isTrue();
     }
+
+    @Test
+    void context_bar_is_hidden_until_a_fraction_is_known_without_shifting_the_layout() {
+        interact(() -> canvas.addChat("first", new Pane()));
+        final ChatCanvas.ChatColumn column = canvas.chats().get(0);
+        final javafx.scene.control.ProgressBar bar =
+            (javafx.scene.control.ProgressBar) canvas.lookup("#contextBar");
+
+        then(bar.isVisible()).isFalse();
+        then(bar.isManaged()).isTrue();
+
+        interact(() -> column.context(0.25, "ctx 32k / 128k (25%)"));
+
+        then(bar.isVisible()).isTrue();
+        then(bar.getProgress()).isEqualTo(0.25);
+        then(bar.getTooltip().getText()).isEqualTo("ctx 32k / 128k (25%)");
+        then(column.context()).isEqualTo(0.25);
+
+        interact(() -> column.context(-1, "ctx 1k"));
+
+        then(bar.isVisible()).isFalse();
+    }
+
+    @Test
+    void each_chat_has_its_own_context_bar() {
+        interact(() -> {
+            canvas.addChat("first", new Pane()).context(0.10, "a");
+            canvas.addChat("second", new Pane()).context(0.60, "b");
+        });
+
+        then(canvas.lookupAll("#contextBar"))
+            .extracting(n -> ((javafx.scene.control.ProgressBar) n).getProgress())
+            .containsExactly(0.10, 0.60);
+    }
 }

@@ -1,0 +1,41 @@
+#!/bin/sh
+
+# Viber
+# -----
+# Copyright (C) 2026 Stefano Fornari. Licensed under the GNU General Public
+# License, version 2 (see LICENSE).
+#
+# All Rights Reserved.  No use, copying or distribution of this
+# work may be made except in accordance with a valid license
+# agreement from Stefano Fornari.  This notice must be
+# included on all copies, modifications and derivatives of this
+# work.
+#
+# STEFANO FORNARI MAKES NO REPRESENTATIONS OR WARRANTIES ABOUT THE SUITABILITY
+# OF THE SOFTWARE, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+# THE IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+# PURPOSE, OR NON-INFRINGEMENT. STEFANO FORNARI SHALL NOT BE LIABLE FOR ANY
+# DAMAGES SUFFERED BY LICENSEE AS A RESULT OF USING, MODIFYING OR DISTRIBUTING
+# THIS SOFTWARE OR ITS DERIVATIVES.
+#
+# Downloads the public LiteLLM model registry and writes the context windows of
+# the chat models of the most used providers into the Viber data directory,
+# where Viber picks them up at the next start.
+#
+# usage: update-context-windows [--url URL] [--output FILE] [--providers p1,p2,...] [--families f1,f2,...]
+#
+
+scriptname=$(basename $0)
+scriptdir=$(cd $(dirname $0) && pwd)
+home=$(dirname "$scriptdir")
+
+. "$scriptdir/scriptutils"
+
+set_java
+set_classpath "$home/lib"
+
+JAVA_OPTS="-Djava.util.logging.config.file=$home/bin/logging.properties $JAVA_OPTS"
+
+load_config $scriptname
+
+exec $javacmd $JAVA_OPTS -cp "$CLASSPATH" ste.ai.viber.usage.ContextWindowsUpdater "$@"

@@ -404,6 +404,66 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
     }
 
     @Test
+    void usage_label_below_the_radial_shows_the_selected_chat_usage() throws Exception {
+        Chat first = new Chat(new PromptMessage("first"));
+        Chat second = new Chat(new PromptMessage("second"));
+        first.modelName("gpt-4o");
+        first.tokenUsage(new ste.llm.chat.model.ChatTokenUsage(54300, 4100, 58400, 42000));
+        second.modelName("my-local-model");
+        second.tokenUsage(new ste.llm.chat.model.ChatTokenUsage(5000, 10, 5010, 5000));
+        MainAppController controller = loadController(new Conversation().addChat(first).addChat(second), null);
+        WaitForAsyncUtils.waitForFxEvents();
+        StackPane radialSlot = controller.radialSlot;
+
+        then(controller.usageBox.getParent()).isSameAs(radialSlot.getParent());
+        then(((javafx.scene.layout.VBox) radialSlot.getParent()).getSpacing()).isPositive();
+        then(usageLines(controller)).containsExactly("Context", "5K tokens", "Token usage", "In: 5K tokens", "Out: 10 tokens");
+
+        interact(() -> controller.conversation.select(controller.conversation.chats().get(0)));
+
+        then(usageLines(controller)).containsExactly("Context", "42K tokens", "Token usage", "In: 54.3K tokens", "Out: 4.1K tokens");
+        then(controller.usageTooltip.getText()).contains("54300", "128000");
+    }
+
+    @Test
+    void usage_titles_are_bold() {
+        MainAppController controller = loadController(new Conversation().addChat(new Chat(new PromptMessage("first"))), null);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(controller.usageBox.getChildren())
+            .filteredOn(n -> ((Label) n).getText().equals("Context") || ((Label) n).getText().equals("Token usage"))
+            .hasSize(2)
+            .allSatisfy(n -> then(n.getStyleClass()).contains("usage-title"));
+    }
+
+    private List<String> usageLines(MainAppController controller) {
+        return controller.usageBox.getChildren().stream().map(n -> ((Label) n).getText()).toList();
+    }
+
+    @Test
+    void usage_label_updates_live_from_a_worker_thread() throws Exception {
+        Chat chat = new Chat(new PromptMessage("first"));
+        MainAppController controller = loadController(new Conversation().addChat(chat), null);
+        WaitForAsyncUtils.waitForFxEvents();
+        then(usageLines(controller)).containsExactly("Context", "0 tokens", "Token usage", "In: 0 tokens", "Out: 0 tokens");
+
+        Thread worker = new Thread(() -> chat.tokenUsage(new ste.llm.chat.model.ChatTokenUsage(10, 20, 30, 10)));
+        worker.start();
+        worker.join();
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(usageLines(controller)).containsExactly("Context", "10 tokens", "Token usage", "In: 10 tokens", "Out: 20 tokens");
+    }
+
+    @Test
+    void usage_label_is_empty_for_an_empty_chat() {
+        MainAppController controller = loadController(new Conversation(), null);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(controller.usageBox.isVisible()).isFalse();
+    }
+
+    @Test
     void prompt_area_tells_which_chat_receives_the_prompt() {
         Conversation conversation = new Conversation()
             .addChat(new Chat(new PromptMessage("first")))
@@ -712,7 +772,8 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
         StackPane radialSlot = (StackPane) controller.getRoot().lookup("#radialSlot");
         RadialMenu radial = radialMenu(controller);
 
-        then(promptRow.getChildren().get(0)).isSameAs(radialSlot);
+        then(promptRow.getChildren().get(0)).isSameAs(radialSlot.getParent());
+        then(((javafx.scene.layout.VBox) radialSlot.getParent()).getChildren().get(0)).isSameAs(radialSlot);
         then(promptRow.getChildren().get(1)).isInstanceOf(TextArea.class);
         then(radialSlot.getChildren().get(0)).isSameAs(radial);
         then(radial.labels()).extracting(javafx.scene.text.Text::getText)
@@ -2033,7 +2094,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
 
         VBox actions = (VBox) controller.getRoot().lookup("#promptActions");
 
-        then(controller.promptRow.getChildren()).containsExactly(controller.radialSlot, controller.prompt, actions);
+        then(controller.promptRow.getChildren()).containsExactly(controller.radialSlot.getParent(), controller.prompt, actions);
         then(actions.getChildren()).extracting(node -> ((Button) node).getText())
             .containsExactly("Send", "Summarize", "Summarize in a new Chat", "New Chat");
         then(actions.getChildren()).extracting(Node::getId)

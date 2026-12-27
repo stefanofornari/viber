@@ -1,0 +1,6 @@
+{
+  "sample_spec": { "max_input_tokens": "max input tokens, if the provider specifies it" },
+  "gpt-4o": { "max_input_tokens": 128000, "max_output_tokens": 16384, "max_tokens": 4096 },
+  "openai/gpt-4.1": { "max_input_tokens": 1047576 },
+  "some-model": { "max_tokens": 4096 }
+}

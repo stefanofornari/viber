@@ -1,5 +1,9 @@
 package ste.ai.viber.renderer;
 
+import java.util.Map;
+import ste.ai.viber.usage.ChatUsage;
+import ste.ai.viber.usage.ContextWindows;
+
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Set;
@@ -29,6 +33,8 @@ public class ConversationPaneController implements Safe {
     private final ChatCanvas canvas;
     private Predicate<Chat> forgetHandler;
     private final Set<Chat> communicating = Collections.newSetFromMap(new IdentityHashMap<>());
+    private final Map<Chat, ChatUsage> usages = new IdentityHashMap<>();
+    private final ContextWindows contextWindows = new ContextWindows();
 
     /**
      * @param canvas the canvas that shows the chats
@@ -62,6 +68,30 @@ public class ConversationPaneController implements Safe {
     private void setUp(ChatCanvas.ChatColumn column, Chat chat) {
         column.busy(chat != null && communicating.contains(chat));
         column.onForget(() -> confirmForget(chat, column));
+        safe(usageOf(chat), usage -> showContext(column, usage));
+    }
+
+    // the bar follows the usage of the chat while the column shows it
+    private void showContext(ChatCanvas.ChatColumn column, ChatUsage usage) {
+        final Runnable refresh = () -> {
+            if (column.data() instanceof ChatEntry entry && usages.get(entry.chat()) == usage) {
+                column.context(usage.contextFraction(), usage.contextText());
+            }
+        };
+        usage.contextTextProperty().addListener((o, was, now) -> refresh.run());
+        usage.contextFractionProperty().addListener((o, was, now) -> refresh.run());
+        refresh.run();
+    }
+
+    /**
+     * Returns the JavaFX view of the token usage of a chat, created the first
+     * time it is asked and kept while the chat is not forgotten.
+     *
+     * @param chat the chat, may be null
+     * @return the usage of the chat, or null if chat is null
+     */
+    public ChatUsage usageOf(Chat chat) {
+        return (chat == null) ? null : usages.computeIfAbsent(chat, c -> new ChatUsage(c, contextWindows));
     }
 
     /**
@@ -133,6 +163,7 @@ public class ConversationPaneController implements Safe {
             if (FORGET_BUTTON.equals(confirmation.getResult())
                 && (chat == null || forgetHandler == null || forgetHandler.test(chat))) {
                 canvas.remove(column);
+                safe(usages.remove(chat), ChatUsage::dispose);
             }
         });
         confirmation.show();
