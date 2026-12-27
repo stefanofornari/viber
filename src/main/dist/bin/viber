@@ -42,5 +42,22 @@ JAVA_OPTS="-Djava.util.logging.config.file=$home/bin/logging.properties --module
 #
 load_config $scriptname
 
+#
+# With a Wayland session and an Intel GPU, the OpenGL (es2) pipeline of JavaFX
+# makes the whole desktop lag while something is animating: use the software
+# pipeline. An explicit prism.order (in JAVA_OPTS or JAVA_TOOL_OPTIONS) wins.
+#
+case "$JAVA_OPTS $JAVA_TOOL_OPTIONS" in
+    *-Dprism.order=*)
+        ;;
+    *)
+        if [ "$(uname -s)" = "Linux" ] && [ -n "$WAYLAND_DISPLAY" ] \
+            && grep -qs 0x8086 /sys/class/drm/card*/device/vendor
+        then
+            export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }-Dprism.order=sw"
+        fi
+        ;;
+esac
+
 exec 2>&1
 exec $uidcmd $javacmd $JAVA_OPTS -cp "$CLASSPATH" -Duser.dir="$(pwd)" ste.ai.viber.Main "$@"
