@@ -60,7 +60,7 @@ Values are updated every time LangChain4j reports a token usage, including inter
 ## Technical Context & Infrastructure
 * **Development Toolchain**: Java, JavaFX, LangChain4j, Maven, JUnit 5, TestFX, AssertJ, TDD workflow.
 * **Target Systems/Platforms**: ViberFX standalone desktop application.
-* **Related stories**: `stories/actor/US-000013/US-000013.md`, `stories/ui/US-000060/US-000060.md`, `stories/ui/US-000077/US-000077.md`.
+* **Related stories**: `stories/actor/US-000013/US-000013.md`, `stories/ui/US-000060/US-000060.md`, `stories/ui/chat/US-000077/US-000077.md`.
 * **Project Reference Docs**:
   - Coding Standard: `project/coding_standard.md`
   - Development Framework: `project/development_framework.md`

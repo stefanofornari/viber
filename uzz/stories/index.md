@@ -19,27 +19,17 @@ This index lists the user stories derived from `stories/scope.md`.
 | [US-000006](ui/US-000006/US-000006.md) | CLI Interface | DONE |
 | [US-000009](ui/US-000009/US-000009.md) | NetBeans Module | TODO |
 | [US-000012](ui/US-000012/US-000012.md) | Streaming CLI Rendering | DONE |
-| [US-000014](ui/US-000014/US-000014.md) | JavaFX Conversation Output Rendering | DONE |
 | [US-000015](ui/US-000015/US-000015.md) | CLI-triggered JavaFX Conversation Rendering | DONE |
 | [US-000018](ui/US-000018/US-000018.md) | ViberFX Standalone Application Entry Point | DONE |
 | [US-000019](ui/US-000019/US-000019.md) | GUI Prompt Input Area | DONE |
 | [US-000020](ui/US-000020/US-000020.md) | New Chat GUI Action | DONE |
 | [US-000021](ui/menu/US-000021/US-000021.md) | Actor Selection Menu | DONE |
 | [US-000022](ui/menu/US-000022/US-000022.md) | Actor Settings Configuration | TODO |
-| [US-000030](ui/US-000030/US-000030.md) | Tool Invocation and Execution Result Rendering | DONE |
-| [US-000042](ui/US-000042/US-000042.md) | Scroll Chat Content with the Mouse Wheel | DONE |
-| [US-000043](ui/US-000043/US-000043.md) | Scroll Focused Chat Content with the Keyboard | TODO |
 | [US-000060](ui/US-000060/US-000060.md) | Radial Workflow Mode Selector | DONE |
-| [US-000061](ui/US-000061/US-000061.md) | Close and Archive a Chat | WIP |
-| [US-000062](ui/US-000062/US-000062.md) | Confirm and Forget a Chat | WIP |
 | [US-000063](ui/US-000063/US-000063.md) | Status Line with Project Name and Working Directory | WIP |
-| [US-000077](ui/US-000077/US-000077.md) | Chat Activity Indicator in the Chat Tab | DONE |
-| [US-000078](ui/US-000078/US-000078.md) | Confirm and Stop an Active Chat Response | DONE |
-| [US-000079](ui/US-000079/US-000079.md) | Stop a Tool-Mediated Chat Interaction | DONE |
 | [US-000081](ui/menu/US-000081/US-000081.md) | Quit Application with Keyboard Shortcut and Menu Item | DONE |
 | [US-000082](ui/menu/US-000082/US-000082.md) | About Dialog | DONE |
 | [US-000083](ui/US-000083/US-000083.md) | Preserve Conversation Context When Switching Activities | DONE |
-| [US-000084](ui/US-000084/US-000084.md) | Show a New Messages Indicator When Scrolled Up | DONE |
 | [US-000085](ui/prompt-history/US-000085/US-000085.md) | Persist Prompt History to Disk | DONE |
 | [US-000087](ui/prompt-history/US-000087/US-000087.md) | Navigate Prompt History with Ctrl+Arrow Keys in ViberFX | DONE |
 | [US-000097](ui/US-000097/US-000097.md) | SoundPlayer Core Service | TODO |
@@ -55,6 +45,21 @@ This index lists the user stories derived from `stories/scope.md`.
 | [US-000109](ui/menu/US-000109/US-000109.md) | See the Domain of a Story in the Editor | DONE |
 | [US-000110](ui/menu/US-000110/US-000110.md) | Start a New User Story from the Uzzo Menu | DONE |
 | [US-000111](ui/menu/US-000111/US-000111.md) | Save a New Story into Its Domain | DONE |
+
+### ui/chat
+
+| ID | Title | Status |
+|----|-------|--------|
+| [US-000014](ui/chat/US-000014/US-000014.md) | JavaFX Conversation Output Rendering | DONE |
+| [US-000030](ui/chat/US-000030/US-000030.md) | Tool Invocation and Execution Result Rendering | DONE |
+| [US-000042](ui/chat/US-000042/US-000042.md) | Scroll Chat Content with the Mouse Wheel | DONE |
+| [US-000043](ui/chat/US-000043/US-000043.md) | Scroll Focused Chat Content with the Keyboard | TODO |
+| [US-000061](ui/chat/US-000061/US-000061.md) | Close and Archive a Chat | WIP |
+| [US-000062](ui/chat/US-000062/US-000062.md) | Confirm and Forget a Chat | WIP |
+| [US-000077](ui/chat/US-000077/US-000077.md) | Chat Activity Indicator in the Chat Tab | DONE |
+| [US-000078](ui/chat/US-000078/US-000078.md) | Confirm and Stop an Active Chat Response | DONE |
+| [US-000079](ui/chat/US-000079/US-000079.md) | Stop a Tool-Mediated Chat Interaction | DONE |
+| [US-000084](ui/chat/US-000084/US-000084.md) | Show a New Messages Indicator When Scrolled Up | DONE |
 
 ### ui/usage
 
@@ -162,7 +167,8 @@ This index lists the user stories derived from `stories/scope.md`.
 
 - [Scope Overview](scope.md)
 - [UzzoMCP Feature Scope](mcp/scope.md)
-- [Chat UI Feature Scope: Scrolling, Radial Phase Selector, Chat Tab Lifecycle, Status Line, and Conversation Interruption](ui/scope.md)
+- [UI Feature Scope: Radial Phase Selector, Status Line, Prompt History, and Sound Notification](ui/scope.md)
+- [Chat Feature Scope: Scrolling, Tab Lifecycle, and Conversation Interruption](ui/chat/scope.md)
 - [Prompt History Feature Scope](ui/prompt-history/scope.md)
 - [Prompt Actions Feature Scope](ui/prompt-actions/scope.md)
 - [Scope Phase Feature](scope/scope.md)

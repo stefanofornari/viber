@@ -1,0 +1,85 @@
+# Feature: Viber Chat — Scrolling, Tab Lifecycle, and Conversation Interruption
+
+## Overall Description
+
+How a chat is shown and handled in Viber's JavaFX interface.
+
+**Scrolling** — enable scrolling in Viber's shared JavaFX chat renderer, used by both the standalone application and host applications embedding it. Mouse-wheel input scrolls content under the pointer first; when nested message content has reached its limit, a later wheel event can scroll the outer chat. Keyboard input scrolls the focused element.
+
+**Chat tab lifecycle** — each chat tab title has separate small icon buttons for closing and archiving the conversation or closing and forgetting it. Archiving retains the complete conversation for future resumption. Forgetting requires confirmation and permanently discards the conversation. Finding and resuming archived conversations is outside this feature.
+
+**Conversation interruption** — while an LLM-backed chat is communicating in the standalone ViberFX window, pressing Escape from the chat or prompt input opens a compact, undecorated modal confirmation. The user can dismiss it or stop the selected chat. Stopping is per chat, preserves partial model output, clears unanswered AskTools questions, and hides that chat's activity indicator. It prevents further model requests and tool invocations for that interaction. A tool already executing may finish, but its result must not continue the LLM interaction.
+
+Prompt processing runs on a worker thread; UI state changes run on the JavaFX Application Thread. Cancellation must be coordinated safely across those threads and must release the worker without relying on LangChain4j's normal completion callback. LangChain4j's `StreamingHandle.cancel()` is best-effort: it is supplied through context callbacks, cancellation prevents further callbacks, and support depends on the streaming model. Viber must stop its own processing even when the handle is not yet available or the model cannot cancel upstream generation.
+
+## In-Scope Capabilities
+
+* **Chat Scrolling**:
+  - [ ] Vertical wheel input over the chat scrolls the chat content without requiring scrollbar operation.
+  - [ ] Horizontal wheel input scrolls horizontally only when the relevant chat or message content has horizontal overflow; otherwise, it is ignored.
+  - [ ] When the pointer is over scrollable content inside a message, wheel input scrolls that content first.
+  - [ ] If nested message content is at its limit, it does not pass that wheel event to the outer chat. A subsequent wheel event scrolls the outer chat if it can still scroll in that direction.
+  - [ ] Arrow keys scroll the focused element in the corresponding direction when it can scroll that way.
+  - [ ] Page Up and Page Down scroll the focused element vertically when it can scroll.
+  - [ ] When new chat content arrives while the user is scrolled up, show a persistent “New messages” indicator with a down arrow at the bottom-right of the pane; selecting it scrolls to the bottom and resumes automatic following.
+  - [ ] Apply the behavior in the shared JavaFX chat renderer, including embedded use.
+
+* **Chat Tab Lifecycle**:
+  - [ ] Each chat tab title contains separate small icon buttons for “Close and archive” and “Close and forget,” using the existing AtlantaFX framework and icon set.
+  - [ ] “Close and archive” closes the tab and retains the complete conversation in storage so it can be fully resumed by a future feature.
+  - [ ] “Close and forget” displays a confirmation warning that the conversation will be completely discarded.
+  - [ ] Declining or dismissing the confirmation leaves the tab and conversation unchanged.
+  - [ ] Confirming “Close and forget” closes the tab and discards an unarchived conversation from memory.
+  - [ ] Confirming “Close and forget” for a previously archived conversation closes the tab and discards it from storage.
+
+* **Conversation Interruption**:
+  - [ ] In the standalone ViberFX main window, pressing Escape in the chat content or prompt input while the selected chat is communicating opens a compact, owner-modal dialog without window decorations.
+  - [ ] The dialog tells the user to press Enter to stop the current chat and provides “never mind” and “stop conversation” buttons.
+  - [ ] “never mind” closes the dialog without changing the interaction; Enter and “stop conversation” stop the selected chat.
+  - [ ] Escape while no chat is communicating does not open the dialog.
+  - [ ] Apply cancellation to all LLM-backed modes in the standalone application (LangChain4j, Scope, Story, and Code); Manual, CLI, Dev Mode, and embedded JavaFX interactions are not included.
+  - [ ] Stop only the selected chat and leave other chats' active interactions unchanged.
+  - [ ] Cancel the LangChain4j stream through its cancellation handle when available, without blocking the JavaFX Application Thread.
+  - [ ] Stop Viber-side processing even when the cancellation handle is not yet available or the configured model does not support cancellation; upstream generation cancellation is best-effort.
+  - [ ] Release the waiting worker without relying on LangChain4j's normal completion or error callback.
+  - [ ] Prevent further LLM requests, new tool invocations, and streamed transcript updates for the stopped interaction, including automatic follow-up turns after tool execution.
+  - [ ] Allow already-running tools to finish, but do not use their results to continue the LLM interaction or append late messages after cancellation.
+  - [ ] Cancel and remove unanswered AskTools questions so the actor is no longer waiting for input.
+  - [ ] Preserve partial response and thought text already received, including buffered trailing fragments; do not report user cancellation as an LLM error.
+  - [ ] Hide the activity indicator for the stopped chat without changing the activity state of other chats.
+
+## Out-of-Scope / Future Enhancements
+
+* Keyboard scrolling outside the chat renderer.
+* Changes to scrollbar appearance or behavior beyond supporting wheel scrolling.
+* Automatically scrolling to the newest message when the user has scrolled away from the bottom, except when the user selects the new messages indicator.
+* Kinetic/inertial scrolling.
+* Scrolling behavior changes to the CLI or other non-JavaFX interfaces.
+* Providing an interface to discover, browse, reopen, or resume archived conversations.
+* Restoring a conversation after it has been forgotten.
+* Cancelling CLI, embedded JavaFX, or Dev Mode interactions.
+* Forcefully interrupting arbitrary tools already executing or rolling back their side effects.
+* Guaranteeing provider-side cancellation when the streaming model does not support it; Viber-side cancellation remains required.
+
+## Technical Context & Infrastructure
+
+* **Development Toolchain**: Java 21, JavaFX 23.0.2, CommonsFX, AtlantaFX, Maven, JUnit 5, TestFX, AssertJ, TDD-oriented workflow
+* **Target Systems/Platforms**: Standalone ViberFX desktop UI (chat tab lifecycle, conversation interruption); shared JavaFX chat renderer including host applications embedding it (scrolling)
+* **Project Reference Docs**:
+  - Coding Standard: `uzz/project/coding_standard.md`
+  - Development Framework: `uzz/project/development_framework.md`
+  - LangChain4j `StreamingHandle`: https://docs.langchain4j.dev/apidocs/dev/langchain4j/model/chat/response/StreamingHandle.html
+  - LangChain4j `TokenStream`: https://docs.langchain4j.dev/apidocs/dev/langchain4j/service/TokenStream.html
+  - LangChain4j AI Services: https://docs.langchain4j.dev/tutorials/ai-services/
+
+### Keywords
+- javafx
+- chat
+- scrolling
+- mouse-wheel
+- keyboard
+- chat-tabs
+- archive
+- forget
+- conversation-interruption
+- cancellation
