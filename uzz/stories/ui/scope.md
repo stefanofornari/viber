@@ -4,7 +4,7 @@
 
 Improvements to Viber's JavaFX chat interface.
 
-**Chat** — scrolling, chat tab lifecycle and conversation interruption. See [chat/scope.md](chat/scope.md).
+**Chat** — scrolling, chat tab lifecycle, conversation interruption and message actions. See [chat/scope.md](chat/scope.md).
 
 **Radial phase selector** — the standalone ViberFX main window has a permanently visible radial control immediately to the left of the prompt input. The control exposes the workflow modes Scope, Story, Code, and Explore as radial wedges around a central hub, providing a direct alternative to selecting actors from the Actor menu. The radial is inline with the prompt `TextArea`, its overall diameter matches the input area height, and it occupies a fixed circular slot that never widens the input area. The central hub shows the active mode and a neutral indicator when a non-radial actor (Manual or LLM) is active. Selecting a wedge has exact behavioral parity with the corresponding menu action.
 
@@ -23,7 +23,7 @@ Improvements to Viber's JavaFX chat interface.
 ## In-Scope Capabilities
 
 * **Chat**:
-  - [ ] [Chat feature scope](chat/scope.md): scrolling, tab lifecycle and conversation interruption
+  - [ ] [Chat feature scope](chat/scope.md): scrolling, tab lifecycle, conversation interruption and message actions
 
 * **Radial Phase Selector**:
   - [ ] Render a permanently visible radial control immediately left of the prompt `TextArea` in the standalone ViberFX main window.
@@ -32,7 +32,7 @@ Improvements to Viber's JavaFX chat interface.
   - [ ] Map Scope to the existing `switchToScopeActor()` behavior, Story to `switchToStoryActor()`, Code to `switchToCodingActor()`, and Explore to the same behavior as the Actor menu's LLM option (`switchToLangChain4jActor()`).
   - [ ] Treat Explore as a label/alias for the existing LLM actor; do not introduce a separate ExploreActor implementation.
   - [ ] Keep all wedges visible at all times; there is no collapse/expand trigger.
-  - [ ] Implement the control with `fx-radial-menu` (`RadialMenu`, `MenuItem`, selection callback) per `uzz/library/fx-radial-menu.md`.
+  - [ ] Implement the control with `fx-radial-menu` (`RadialMenu`, `MenuItem`, selection callback) per `uzz/library/ste-fx-controls/README.md`.
   - [ ] Show the active mode in the central hub: Scope, Story, Code, or Explore; show a neutral indicator when the active actor was selected from the Actor menu as Manual or LLM.
   - [ ] Highlight the active wedge when Scope, Story, Code, or Explore was selected from the radial; clear the radial highlight when the actor is switched from the Actor menu.
   - [ ] Keep radial state synchronized when the actor is switched through the existing Actor menu.
@@ -125,7 +125,7 @@ Improvements to Viber's JavaFX chat interface.
 * **Project Reference Docs**:
   - Coding Standard: `uzz/project/coding_standard.md`
   - Development Framework: `uzz/project/development_framework.md`
-  - Radial Menu Component: `uzz/library/fx-radial-menu.md`
+  - Radial Menu Component: `uzz/library/ste-fx-controls/README.md`
 
 ### Keywords
 - javafx

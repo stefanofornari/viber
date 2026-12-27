@@ -60,6 +60,7 @@ This index lists the user stories derived from `stories/scope.md`.
 | [US-000078](ui/chat/US-000078/US-000078.md) | Confirm and Stop an Active Chat Response | DONE |
 | [US-000079](ui/chat/US-000079/US-000079.md) | Stop a Tool-Mediated Chat Interaction | DONE |
 | [US-000084](ui/chat/US-000084/US-000084.md) | Show a New Messages Indicator When Scrolled Up | DONE |
+| [US-000115](ui/chat/US-000115/US-000115.md) | Copy a Message from Its Pane | TODO |
 
 ### ui/usage
 
@@ -168,7 +169,7 @@ This index lists the user stories derived from `stories/scope.md`.
 - [Scope Overview](scope.md)
 - [UzzoMCP Feature Scope](mcp/scope.md)
 - [UI Feature Scope: Radial Phase Selector, Status Line, Prompt History, and Sound Notification](ui/scope.md)
-- [Chat Feature Scope: Scrolling, Tab Lifecycle, and Conversation Interruption](ui/chat/scope.md)
+- [Chat Feature Scope: Scrolling, Tab Lifecycle, Conversation Interruption, and Message Actions](ui/chat/scope.md)
 - [Prompt History Feature Scope](ui/prompt-history/scope.md)
 - [Prompt Actions Feature Scope](ui/prompt-actions/scope.md)
 - [Scope Phase Feature](scope/scope.md)

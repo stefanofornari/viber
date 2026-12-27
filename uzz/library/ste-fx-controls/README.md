@@ -1,6 +1,9 @@
-# fx-radial-menu
+# ste-fx-controls
 
-A reusable JavaFX radial menu component with AtlantaFX theming support.
+A set of reusable JavaFX components:
+
+- [`RadialMenu`](#radialmenu): a radial menu with AtlantaFX theming support
+- [`ActionTitledPane`](#actiontitledpane): a `TitledPane` with action nodes in its title
 
 ## Quick Start
 
@@ -9,12 +12,12 @@ A reusable JavaFX radial menu component with AtlantaFX theming support.
 ```xml
 <dependency>
     <groupId>com.github.stefanofornari</groupId>
-    <artifactId>fx-radial-menu</artifactId>
+    <artifactId>ste-fx-controls</artifactId>
     <version>0.0.0-SNAPSHOT</version>
 </dependency>
 ```
 
-The control only needs `javafx-graphics`. AtlantaFX is not pulled in transitively: add `atlantafx-base` yourself if you want to use the AtlantaFX integration theme.
+The library depends on `javafx-controls`. AtlantaFX is not pulled in transitively: add `atlantafx-base` yourself if you want to use the AtlantaFX integration theme.
 
 ### Basic Usage
 
@@ -70,6 +73,8 @@ Extends `Pane`. Renders menu items as wedge-shaped segments around a central hub
 |--------|-------------|-------------|
 | `setSelectionCallback(MenuItemSelectionCallback callback)` | `void` | Sets or updates the selection callback |
 | `selectedItem()` | `MenuItem<?>` | Returns the currently selected item (null if none) |
+| `select(MenuItem<?>)` | `void` | Programmatically selects an item for visuals only, without firing the selection callback; `null` clears the selection |
+| `clearSelection()` | `void` | Clears the visual selection without firing the selection callback |
 | `items()` | `ObservableList<MenuItem<?>>` | Returns the list of menu items |
 | `labels()` | `ObservableList<Text>` | Returns a read-only view of the label text nodes, in item order |
 | `diameterProperty()` | `DoubleProperty` | Overall circular footprint (default `270`); bindable |
@@ -251,21 +256,54 @@ public class MyApp extends Application {
 }
 ```
 
-### Available AtlantaFX Themes (base module)
+## ActionTitledPane
 
-| Theme Class | Variant |
-|-------------|---------|
-| `PrimerLight` | Light (default GitHub-like) |
-| `PrimerDark` | Dark |
-| `Dracula` | Dark (popular community theme) |
-| `CupertinoLight` | Light (macOS-like) |
-| `CupertinoDark` | Dark (macOS-like) |
-| `NordLight` | Light (Nord color palette) |
-| `NordDark` | Dark (Nord color palette) |
+A `TitledPane` with action nodes on the right of its title. The actions stay available when the pane is collapsed, and using them does not expand or collapse it. A title that does not fit is truncated.
 
-See [AtlantaFX themes documentation](https://mkpaz.github.io/atlantafx/) for complete list.
+### Java
+
+```java
+import ste.fx.control.actiontitledpane.ActionTitledPane;
+
+Button copy = new Button("Copy");
+copy.setOnAction(e -> System.out.println("copy"));
+
+ActionTitledPane pane = new ActionTitledPane();
+pane.setText("Reply");
+pane.setContent(new Label("Hello"));
+pane.actions().add(copy);
+```
+
+`actions()` is a live `ObservableList<Node>`: nodes added or removed are shown at once, in list order.
+
+### FXML
+
+```xml
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import ste.fx.control.actiontitledpane.ActionTitledPane?>
+
+<ActionTitledPane text="Reply" xmlns:fx="http://javafx.com/fxml/1">
+   <actions>
+      <Button text="Copy"/>
+   </actions>
+   <content>
+      <Label text="Hello"/>
+   </content>
+</ActionTitledPane>
+```
+
+`<actions>` works through `getActions()`, an alias of `actions()`.
+
+### Limits and styling
+
+- The component uses the `graphic` and `contentDisplay` properties of the pane to lay out the title: do not set them.
+- The title text is a `Label` with the style class `title-label`, so CSS rules for `.titled-pane > .title > .text` do not apply to it: use `.action-titled-pane .title-label`.
+- The look of the actions is up to the application.
 
 ## Demo Application
+
+The demo also shows an `ActionTitledPane` with a Copy action.
 
 Run the included demo to see the component in action:
 

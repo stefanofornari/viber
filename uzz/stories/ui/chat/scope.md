@@ -1,4 +1,4 @@
-# Feature: Viber Chat — Scrolling, Tab Lifecycle, and Conversation Interruption
+# Feature: Viber Chat — Scrolling, Tab Lifecycle, Conversation Interruption, and Message Actions
 
 ## Overall Description
 
@@ -11,6 +11,13 @@ How a chat is shown and handled in Viber's JavaFX interface.
 **Conversation interruption** — while an LLM-backed chat is communicating in the standalone ViberFX window, pressing Escape from the chat or prompt input opens a compact, undecorated modal confirmation. The user can dismiss it or stop the selected chat. Stopping is per chat, preserves partial model output, clears unanswered AskTools questions, and hides that chat's activity indicator. It prevents further model requests and tool invocations for that interaction. A tool already executing may finish, but its result must not continue the LLM interaction.
 
 Prompt processing runs on a worker thread; UI state changes run on the JavaFX Application Thread. Cancellation must be coordinated safely across those threads and must release the worker without relying on LangChain4j's normal completion callback. LangChain4j's `StreamingHandle.cancel()` is best-effort: it is supplied through context callbacks, cancellation prevents further callbacks, and support depends on the streaming model. Viber must stop its own processing even when the handle is not yet available or the model cannot cancel upstream generation.
+
+**Message actions** — message and tool panes show action buttons in their title, using `ActionTitledPane` (see the [component library notes](../../../library/ste-fx-controls/README.md)). The first action is Copy.
+- The clipboard receives plain text: each message's `content()`, in the order received, joined with `\n`, with no role or type headers.
+- A tool pane copies the invocation JSON, then the result. Before the result arrives it copies the invocation only.
+- An ask-tool response pane copies the response content, not the formatted question shown on screen.
+- While a response is streaming, Copy takes what has arrived so far.
+- A "Copied!" tooltip confirms the action.
 
 ## In-Scope Capabilities
 
@@ -47,6 +54,12 @@ Prompt processing runs on a worker thread; UI state changes run on the JavaFX Ap
   - [ ] Cancel and remove unanswered AskTools questions so the actor is no longer waiting for input.
   - [ ] Preserve partial response and thought text already received, including buffered trailing fragments; do not report user cancellation as an LLM error.
   - [ ] Hide the activity indicator for the stopped chat without changing the activity state of other chats.
+* **Message Actions**:
+  - [ ] Depend on the [component library](../../../library/ste-fx-controls/README.md) in place of `fx-radial-menu`.
+  - [ ] Base `MessagePane` and `ToolMessagePane` on `ActionTitledPane`.
+  - [ ] Show a Copy button in their title, expanded or collapsed; clicking it does not expand or collapse the pane.
+  - [ ] Copy every message of the pane in the format described above.
+  - [ ] Confirm the copy with a "Copied!" tooltip.
 
 ## Out-of-Scope / Future Enhancements
 
@@ -60,12 +73,19 @@ Prompt processing runs on a worker thread; UI state changes run on the JavaFX Ap
 * Cancelling CLI, embedded JavaFX, or Dev Mode interactions.
 * Forcefully interrupting arbitrary tools already executing or rolling back their side effects.
 * Guaranteeing provider-side cancellation when the streaming model does not support it; Viber-side cancellation remains required.
+* Building or changing `ActionTitledPane`: it belongs to the component library.
+* Keeping indentation and blank lines in streamed replies and thoughts: a separate story.
+* Message actions other than Copy, and copying a whole chat.
+* HTML or rich text on the clipboard.
+* Copy on the questions panel.
+* Moving `UserStoryEditor` headers to `ActionTitledPane`.
 
 ## Technical Context & Infrastructure
 
 * **Development Toolchain**: Java 21, JavaFX 23.0.2, CommonsFX, AtlantaFX, Maven, JUnit 5, TestFX, AssertJ, TDD-oriented workflow
-* **Target Systems/Platforms**: Standalone ViberFX desktop UI (chat tab lifecycle, conversation interruption); shared JavaFX chat renderer including host applications embedding it (scrolling)
+* **Target Systems/Platforms**: Standalone ViberFX desktop UI (chat tab lifecycle, conversation interruption); shared JavaFX chat renderer including host applications embedding it (scrolling, message actions)
 * **Project Reference Docs**:
+  - Component library: `uzz/library/ste-fx-controls/README.md`
   - Coding Standard: `uzz/project/coding_standard.md`
   - Development Framework: `uzz/project/development_framework.md`
   - LangChain4j `StreamingHandle`: https://docs.langchain4j.dev/apidocs/dev/langchain4j/model/chat/response/StreamingHandle.html
@@ -83,3 +103,5 @@ Prompt processing runs on a worker thread; UI state changes run on the JavaFX Ap
 - forget
 - conversation-interruption
 - cancellation
+- message-actions
+- clipboard
