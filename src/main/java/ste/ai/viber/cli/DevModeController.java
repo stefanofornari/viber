@@ -1,6 +1,7 @@
 package ste.ai.viber.cli;
 
 import java.io.File;
+import java.io.IOException;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
 import java.nio.file.Path;
@@ -10,7 +11,10 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.stage.FileChooser;
-import ste.ai.viber.storyeditor.UserStoryEditor;
+import ste.ai.viber.storyeditor.StoryFile;
+import ste.fx.controls.userstory.UserStory;
+import ste.fx.controls.userstory.UserStoryEditor;
+import ste.fx.controls.userstory.UserStoryMarkdown;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.TextArea;
@@ -172,10 +176,8 @@ public class DevModeController {
         saveStoryButton.setOnAction(e -> saveStory());
         sampleStoryButton.setOnAction(e -> {
             storyFile = null;
-            storyEditor.load(SAMPLE_STORY);
+            show(new UserStoryMarkdown().parse(SAMPLE_STORY));
         });
-        storyEditor.errorProperty().addListener((obs, old, error) ->
-            storyErrorLabel.setText(error == null ? "" : String.valueOf(error.getMessage())));
     }
 
     private void openStory() {
@@ -183,13 +185,26 @@ public class DevModeController {
         if (file == null) {
             return;
         }
-        storyEditor.load(file);
-        if (storyEditor.error() == null) {
+        try {
+            show(StoryFile.read(file));
             storyFile = file;
+        } catch (final IOException | IllegalArgumentException x) {
+            storyErrorLabel.setText(String.valueOf(x.getMessage()));
         }
     }
 
+    private void show(final UserStory story) {
+        storyEditor.story(story);
+        storyEditor.domainEditable(story.domain().isEmpty());
+        storyErrorLabel.setText("");
+    }
+
     private void saveStory() {
+        final UserStory story = storyEditor.story();
+        if (story == null) {
+            storyErrorLabel.setText("no story to save");
+            return;
+        }
         Path file = storyFile;
         if (file == null) {
             file = storyFileSaver.get();
@@ -197,9 +212,12 @@ public class DevModeController {
                 return;
             }
         }
-        storyEditor.save(file);
-        if (storyEditor.error() == null) {
+        try {
+            StoryFile.write(file, story);
             storyFile = file;
+            storyErrorLabel.setText("");
+        } catch (final IOException x) {
+            storyErrorLabel.setText(String.valueOf(x.getMessage()));
         }
     }
 

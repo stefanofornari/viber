@@ -12,7 +12,7 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
-<?import ste.ai.viber.storyeditor.UserStoryEditor?>
+<?import ste.fx.controls.userstory.UserStoryEditor?>
 
 <TabPane tabClosingPolicy="UNAVAILABLE" xmlns:fx="http://javafx.com/fxml/1" fx:controller="ste.ai.viber.cli.DevModeController">
    <tabs>

@@ -33,8 +33,9 @@ import javafx.stage.Stage;
 import javafx.stage.WindowEvent;
 import ste.ai.viber.storyeditor.StoryCatalog;
 import ste.ai.viber.storyeditor.StoryEntry;
-import ste.ai.viber.storyeditor.UserStory;
-import ste.ai.viber.storyeditor.UserStoryEditor;
+import ste.ai.viber.storyeditor.StoryFile;
+import ste.fx.controls.userstory.UserStory;
+import ste.fx.controls.userstory.UserStoryEditor;
 
 /**
  * A window hosting a {@link UserStoryEditor} on a story of the knowledge base.
@@ -49,6 +50,8 @@ class StoryEditorWindow extends Stage {
     private Path file;
     // Where a new story is created; null for an existing story
     private StoryCatalog catalog;
+    // The error that occurred loading or saving the story
+    private Exception error;
     // The last message shown to the user
     private String message;
 
@@ -69,8 +72,14 @@ class StoryEditorWindow extends Stage {
      */
     StoryEditorWindow(final Stage owner, final StoryEntry entry) {
         this(owner, entry.file(), entry.label());
-        storyEditor.load(file);
-        saved = storyEditor.toMarkdown();
+        try {
+            final UserStory story = StoryFile.read(file);
+            storyEditor.story(story);
+            storyEditor.domainEditable(story.domain().isEmpty());
+        } catch (final IOException | IllegalArgumentException x) {
+            error = x;
+        }
+        saved = markdown();
     }
 
     /**
@@ -86,7 +95,7 @@ class StoryEditorWindow extends Stage {
         final UserStory story = new UserStory();
         story.id(id);
         storyEditor.story(story);
-        saved = storyEditor.toMarkdown();
+        saved = markdown();
     }
 
     private StoryEditorWindow(final Stage owner, final Path file, final String title) {
@@ -112,12 +121,17 @@ class StoryEditorWindow extends Stage {
 
     /** @return the error that occurred loading or saving the story, or {@code null} */
     Exception error() {
-        return storyEditor.error();
+        return error;
     }
 
     /** @return whether the story has changes not yet saved */
     boolean dirty() {
-        return !storyEditor.toMarkdown().equals(saved);
+        return !markdown().equals(saved);
+    }
+
+    private String markdown() {
+        final UserStory story = storyEditor.story();
+        return story == null ? "" : story.toMarkdown();
     }
 
     /** @return the last message shown to the user, or {@code null} */
@@ -169,19 +183,22 @@ class StoryEditorWindow extends Stage {
             }
             file = target;
         }
-        storyEditor.save(file);
-        if (storyEditor.error() != null) {
+        try {
+            StoryFile.write(file, storyEditor.story());
+            error = null;
+        } catch (final IOException x) {
+            error = x;
             if (creating) {
                 file = null;
             }
-            refuse("Cannot save the story: " + storyEditor.error().getMessage());
+            refuse("Cannot save the story: " + x.getMessage());
             return false;
         }
         if (creating) {
             storyEditor.domainEditable(false);
             catalog = null;
         }
-        saved = storyEditor.toMarkdown();
+        saved = markdown();
         return true;
     }
 

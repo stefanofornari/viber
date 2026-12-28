@@ -4,6 +4,7 @@ A set of reusable JavaFX components:
 
 - [`RadialMenu`](#radialmenu): a radial menu with AtlantaFX theming support
 - [`ActionTitledPane`](#actiontitledpane): a `TitledPane` with action nodes in its title
+- [`UserStoryEditor`](#userstoryeditor): a form to view and edit an Uzzo user story
 
 ## Quick Start
 
@@ -17,7 +18,7 @@ A set of reusable JavaFX components:
 </dependency>
 ```
 
-The library depends on `javafx-controls`. AtlantaFX is not pulled in transitively: add `atlantafx-base` yourself if you want to use the AtlantaFX integration theme.
+The library depends on `javafx-controls`, `javafx-fxml`, `atlantafx-base`, `ikonli-javafx`, `ikonli-feather-pack` and `lazyjava-core`. It never sets a theme: that is up to the application.
 
 ### Basic Usage
 
@@ -301,9 +302,132 @@ pane.actions().add(copy);
 - The title text is a `Label` with the style class `title-label`, so CSS rules for `.titled-pane > .title > .text` do not apply to it: use `.action-titled-pane .title-label`.
 - The look of the actions is up to the application.
 
+## UserStoryEditor
+
+A form to view and edit a user story in the Uzzo format: identifier, domain, title, role, goal, benefit, status, dependencies, acceptance scenarios, technical context and notes. It is a `VBox`, to be added to a scene like any other node.
+
+The application talks to it through its properties. The editor does not read or write files.
+
+### Properties
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `storyProperty()` | `ObjectProperty<UserStory>` | `null` | The edited story. Setting it shows the story, and what the user types updates it. With `null` the fields are empty and disabled |
+| `domainEditableProperty()` | `BooleanProperty` | `true` | Whether the user can change the domain |
+| `readOnlyProperty()` | `BooleanProperty` | `false` | When `true` nothing can be changed by the user; text stays selectable and changes made by the application are still shown |
+
+Each property has the accessors `story()` / `story(value)`, `domainEditable()` / `domainEditable(value)` and `readOnly()` / `readOnly(value)`, with the aliases `getStory()` / `setStory()`, `isDomainEditable()` / `setDomainEditable()` and `isReadOnly()` / `setReadOnly()` for FXML.
+
+### The model
+
+`UserStory` holds each field as a JavaFX property, so the application can observe or bind any of them.
+
+| Field | Accessor | Type |
+|-------|----------|------|
+| Identifier | `id()` | `String` |
+| Domain | `domain()` | `String` |
+| Title | `title()` | `String` |
+| AS A | `role()` | `String` |
+| I WANT | `want()` | `String` |
+| SO THAT | `soThat()` | `String` |
+| Status | `status()` | `UserStoryStatus`: `TODO`, `WIP`, `DONE`, `BLOCKED` |
+| Technical context | `technicalContext()` | `String` |
+| Notes | `notes()` | `String` |
+| Dependencies | `dependencies()` | `ObservableList<String>` |
+| Scenarios | `scenarios()` | `ObservableList<String>`, one Gherkin scenario each |
+| References | `references()` | `ObservableList<String>` |
+| Keywords | `keywords()` | `ObservableList<String>` |
+
+Text fields have a setter (`title("...")`) and a property (`titleProperty()`). References and keywords are kept in the model but not shown by the editor.
+
+`new UserStoryMarkdown().parse(text)` reads a story from markdown and throws `UserStoryParseException` if the text is not a story (`IllegalArgumentException` if it is blank). `story.toMarkdown()` writes it back. The domain is not part of the markdown: it is where the story is kept.
+
+### Java
+
+```java
+import ste.fx.controls.userstory.UserStoryEditor;
+
+UserStoryEditor editor = new UserStoryEditor();
+editor.story(story);
+```
+
+### FXML
+
+```xml
+<?import javafx.scene.layout.VBox?>
+<?import ste.fx.controls.userstory.UserStoryEditor?>
+
+<VBox xmlns:fx="http://javafx.com/fxml/1">
+   <UserStoryEditor fx:id="editor" VBox.vgrow="ALWAYS"/>
+</VBox>
+```
+
+### Embedding in an application
+
+The application sets the theme, reads and writes the file, and handles what can go wrong.
+
+```java
+import atlantafx.base.theme.PrimerLight;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import javafx.application.Application;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.Label;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+import ste.fx.controls.userstory.UserStoryEditor;
+import ste.fx.controls.userstory.UserStoryMarkdown;
+
+public class StoryApp extends Application {
+
+    private final Path file = Path.of("US-000001.md");
+    private final UserStoryEditor editor = new UserStoryEditor();
+    private final Label message = new Label();
+
+    @Override
+    public void start(Stage stage) {
+        Application.setUserAgentStylesheet(new PrimerLight().getUserAgentStylesheet());
+
+        CheckBox readOnly = new CheckBox("Read-only");
+        editor.readOnlyProperty().bind(readOnly.selectedProperty());
+
+        Button save = new Button("Save");
+        save.disableProperty().bind(editor.storyProperty().isNull().or(readOnly.selectedProperty()));
+        save.setOnAction(e -> save());
+
+        VBox.setVgrow(editor, Priority.ALWAYS);
+        stage.setScene(new Scene(new VBox(readOnly, editor, save, message), 700, 600));
+        stage.show();
+
+        open();
+    }
+
+    private void open() {
+        try {
+            editor.story(new UserStoryMarkdown().parse(Files.readString(file)));
+        } catch (IOException | IllegalArgumentException x) {
+            message.setText(x.getMessage());
+        }
+    }
+
+    private void save() {
+        try {
+            Files.writeString(file, editor.story().toMarkdown());
+            message.setText("Saved");
+        } catch (IOException x) {
+            message.setText(x.getMessage());
+        }
+    }
+}
+```
+
 ## Demo Application
 
-The demo also shows an `ActionTitledPane` with a Copy action.
+The demo also shows an `ActionTitledPane` with a Copy action, and a button that opens the `UserStoryEditor` on a sample story, with a **Read-only** checkbox.
 
 Run the included demo to see the component in action:
 
