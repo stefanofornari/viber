@@ -1,10 +1,12 @@
-# Feature: Viber Chat — Scrolling, Tab Lifecycle, Conversation Interruption, and Message Actions
+# Feature: Viber Chat — Scrolling, Message Order, Tab Lifecycle, Conversation Interruption, and Message Actions
 
 ## Overall Description
 
 How a chat is shown and handled in Viber's JavaFX interface.
 
 **Scrolling** — enable scrolling in Viber's shared JavaFX chat renderer, used by both the standalone application and host applications embedding it. Mouse-wheel input scrolls content under the pointer first; when nested message content has reached its limit, a later wheel event can scroll the outer chat. Keyboard input scrolls the focused element. In the chat canvas, each chat column shows a marker for each of its ends (newest and oldest) that lies outside the viewport; both show when both ends are out of view. Clicking a marker scrolls that end into view with a small margin; reaching the oldest end stops automatic following.
+
+**Message order** — in the standalone ViberFX application, the user chooses the order of messages inside each chat: newest on top (default) or newest at the bottom. The option lives in the existing Settings panel (File > Settings, see [menu scope](../menu/scope.md)) and is persisted with Java Preferences alongside the sound settings (US-000098, US-000099). A change applies immediately to all open chat tabs and to new ones. Only the order of message panes within a chat changes; tab order, content, streaming and copy are unaffected. Automatic following and the "New messages" indicator are consistent with the order: they track the newest end of the chat (top or bottom). The prompt input does not move. Embedded use keeps newest at the bottom.
 
 **Chat tab lifecycle** — each chat tab title has separate small icon buttons for closing and archiving the conversation or closing and forgetting it. Archiving retains the complete conversation for future resumption. Forgetting requires confirmation and permanently discards the conversation. Finding and resuming archived conversations is outside this feature.
 
@@ -28,12 +30,21 @@ Prompt processing runs on a worker thread; UI state changes run on the JavaFX Ap
   - [ ] If nested message content is at its limit, it does not pass that wheel event to the outer chat. A subsequent wheel event scrolls the outer chat if it can still scroll in that direction.
   - [ ] Arrow keys scroll the focused element in the corresponding direction when it can scroll that way.
   - [ ] Page Up and Page Down scroll the focused element vertically when it can scroll.
-  - [ ] When new chat content arrives while the user is scrolled up, show a persistent “New messages” indicator with a down arrow at the bottom-right of the pane; selecting it scrolls to the bottom and resumes automatic following.
+  - [ ] When new chat content arrives while the user is scrolled away from the newest end, show a persistent “New messages” indicator at that end of the pane (bottom-right with a down arrow for newest at bottom, top-right with an up arrow for newest on top); selecting it scrolls to the newest end and resumes automatic following.
   - [ ] Apply the behavior in the shared JavaFX chat renderer, including embedded use.
   - [ ] In the chat canvas, besides the newest-end marker, each chat column shows an oldest-end marker while its oldest end (top for newest at bottom, bottom for newest on top) is outside the viewport, with the opposite arrow.
   - [ ] When both ends of a chat are out of view, both markers show, at the top and at the bottom of the visible part of the chat, centered on it.
   - [ ] Clicking the oldest-end marker scrolls the canvas so that end of the chat is in view with a small margin, and stops automatic following for that chat.
   - [ ] Markers are derived only from geometry (canvas scroll, viewport, content size, zoom); collapsed chats show none.
+
+* **Message Order**:
+  - [ ] Settings panel offers “Message order”: Newest on top / Newest at bottom.
+  - [ ] The choice is persisted with Java Preferences; newest on top when nothing is saved.
+  - [ ] Every chat tab in the standalone application shows message panes in the chosen order.
+  - [ ] Changing the setting re-renders all open chats immediately, preserving their content.
+  - [ ] New and streaming messages appear at the newest end.
+  - [ ] Automatic following tracks the newest end (top or bottom) according to the order.
+  - [ ] Embedded use of the renderer keeps newest at the bottom.
 
 * **Chat Tab Lifecycle**:
   - [ ] Each chat tab title contains separate small icon buttons for “Close and archive” and “Close and forget,” using the existing AtlantaFX framework and icon set.
@@ -69,8 +80,10 @@ Prompt processing runs on a worker thread; UI state changes run on the JavaFX Ap
 
 * Keyboard scrolling outside the chat renderer.
 * An oldest-end marker in the standalone chat pane or in embedded use: canvas columns only.
+* Reordering chat tabs, per-chat message order, and configuring the order in embedded hosts, CLI or ViberNB.
+* Moving the prompt input according to the message order.
 * Changes to scrollbar appearance or behavior beyond supporting wheel scrolling.
-* Automatically scrolling to the newest message when the user has scrolled away from the bottom, except when the user selects the new messages indicator.
+* Automatically scrolling to the newest message when the user has scrolled away from the newest end, except when the user selects the new messages indicator.
 * Kinetic/inertial scrolling.
 * Scrolling behavior changes to the CLI or other non-JavaFX interfaces.
 * Providing an interface to discover, browse, reopen, or resume archived conversations.
@@ -88,7 +101,7 @@ Prompt processing runs on a worker thread; UI state changes run on the JavaFX Ap
 ## Technical Context & Infrastructure
 
 * **Development Toolchain**: Java 21, JavaFX 23.0.2, CommonsFX, AtlantaFX, Maven, JUnit 5, TestFX, AssertJ, TDD-oriented workflow
-* **Target Systems/Platforms**: Standalone ViberFX desktop UI (chat tab lifecycle, conversation interruption); shared JavaFX chat renderer including host applications embedding it (scrolling, message actions)
+* **Target Systems/Platforms**: Standalone ViberFX desktop UI (message order, chat tab lifecycle, conversation interruption); shared JavaFX chat renderer including host applications embedding it (scrolling, message actions)
 * **Project Reference Docs**:
   - Component library: `uzz/library/ste-fx-controls/README.md`
   - Coding Standard: `uzz/project/coding_standard.md`
@@ -101,6 +114,8 @@ Prompt processing runs on a worker thread; UI state changes run on the JavaFX Ap
 - javafx
 - chat
 - scrolling
+- message-order
+- settings
 - mouse-wheel
 - keyboard
 - chat-tabs
