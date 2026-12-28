@@ -32,10 +32,10 @@ This index lists the user stories derived from `stories/scope.md`.
 | [US-000083](ui/US-000083/US-000083.md) | Preserve Conversation Context When Switching Activities | DONE |
 | [US-000085](ui/prompt-history/US-000085/US-000085.md) | Persist Prompt History to Disk | DONE |
 | [US-000087](ui/prompt-history/US-000087/US-000087.md) | Navigate Prompt History with Ctrl+Arrow Keys in ViberFX | DONE |
-| [US-000097](ui/US-000097/US-000097.md) | SoundPlayer Core Service | TODO |
-| [US-000098](ui/US-000098/US-000098.md) | Sound Settings Persistence | TODO |
-| [US-000099](ui/menu/US-000099/US-000099.md) | Sound Settings Panel | TODO |
-| [US-000100](ui/US-000100/US-000100.md) | Sound Notification on LLM Round-Trip Completion | TODO |
+| [US-000097](ui/US-000097/US-000097.md) | SoundPlayer Core Service | DONE |
+| [US-000098](ui/US-000098/US-000098.md) | Sound Settings Persistence | DONE |
+| [US-000099](ui/menu/US-000099/US-000099.md) | Sound Settings Panel | DONE |
+| [US-000100](ui/US-000100/US-000100.md) | Sound Notification on LLM Round-Trip Completion | DONE |
 | [US-000101](ui/breadcrumbs/US-000101/US-000101.md) | Show the Conversation and Chat Breadcrumbs | DONE |
 | [US-000102](ui/breadcrumbs/US-000102/US-000102.md) | Navigate the Chats with the Breadcrumbs | DONE |
 | [US-000104](ui/prompt-actions/US-000104/US-000104.md) | Act on the Chat with Buttons Next to the Prompt | DONE |
