@@ -52,6 +52,7 @@ import static ste.lloop.Loop.on;
 public class GUIRenderer extends ChatCanvas implements Renderer, Safe {
 
     private final ConversationPaneController conversationPaneController;
+    private MessageOrder messageOrder = MessageOrder.NEWEST_AT_BOTTOM;
 
     public GUIRenderer() {
         this.conversationPaneController = new ConversationPaneController(this);
@@ -84,11 +85,27 @@ public class GUIRenderer extends ChatCanvas implements Renderer, Safe {
     }
 
     /**
-     * Returns whether a communication is currently ongoing for the given chat.
+     * Returns where the most recent message of each chat is shown. Defaults to
+     * {@link MessageOrder#NEWEST_AT_BOTTOM}.
      *
-     * @param chat the chat to check
-     * @return true if the chat is currently communicating
+     * @return the order of the message panes
      */
+    public MessageOrder messageOrder() {
+        return messageOrder;
+    }
+
+    /**
+     * Sets where the most recent message of each chat is shown, for the open
+     * chats and for the ones rendered afterwards.
+     *
+     * @param messageOrder the order of the message panes
+     */
+    public void messageOrder(MessageOrder messageOrder) {
+        requireNonNull(messageOrder, "messageOrder");
+        this.messageOrder = messageOrder;
+        Platform.runLater(() -> conversationPaneController.messageOrder(messageOrder));
+    }
+
     ChatPaneController controllerOf(ChatColumn column) {
         return conversationPaneController.controllerOf(column);
     }
@@ -105,6 +122,12 @@ public class GUIRenderer extends ChatCanvas implements Renderer, Safe {
         return conversationPaneController.usageOf(chat);
     }
 
+    /**
+     * Returns whether a communication is currently ongoing for the given chat.
+     *
+     * @param chat the chat to check
+     * @return true if the chat is currently communicating
+     */
     public boolean isCommunicating(Chat chat) {
         return conversationPaneController.isCommunicating(chat);
     }
@@ -230,6 +253,7 @@ public class GUIRenderer extends ChatCanvas implements Renderer, Safe {
         Parent chatNode = loader.load();
         final ChatPaneController controller = loader.getController();
         controller.autoHeight();
+        controller.messageOrder(messageOrder);
         return new ChatPaneView(chatNode, controller);
     }
 

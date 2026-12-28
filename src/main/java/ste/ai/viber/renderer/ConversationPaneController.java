@@ -66,6 +66,7 @@ public class ConversationPaneController implements Safe {
     }
 
     private void setUp(ChatCanvas.ChatColumn column, Chat chat) {
+        column.messageOrder(controllerOf(column).messageOrder());
         column.busy(chat != null && communicating.contains(chat));
         column.onForget(() -> confirmForget(chat, column));
         safe(usageOf(chat), usage -> showContext(column, usage));
@@ -197,6 +198,18 @@ public class ConversationPaneController implements Safe {
 
     public ChatPaneController getLastChatController() {
         return canvas.chats().isEmpty() ? null : controllerOf(canvas.chats().getLast());
+    }
+
+    /**
+     * Applies the given message order to every open chat.
+     *
+     * @param messageOrder the order of the message panes
+     */
+    void messageOrder(MessageOrder messageOrder) {
+        for (ChatCanvas.ChatColumn column : canvas.chats()) {
+            controllerOf(column).messageOrder(messageOrder);
+            column.messageOrder(messageOrder);
+        }
     }
 
     Chat chatOf(ChatCanvas.ChatColumn column) {

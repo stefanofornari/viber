@@ -33,10 +33,12 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
+import ste.ai.viber.cli.ChatSettings;
+import ste.ai.viber.renderer.MessageOrder;
 
 /**
- * Settings dialog for configuring sound notification: sound selection,
- * volume level, and mute toggle. Follows the {@link ste.ai.viber.cli.AboutDialog}
+ * Settings dialog for configuring sound notification (sound selection,
+ * volume level, and mute toggle) and the order of the messages in the chats. Follows the {@link ste.ai.viber.cli.AboutDialog}
  * pattern: an {@link Alert} subclass loading FXML content.
  */
 public class SettingsDialog extends Alert {
@@ -92,13 +94,20 @@ public class SettingsDialog extends Alert {
         SOUND_LABELS.put("0042", "Soft resonant bell chime");
     }
 
+    private static final Map<MessageOrder, String> MESSAGE_ORDER_LABELS = Map.of(
+        MessageOrder.NEWEST_ON_TOP, "Newest on top",
+        MessageOrder.NEWEST_AT_BOTTOM, "Newest at bottom"
+    );
+
     private final ChoiceBox<String> soundChoiceBox;
+    private final ChoiceBox<String> messageOrderChoiceBox;
     private final Slider volumeSlider;
     private final Label volumeValueLabel;
     private final CheckBox muteCheckBox;
     private final Button playTestButton;
     private final SoundPlayer soundPlayer;
     private final SoundSettings soundSettings;
+    private final ChatSettings chatSettings;
 
     /**
      * Creates a settings dialog owned by the given stage.
@@ -106,11 +115,15 @@ public class SettingsDialog extends Alert {
      * @param owner the owning window
      * @param soundPlayer the sound player to configure
      * @param soundSettings the sound settings to read and persist
+     * @param chatSettings the chat settings to read and persist
      */
-    public SettingsDialog(Stage owner, SoundPlayer soundPlayer, SoundSettings soundSettings) {
+    public SettingsDialog(
+        Stage owner, SoundPlayer soundPlayer, SoundSettings soundSettings, ChatSettings chatSettings
+    ) {
         super(AlertType.NONE);
         this.soundPlayer = soundPlayer;
         this.soundSettings = soundSettings;
+        this.chatSettings = chatSettings;
 
         setTitle("Viber Settings");
         setHeaderText(null);
@@ -127,6 +140,7 @@ public class SettingsDialog extends Alert {
         volumeValueLabel = (Label) ui.get("volumeValueLabel");
         muteCheckBox = (CheckBox) ui.get("muteCheckBox");
         playTestButton = (Button) ui.get("playTestButton");
+        messageOrderChoiceBox = (ChoiceBox<String>) ui.get("messageOrderChoiceBox");
 
         getDialogPane().getStylesheets().add(
             SettingsDialog.class.getResource("/ste/ai/viber/ui/viber.css").toExternalForm());
@@ -160,6 +174,11 @@ public class SettingsDialog extends Alert {
         volumeSlider.setValue(soundSettings.volume());
         muteCheckBox.setSelected(soundSettings.muted());
         updateVolumeLabel();
+        messageOrderChoiceBox.setItems(FXCollections.observableArrayList(
+            MESSAGE_ORDER_LABELS.get(MessageOrder.NEWEST_ON_TOP),
+            MESSAGE_ORDER_LABELS.get(MessageOrder.NEWEST_AT_BOTTOM)
+        ));
+        messageOrderChoiceBox.setValue(MESSAGE_ORDER_LABELS.get(chatSettings.messageOrder()));
     }
 
     private void wireControls() {
@@ -207,6 +226,20 @@ public class SettingsDialog extends Alert {
     }
 
     /**
+     * Returns the message order currently selected in the dialog.
+     *
+     * @return the selected message order
+     */
+    public MessageOrder messageOrder() {
+        for (Map.Entry<MessageOrder, String> entry : MESSAGE_ORDER_LABELS.entrySet()) {
+            if (entry.getValue().equals(messageOrderChoiceBox.getValue())) {
+                return entry.getKey();
+            }
+        }
+        return chatSettings.messageOrder();
+    }
+
+    /**
      * Returns whether the user confirmed the dialog (clicked OK).
      *
      * @return {@code true} if confirmed
@@ -216,7 +249,8 @@ public class SettingsDialog extends Alert {
     }
 
     /**
-     * Applies the configured settings to the sound player and persists them.
+     * Applies the configured settings to the sound player and persists them,
+     * including the message order.
      * Should only be called when {@link #confirmed()} returns {@code true}.
      */
     public void apply() {
@@ -230,5 +264,6 @@ public class SettingsDialog extends Alert {
         soundSettings.soundName(soundName);
         soundSettings.volume(volume);
         soundSettings.muted(muted);
+        chatSettings.messageOrder(messageOrder());
     }
 }

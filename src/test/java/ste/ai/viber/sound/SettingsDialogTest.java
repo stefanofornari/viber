@@ -25,6 +25,7 @@ import java.util.prefs.Preferences;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.Slider;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
@@ -33,12 +34,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.testfx.framework.junit5.ApplicationTest;
 import org.testfx.util.WaitForAsyncUtils;
+import ste.ai.viber.cli.ChatSettings;
+import ste.ai.viber.renderer.MessageOrder;
 
 class SettingsDialogTest extends ApplicationTest {
 
     private final List<Double> volumes = new ArrayList<>();
     private SoundPlayer player;
     private SoundSettings settings;
+    private ChatSettings chatSettings;
     private SettingsDialog dialog;
 
     @Override
@@ -51,6 +55,7 @@ class SettingsDialogTest extends ApplicationTest {
     void setup() throws Exception {
         try {
             Preferences.userRoot().node("/ste/ai/viber/sound").clear();
+            Preferences.userRoot().node("/ste/ai/viber/chat").clear();
         } catch (Exception e) {
             // best-effort cleanup
         }
@@ -65,8 +70,9 @@ class SettingsDialogTest extends ApplicationTest {
         settings = new SoundSettings();
         settings.volume(100);
         settings.muted(false);
+        chatSettings = new ChatSettings();
         WaitForAsyncUtils.asyncFx(() -> {
-            dialog = new SettingsDialog(null, player, settings);
+            dialog = new SettingsDialog(null, player, settings, chatSettings);
             dialog.show();
         }).get();
         WaitForAsyncUtils.waitForFxEvents();
@@ -107,5 +113,40 @@ class SettingsDialogTest extends ApplicationTest {
 
         interact(() -> mute.setSelected(true));
         then(play.isDisabled()).isTrue();
+    }
+
+    @Test
+    void message_order_shows_newest_on_top_by_default() {
+        then(messageOrderChoice().getValue()).isEqualTo("Newest on top");
+        then(messageOrderChoice().getItems()).containsExactly("Newest on top", "Newest at bottom");
+    }
+
+    @Test
+    void apply_persists_the_selected_message_order() {
+        interact(() -> {
+            messageOrderChoice().setValue("Newest at bottom");
+            dialog.apply();
+        });
+
+        then(dialog.messageOrder()).isEqualTo(MessageOrder.NEWEST_AT_BOTTOM);
+        then(new ChatSettings().messageOrder()).isEqualTo(MessageOrder.NEWEST_AT_BOTTOM);
+    }
+
+    @Test
+    void message_order_shows_the_stored_value() throws Exception {
+        chatSettings.messageOrder(MessageOrder.NEWEST_AT_BOTTOM);
+        WaitForAsyncUtils.asyncFx(() -> {
+            dialog.close();
+            dialog = new SettingsDialog(null, player, settings, chatSettings);
+            dialog.show();
+        }).get();
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(messageOrderChoice().getValue()).isEqualTo("Newest at bottom");
+    }
+
+    @SuppressWarnings("unchecked")
+    private ChoiceBox<String> messageOrderChoice() {
+        return (ChoiceBox<String>) dialog.getDialogPane().lookup(".message-order-choice-box");
     }
 }

@@ -358,6 +358,99 @@ class ChatCanvasTest extends org.testfx.framework.junit5.ApplicationTest {
         then(bottoms[0]).isCloseTo(canvas.getHeight() - 12, org.assertj.core.api.Assertions.within(3.0));
     }
 
+    private double scrolledPixels() {
+        final double hidden = canvas.getContent().getLayoutBounds().getHeight() - canvas.getViewportBounds().getHeight();
+        return canvas.getVvalue() * hidden;
+    }
+
+    private Pane newestOnTopChat(double height) {
+        final Pane pane = content(height);
+        interact(() -> canvas.addChat("first", pane).messageOrder(MessageOrder.NEWEST_ON_TOP));
+        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+        return pane;
+    }
+
+    @Test
+    void newest_on_top_follows_new_content_at_the_top() {
+        final Pane pane = newestOnTopChat(1500);
+        then(canvas.getVvalue()).isLessThan(0.01);
+
+        grow(pane, 1800);
+
+        then(canvas.getVvalue()).isLessThan(0.01);
+        then(canvas.activeChat().moreAbove()).isFalse();
+        then(canvas.activeChat().moreBelow()).isFalse();
+    }
+
+    @Test
+    void newest_on_top_shows_an_up_marker_at_the_top_when_scrolled_away() {
+        final Pane pane = newestOnTopChat(1500);
+        interact(() -> canvas.setVvalue(1));
+        final double scrolled = scrolledPixels();
+
+        grow(pane, 1800);
+
+        then(scrolledPixels()).isCloseTo(scrolled, org.assertj.core.api.Assertions.within(1.0));
+        then(canvas.activeChat().moreAbove()).isTrue();
+        then(canvas.activeChat().moreBelow()).isFalse();
+        final javafx.scene.control.Button marker = (javafx.scene.control.Button) canvas.lookup("#moreAbove");
+        then(marker).isNotNull();
+        then(((org.kordamp.ikonli.javafx.FontIcon) marker.getGraphic()).getIconCode())
+            .isEqualTo(org.kordamp.ikonli.feather.Feather.ARROW_UP);
+        then(marker.getBoundsInParent().getMinY()).isCloseTo(12, org.assertj.core.api.Assertions.within(3.0));
+    }
+
+    @Test
+    void the_up_marker_scrolls_to_the_top_and_following_resumes() {
+        final Pane pane = newestOnTopChat(1500);
+        interact(() -> canvas.setVvalue(1));
+        grow(pane, 1800);
+
+        interact(() -> canvas.activeChat().showLatest());
+        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+
+        then(canvas.getVvalue()).isLessThan(0.05);
+        then(canvas.activeChat().moreAbove()).isFalse();
+        grow(pane, 2100);
+        then(canvas.getVvalue()).isLessThan(0.05);
+        then(canvas.activeChat().moreAbove()).isFalse();
+    }
+
+    @Test
+    void newest_at_bottom_never_shows_the_up_marker() {
+        final Pane pane = content(1500);
+        interact(() -> canvas.addChat("first", pane));
+        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+        grow(pane, 1800);
+
+        then(canvas.getVvalue()).isGreaterThan(0.9);
+        then(canvas.activeChat().moreAbove()).isFalse();
+        then(canvas.activeChat().messageOrder()).isEqualTo(MessageOrder.NEWEST_AT_BOTTOM);
+    }
+
+    @Test
+    void changing_the_order_moves_following_to_the_new_end() {
+        final Pane pane = content(1500);
+        interact(() -> canvas.addChat("first", pane));
+        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+        grow(pane, 1800);
+        then(canvas.getVvalue()).isGreaterThan(0.9);
+
+        interact(() -> canvas.activeChat().messageOrder(MessageOrder.NEWEST_ON_TOP));
+        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+
+        then(canvas.getVvalue()).isLessThan(0.05);
+        grow(pane, 2100);
+        then(canvas.getVvalue()).isLessThan(0.05);
+        then(canvas.activeChat().moreAbove()).isFalse();
+
+        interact(() -> canvas.activeChat().messageOrder(MessageOrder.NEWEST_AT_BOTTOM));
+        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+
+        then(canvas.getVvalue()).isGreaterThan(0.9);
+        then(canvas.activeChat().moreBelow()).isFalse();
+    }
+
     @Test
     void the_marker_disappears_when_the_user_scrolls_back_to_the_bottom() {
         final Pane pane = content(1500);

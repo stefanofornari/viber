@@ -372,6 +372,7 @@ public class ChatCanvas extends ScrollPane implements Safe {
         private Object data;
         private boolean collapsed;
         private boolean followLatest = true;
+        private MessageOrder messageOrder = MessageOrder.NEWEST_AT_BOTTOM;
         private Region watched;
         private final javafx.beans.value.ChangeListener<Number> contentHeightListener = (o, was, now) -> {
             pendingGrowth++;
@@ -471,14 +472,48 @@ public class ChatCanvas extends ScrollPane implements Safe {
 
         /** @return true while the marker that points to the end of this chat is shown, i.e. while its bottom is below the view */
         public boolean moreBelow() {
-            return marker.isVisible();
+            return marker.isVisible() && messageOrder == MessageOrder.NEWEST_AT_BOTTOM;
         }
 
-        /** Scrolls the canvas so that the bottom of this chat is in view, with some margin. */
+        /** @return true while the marker that points to the top of this chat, where its newest messages are, is shown */
+        public boolean moreAbove() {
+            return marker.isVisible() && messageOrder == MessageOrder.NEWEST_ON_TOP;
+        }
+
+        /** @return where the newest messages of this chat are shown */
+        public MessageOrder messageOrder() {
+            return messageOrder;
+        }
+
+        /**
+         * Sets where the newest messages of this chat are shown, so that following and the
+         * marker track that end. A chat that was following its new content keeps following
+         * it at the new end.
+         *
+         * @param messageOrder the order of the messages of the chat
+         */
+        public void messageOrder(MessageOrder messageOrder) {
+            requireNonNull(messageOrder, "messageOrder");
+            if (this.messageOrder == messageOrder) {
+                return;
+            }
+            this.messageOrder = messageOrder;
+            final boolean top = messageOrder == MessageOrder.NEWEST_ON_TOP;
+            marker.setId(top ? "moreAbove" : "moreBelow");
+            marker.setGraphic(FontIcon.of(top ? Feather.ARROW_UP : Feather.ARROW_DOWN, 18));
+            marker.setAccessibleText(top ? "Scroll to the newest messages of the chat" : "Scroll to the end of the chat");
+            if (followLatest && active() && !collapsed()) {
+                showLatest();
+            } else {
+                Platform.runLater(this::updateMarker);
+            }
+        }
+
+        /** Scrolls the canvas so that the newest end of this chat is in view, with some margin. */
         public void showLatest() {
             followLatest = true;
             Platform.runLater(() -> {
-                scrollToBottom(true);
+                scrollToNewest(true);
                 knownContentHeight = contentHeight();
                 columns.forEach(ChatColumn::refreshFollow);
                 updateMarkers();
@@ -492,7 +527,7 @@ public class ChatCanvas extends ScrollPane implements Safe {
             }
             ChatCanvas.this.layout();
             if (followLatest && active()) {
-                scrollToBottom(false);
+                scrollToNewest(false);
             }
             knownContentHeight = contentHeight();
             columns.forEach(ChatColumn::refreshFollow);
@@ -508,29 +543,48 @@ public class ChatCanvas extends ScrollPane implements Safe {
             return bottom() >= top && bottom() <= top + getViewportBounds().getHeight() + 1;
         }
 
+        private double top() {
+            return view.getLayoutY() * zoom;
+        }
+
+        private boolean topVisible() {
+            final double viewTop = getVvalue() * hiddenHeight();
+            return top() >= viewTop - 1 && top() <= viewTop + getViewportBounds().getHeight();
+        }
+
+        private boolean newestOnTop() {
+            return messageOrder == MessageOrder.NEWEST_ON_TOP;
+        }
+
+        private boolean newestVisible() {
+            return newestOnTop() ? topVisible() : bottomVisible();
+        }
+
         private void refreshFollow() {
             if (!collapsed()) {
-                followLatest = bottomVisible();
+                followLatest = newestVisible();
             }
         }
 
-        // forced: the user asked to go to the end, so the bottom is aligned even if it is already (partly) in view
-        private void scrollToBottom(boolean forced) {
-            scrollToBottom(forced, 3);
+        // forced: the user asked to go to the newest end, so it is aligned even if it is already (partly) in view
+        private void scrollToNewest(boolean forced) {
+            scrollToNewest(forced, 3);
         }
 
         // the scroll bar of the scroll pane may not know the new content size yet and then resets vvalue: retry
-        private void scrollToBottom(boolean forced, int retries) {
+        private void scrollToNewest(boolean forced, int retries) {
             scrolling = true;
             try {
                 ChatCanvas.this.layout();
                 final double hidden = hiddenHeight();
-                if (hidden > 0 && (forced || !bottomVisible())) {
-                    final double top = bottom() + 12 * zoom - getViewportBounds().getHeight();
-                    final double target = Math.max(0, Math.min(hidden, top)) / hidden;
+                if (hidden > 0 && (forced || !newestVisible())) {
+                    final double viewTop = newestOnTop()
+                        ? top() - 12 * zoom
+                        : bottom() + 12 * zoom - getViewportBounds().getHeight();
+                    final double target = Math.max(0, Math.min(hidden, viewTop)) / hidden;
                     setVvalue(target);
                     if (retries > 0 && Math.abs(getVvalue() - target) > 0.01) {
-                        Platform.runLater(() -> scrollToBottom(forced, retries - 1));
+                        Platform.runLater(() -> scrollToNewest(forced, retries - 1));
                     }
                 }
             } finally {
@@ -542,9 +596,15 @@ public class ChatCanvas extends ScrollPane implements Safe {
             return bottom() > getVvalue() * hiddenHeight() + getViewportBounds().getHeight() + 1;
         }
 
-        // the marker shows while the bottom of the chat is below the view: over the bottom of the viewport, centered on the chat
+        private boolean topAboveView() {
+            return top() < getVvalue() * hiddenHeight() - 1;
+        }
+
+        // the marker shows while the newest end of the chat is out of the view: over the bottom (or the top)
+        // of the viewport, centered on the chat
         private void updateMarker() {
-            boolean show = columns.contains(this) && !collapsed() && bottomBelowView() && view.getScene() != null;
+            final boolean away = newestOnTop() ? topAboveView() : bottomBelowView();
+            boolean show = columns.contains(this) && !collapsed() && away && view.getScene() != null;
             double centerX = 0;
             if (show) {
                 centerX = sceneToLocal(view.localToScene(COLUMN_WIDTH / 2, 0)).getX();
@@ -557,8 +617,10 @@ public class ChatCanvas extends ScrollPane implements Safe {
             marker.applyCss();
             marker.autosize();
             // the minY of the viewport bounds follows the scroll position: only its height tells where the bottom is
-            marker.relocate(centerX - marker.getWidth() / 2,
-                getInsets().getTop() + getViewportBounds().getHeight() - marker.getHeight() - 12);
+            final double y = newestOnTop()
+                ? getInsets().getTop() + 12
+                : getInsets().getTop() + getViewportBounds().getHeight() - marker.getHeight() - 12;
+            marker.relocate(centerX - marker.getWidth() / 2, y);
         }
 
         private Button actionButton(String id, String tooltip, Feather icon, Runnable action) {

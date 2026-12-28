@@ -61,6 +61,8 @@ This index lists the user stories derived from `stories/scope.md`.
 | [US-000079](ui/chat/US-000079/US-000079.md) | Stop a Tool-Mediated Chat Interaction | DONE |
 | [US-000084](ui/chat/US-000084/US-000084.md) | Show a New Messages Indicator When Scrolled Up | DONE |
 | [US-000115](ui/chat/US-000115/US-000115.md) | Copy a Message from Its Pane | WIP |
+| [US-000116](ui/chat/US-000116/US-000116.md) | Choose the Message Order of Chats in Settings | DONE |
+| [US-000117](ui/chat/US-000117/US-000117.md) | Follow New Messages at the Newest End of the Chat | DONE |
 
 ### ui/usage
 

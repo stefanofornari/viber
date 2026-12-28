@@ -508,6 +508,87 @@ class ChatPaneControllerTest extends ApplicationTest {
         then(indicator.isVisible()).isFalse();
     }
 
+    private ScrollPane newestOnTopPane(ChatPaneFixture fixture) {
+        interact(() -> {
+            stage.setScene(ste.ai.viber.test.FXTestSupport.styled(new Scene(fixture.root(), 250, 180)));
+            fixture.controller().messageOrder(MessageOrder.NEWEST_ON_TOP);
+            layout(fixture.root());
+            fixture.controller().addMessage(createTallContent());
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+        final ScrollPane chat = fixture.controller().chatScrollPane();
+        interact(() -> {
+            layout(fixture.root());
+            chat.layout();
+        });
+        WaitForAsyncUtils.waitForFxEvents();
+        return chat;
+    }
+
+    @Test
+    void newest_on_top_follows_new_content_at_the_top_without_indicator() throws Exception {
+        ChatPaneFixture fixture = loadChatPane();
+        ScrollPane chat = newestOnTopPane(fixture);
+        then(chat.getVvalue()).isEqualTo(chat.getVmin());
+
+        interact(() -> fixture.controller().addMessage(createContent(60)));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        Button indicator = (Button) fixture.root().lookup(".new-messages-indicator");
+        then(chat.getVvalue()).isEqualTo(chat.getVmin());
+        then(indicator.isVisible()).isFalse();
+    }
+
+    @Test
+    void newest_on_top_shows_an_up_indicator_top_right_when_scrolled_away() throws Exception {
+        ChatPaneFixture fixture = loadChatPane();
+        ScrollPane chat = newestOnTopPane(fixture);
+        interact(() -> chat.setVvalue(chat.getVmax()));
+        WaitForAsyncUtils.waitForFxEvents();
+        final double scrollOffset = verticalScrollOffset(chat);
+
+        interact(() -> fixture.controller().addMessage(createContent(60)));
+        WaitForAsyncUtils.waitForFxEvents();
+
+        Button indicator = (Button) fixture.root().lookup(".new-messages-indicator");
+        then(indicator.isVisible()).isTrue();
+        then(javafx.scene.layout.StackPane.getAlignment(indicator)).isEqualTo(javafx.geometry.Pos.TOP_RIGHT);
+        then(((org.kordamp.ikonli.javafx.FontIcon) indicator.getGraphic()).getIconCode())
+            .isEqualTo(org.kordamp.ikonli.feather.Feather.ARROW_UP);
+        then(Math.abs(verticalScrollOffset(chat) - scrollOffset)).isLessThan(1.0);
+    }
+
+    @Test
+    void selecting_the_up_indicator_scrolls_to_the_top_and_resumes_following() throws Exception {
+        ChatPaneFixture fixture = loadChatPane();
+        ScrollPane chat = newestOnTopPane(fixture);
+        interact(() -> chat.setVvalue(chat.getVmax()));
+        WaitForAsyncUtils.waitForFxEvents();
+        interact(() -> fixture.controller().addMessage(createContent(60)));
+        WaitForAsyncUtils.waitForFxEvents();
+        Button indicator = (Button) fixture.root().lookup(".new-messages-indicator");
+
+        interact(indicator::fire);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(indicator.isVisible()).isFalse();
+        then(chat.getVvalue()).isEqualTo(chat.getVmin());
+        interact(() -> fixture.controller().addMessage(createContent(60)));
+        WaitForAsyncUtils.waitForFxEvents();
+        then(chat.getVvalue()).isEqualTo(chat.getVmin());
+        then(indicator.isVisible()).isFalse();
+    }
+
+    @Test
+    void newest_at_bottom_keeps_the_down_indicator_bottom_right() throws Exception {
+        ChatPaneFixture fixture = loadChatPane();
+        Button indicator = (Button) fixture.root().lookup(".new-messages-indicator");
+
+        then(javafx.scene.layout.StackPane.getAlignment(indicator)).isEqualTo(javafx.geometry.Pos.BOTTOM_RIGHT);
+        then(((org.kordamp.ikonli.javafx.FontIcon) indicator.getGraphic()).getIconCode())
+            .isEqualTo(org.kordamp.ikonli.feather.Feather.ARROW_DOWN);
+    }
+
     private double verticalScrollOffset(ScrollPane scrollPane) {
         double range = scrollPane.getVmax() - scrollPane.getVmin();
         double overflow = scrollPane.getContent().getLayoutBounds().getHeight()

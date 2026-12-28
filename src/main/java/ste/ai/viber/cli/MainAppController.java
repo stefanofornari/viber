@@ -223,6 +223,7 @@ public class MainAppController implements Constants {
     static final String MCP_CONNECTING_STYLE = "connecting";
     private SoundPlayer soundPlayer;
     private SoundSettings soundSettings;
+    private ChatSettings chatSettings;
     private SettingsDialog settingsDialog;
     // The folder of the stories; the working directory's uzz/stories when null. Set by tests.
     Path storiesRoot;
@@ -318,6 +319,8 @@ public class MainAppController implements Constants {
         }
 
         this.conversation.forgetHandler(this::forget);
+        chatSettings = new ChatSettings();
+        this.conversation.messageOrder(chatSettings.messageOrder());
         this.conversation.render(conversation);
 
         updateActorMenuSelection();
@@ -511,10 +514,11 @@ public class MainAppController implements Constants {
     }
 
     void showSettingsDialog() {
-        settingsDialog = new SettingsDialog(owner, soundPlayer, soundSettings);
+        settingsDialog = new SettingsDialog(owner, soundPlayer, soundSettings, chatSettings);
         settingsDialog.showAndWait();
         if (settingsDialog.confirmed()) {
             settingsDialog.apply();
+            conversation.messageOrder(chatSettings.messageOrder());
         }
     }
 

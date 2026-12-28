@@ -5,6 +5,7 @@
 <?import javafx.scene.control.ChoiceBox?>
 <?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.Slider?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
@@ -35,6 +36,9 @@
             </children>
         </HBox>
         <CheckBox fx:id="muteCheckBox" text="Mute sound" />
+        <Separator />
+        <Label text="Message order" />
+        <ChoiceBox fx:id="messageOrderChoiceBox" prefWidth="200.0" styleClass="message-order-choice-box" />
         <Region VBox.vgrow="ALWAYS" />
     </children>
 </VBox>

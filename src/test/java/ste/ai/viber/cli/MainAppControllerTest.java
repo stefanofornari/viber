@@ -392,6 +392,30 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
     }
 
     @Test
+    void main_window_shows_newest_message_on_top_when_no_order_is_stored() throws Exception {
+        java.util.prefs.Preferences.userRoot().node(ChatSettings.NODE).clear();
+
+        MainAppController controller = loadController(null);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(controller.conversation.messageOrder())
+            .isEqualTo(ste.ai.viber.renderer.MessageOrder.NEWEST_ON_TOP);
+    }
+
+    @Test
+    void main_window_uses_the_stored_message_order() throws Exception {
+        java.util.prefs.Preferences.userRoot().node(ChatSettings.NODE).clear();
+        new ChatSettings().messageOrder(ste.ai.viber.renderer.MessageOrder.NEWEST_AT_BOTTOM);
+
+        MainAppController controller = loadController(null);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(controller.conversation.messageOrder())
+            .isEqualTo(ste.ai.viber.renderer.MessageOrder.NEWEST_AT_BOTTOM);
+        java.util.prefs.Preferences.userRoot().node(ChatSettings.NODE).clear();
+    }
+
+    @Test
     void main_window_opens_with_an_empty_chat() {
         MainAppController controller = loadController(null);
         WaitForAsyncUtils.waitForFxEvents();

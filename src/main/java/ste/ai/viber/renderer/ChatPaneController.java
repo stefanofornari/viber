@@ -58,6 +58,7 @@ public class ChatPaneController {
     @FXML
     private VBox messagesContainer;
 
+    private MessageOrder messageOrder = MessageOrder.NEWEST_AT_BOTTOM;
     private boolean followLatest = true;
     private boolean adjustingForNewContent;
     private boolean autoHeight;
@@ -69,17 +70,13 @@ public class ChatPaneController {
 
     @FXML
     private void initialize() {
-        FontIcon downArrow = FontIcon.of(Feather.ARROW_DOWN);
-        downArrow.setIconSize(14);
-        newMessagesIndicator.setGraphic(downArrow);
-        StackPane.setAlignment(newMessagesIndicator, Pos.BOTTOM_RIGHT);
-        StackPane.setMargin(newMessagesIndicator, new Insets(0, 12, 12, 0));
+        placeNewMessagesIndicator();
 
         newMessagesIndicator.setOnAction(event -> {
-            scrollToBottom();
+            scrollToNewest();
             Platform.runLater(() -> {
                 if (followLatest) {
-                    scrollToBottom();
+                    scrollToNewest();
                 }
             });
         });
@@ -88,7 +85,7 @@ public class ChatPaneController {
         chatScrollPane.vvalueProperty().addListener((o, was, now) -> {
             if (!adjustingForNewContent
                 && Math.abs(messagesContainer.getLayoutBounds().getHeight() - knownContentHeight) < 0.01) {
-                followLatest = isAtBottom();
+                followLatest = isAtNewestEnd();
                 if (followLatest) {
                     hideNewMessagesIndicator();
                 }
@@ -98,7 +95,7 @@ public class ChatPaneController {
             Platform.runLater(() -> {
                 knownContentHeight = messagesContainer.getLayoutBounds().getHeight();
                 if (followLatest) {
-                    scrollToBottom();
+                    scrollToNewest();
                 } else {
                     showNewMessagesIndicatorIfScrolledUp();
                 }
@@ -106,10 +103,24 @@ public class ChatPaneController {
         });
     }
 
+    // the indicator sits at the newest end of the chat, pointing to it
+    private void placeNewMessagesIndicator() {
+        final boolean top = messageOrder == MessageOrder.NEWEST_ON_TOP;
+        final FontIcon arrow = FontIcon.of(top ? Feather.ARROW_UP : Feather.ARROW_DOWN);
+        arrow.setIconSize(14);
+        newMessagesIndicator.setGraphic(arrow);
+        StackPane.setAlignment(newMessagesIndicator, top ? Pos.TOP_RIGHT : Pos.BOTTOM_RIGHT);
+        StackPane.setMargin(newMessagesIndicator, top ? new Insets(12, 12, 0, 0) : new Insets(0, 12, 12, 0));
+    }
+
     // Without overflow there is nothing to scroll, so new content must be followed
-    private boolean isAtBottom() {
-        return messagesContainer.getLayoutBounds().getHeight() <= chatScrollPane.getViewportBounds().getHeight()
-            || chatScrollPane.getVvalue() >= chatScrollPane.getVmax() - 0.001;
+    private boolean isAtNewestEnd() {
+        if (messagesContainer.getLayoutBounds().getHeight() <= chatScrollPane.getViewportBounds().getHeight()) {
+            return true;
+        }
+        return messageOrder == MessageOrder.NEWEST_ON_TOP
+            ? chatScrollPane.getVvalue() <= chatScrollPane.getVmin() + 0.001
+            : chatScrollPane.getVvalue() >= chatScrollPane.getVmax() - 0.001;
     }
 
     private void showNewMessagesIndicatorIfScrolledUp() {
@@ -125,11 +136,12 @@ public class ChatPaneController {
         newMessagesIndicator.setManaged(false);
     }
 
-    private void scrollToBottom() {
+    private void scrollToNewest() {
         followLatest = true;
         adjustingForNewContent = true;
         chatScrollPane.layout();
-        chatScrollPane.setVvalue(chatScrollPane.getVmax());
+        chatScrollPane.setVvalue(messageOrder == MessageOrder.NEWEST_ON_TOP
+            ? chatScrollPane.getVmin() : chatScrollPane.getVmax());
         adjustingForNewContent = false;
         hideNewMessagesIndicator();
     }
@@ -204,7 +216,7 @@ public class ChatPaneController {
         } else {
             scrollPane.setVvalue(next);
             if (scrollPane == chatScrollPane) {
-                followLatest = isAtBottom();
+                followLatest = isAtNewestEnd();
                 if (followLatest) {
                     hideNewMessagesIndicator();
                 }
@@ -213,16 +225,46 @@ public class ChatPaneController {
         return true;
     }
 
+    /** @return where the most recent message of this chat is shown */
+    public MessageOrder messageOrder() {
+        return messageOrder;
+    }
+
+    /**
+     * Sets where the most recent message of this chat is shown.
+     *
+     * @param messageOrder the order of the message panes
+     */
+    public void messageOrder(MessageOrder messageOrder) {
+        if (this.messageOrder != messageOrder) {
+            this.messageOrder = messageOrder;
+            final List<Node> panes = new ArrayList<>(messagesContainer.getChildren());
+            java.util.Collections.reverse(panes);
+            messagesContainer.getChildren().setAll(panes);
+            placeNewMessagesIndicator();
+            // a chat following its new content keeps following it at the new end
+            if (followLatest) {
+                Platform.runLater(this::scrollToNewest);
+            } else {
+                Platform.runLater(this::showNewMessagesIndicatorIfScrolledUp);
+            }
+        }
+    }
+
     public void addMessage(Node messageNode) {
         if (messageNode instanceof javafx.scene.layout.Region region) {
             region.setMaxWidth(Double.MAX_VALUE);
         }
         final boolean shouldFollow = followLatest;
-        messagesContainer.getChildren().add(messageNode);
+        if (messageOrder == MessageOrder.NEWEST_ON_TOP) {
+            messagesContainer.getChildren().addFirst(messageNode);
+        } else {
+            messagesContainer.getChildren().add(messageNode);
+        }
         if (shouldFollow) {
             Platform.runLater(() -> {
                 if (followLatest) {
-                    scrollToBottom();
+                    scrollToNewest();
                 }
             });
         } else {
