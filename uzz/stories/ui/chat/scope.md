@@ -4,7 +4,7 @@
 
 How a chat is shown and handled in Viber's JavaFX interface.
 
-**Scrolling** — enable scrolling in Viber's shared JavaFX chat renderer, used by both the standalone application and host applications embedding it. Mouse-wheel input scrolls content under the pointer first; when nested message content has reached its limit, a later wheel event can scroll the outer chat. Keyboard input scrolls the focused element.
+**Scrolling** — enable scrolling in Viber's shared JavaFX chat renderer, used by both the standalone application and host applications embedding it. Mouse-wheel input scrolls content under the pointer first; when nested message content has reached its limit, a later wheel event can scroll the outer chat. Keyboard input scrolls the focused element. In the chat canvas, each chat column shows a marker for each of its ends (newest and oldest) that lies outside the viewport; both show when both ends are out of view. Clicking a marker scrolls that end into view with a small margin; reaching the oldest end stops automatic following.
 
 **Chat tab lifecycle** — each chat tab title has separate small icon buttons for closing and archiving the conversation or closing and forgetting it. Archiving retains the complete conversation for future resumption. Forgetting requires confirmation and permanently discards the conversation. Finding and resuming archived conversations is outside this feature.
 
@@ -30,6 +30,10 @@ Prompt processing runs on a worker thread; UI state changes run on the JavaFX Ap
   - [ ] Page Up and Page Down scroll the focused element vertically when it can scroll.
   - [ ] When new chat content arrives while the user is scrolled up, show a persistent “New messages” indicator with a down arrow at the bottom-right of the pane; selecting it scrolls to the bottom and resumes automatic following.
   - [ ] Apply the behavior in the shared JavaFX chat renderer, including embedded use.
+  - [ ] In the chat canvas, besides the newest-end marker, each chat column shows an oldest-end marker while its oldest end (top for newest at bottom, bottom for newest on top) is outside the viewport, with the opposite arrow.
+  - [ ] When both ends of a chat are out of view, both markers show, at the top and at the bottom of the visible part of the chat, centered on it.
+  - [ ] Clicking the oldest-end marker scrolls the canvas so that end of the chat is in view with a small margin, and stops automatic following for that chat.
+  - [ ] Markers are derived only from geometry (canvas scroll, viewport, content size, zoom); collapsed chats show none.
 
 * **Chat Tab Lifecycle**:
   - [ ] Each chat tab title contains separate small icon buttons for “Close and archive” and “Close and forget,” using the existing AtlantaFX framework and icon set.
@@ -64,6 +68,7 @@ Prompt processing runs on a worker thread; UI state changes run on the JavaFX Ap
 ## Out-of-Scope / Future Enhancements
 
 * Keyboard scrolling outside the chat renderer.
+* An oldest-end marker in the standalone chat pane or in embedded use: canvas columns only.
 * Changes to scrollbar appearance or behavior beyond supporting wheel scrolling.
 * Automatically scrolling to the newest message when the user has scrolled away from the bottom, except when the user selects the new messages indicator.
 * Kinetic/inertial scrolling.

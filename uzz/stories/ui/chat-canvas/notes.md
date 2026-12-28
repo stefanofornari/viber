@@ -53,3 +53,8 @@ even where they do not work yet.
 - Each `ChatColumn` keeps its own follow state, refreshed whenever the user scrolls the canvas (and after content changes). New content of the active chat that was following scrolls the canvas to its bottom; an inactive chat never moves the canvas.
 - Each chat shows a down-arrow marker, centered at the bottom of the visible part of the chat, while its bottom border is below the viewport. The marker is derived only from geometry (canvas scroll, viewport, content size, zoom), recomputed on each change: no timers, no "unseen" state.
 - Clicking the marker scrolls the canvas so that the bottom of the chat is in view with a small margin.
+
+## Marker for the oldest end
+- Each chat also shows a marker for its oldest end (top for newest at bottom, bottom for newest on top) while that end is outside the viewport, with the opposite arrow and accessible text "Scroll to the oldest messages of the chat".
+- Both markers can show at once (top and bottom of the visible part of the chat, centered on it).
+- Clicking it scrolls that end into view with a small margin and stops automatic following for the chat. Canvas columns only.

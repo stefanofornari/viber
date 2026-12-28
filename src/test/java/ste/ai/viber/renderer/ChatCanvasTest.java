@@ -379,7 +379,7 @@ class ChatCanvasTest extends org.testfx.framework.junit5.ApplicationTest {
 
         then(canvas.getVvalue()).isLessThan(0.01);
         then(canvas.activeChat().moreAbove()).isFalse();
-        then(canvas.activeChat().moreBelow()).isFalse();
+        then(canvas.activeChat().moreBelow()).isTrue();
     }
 
     @Test
@@ -392,7 +392,7 @@ class ChatCanvasTest extends org.testfx.framework.junit5.ApplicationTest {
 
         then(scrolledPixels()).isCloseTo(scrolled, org.assertj.core.api.Assertions.within(1.0));
         then(canvas.activeChat().moreAbove()).isTrue();
-        then(canvas.activeChat().moreBelow()).isFalse();
+        then(canvas.activeChat().moreBelow()).isTrue();
         final javafx.scene.control.Button marker = (javafx.scene.control.Button) canvas.lookup("#moreAbove");
         then(marker).isNotNull();
         then(((org.kordamp.ikonli.javafx.FontIcon) marker.getGraphic()).getIconCode())
@@ -417,15 +417,74 @@ class ChatCanvasTest extends org.testfx.framework.junit5.ApplicationTest {
     }
 
     @Test
-    void newest_at_bottom_never_shows_the_up_marker() {
+    void newest_at_bottom_shows_an_up_marker_to_the_oldest_end() {
         final Pane pane = content(1500);
         interact(() -> canvas.addChat("first", pane));
         org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
         grow(pane, 1800);
 
         then(canvas.getVvalue()).isGreaterThan(0.9);
+        then(canvas.activeChat().moreAbove()).isTrue();
+        then(canvas.activeChat().moreBelow()).isFalse();
+        final javafx.scene.control.Button marker = (javafx.scene.control.Button) canvas.lookup("#moreAbove");
+        then(((org.kordamp.ikonli.javafx.FontIcon) marker.getGraphic()).getIconCode())
+            .isEqualTo(org.kordamp.ikonli.feather.Feather.ARROW_UP);
+        then(marker.getBoundsInParent().getMinY()).isCloseTo(12, org.assertj.core.api.Assertions.within(3.0));
+    }
+
+    @Test
+    void newest_on_top_shows_a_down_marker_to_the_oldest_end() {
+        newestOnTopChat(1500);
+
+        then(canvas.getVvalue()).isLessThan(0.01);
+        then(canvas.activeChat().moreBelow()).isTrue();
         then(canvas.activeChat().moreAbove()).isFalse();
-        then(canvas.activeChat().messageOrder()).isEqualTo(MessageOrder.NEWEST_AT_BOTTOM);
+        final javafx.scene.control.Button marker = (javafx.scene.control.Button) canvas.lookup("#moreBelow");
+        then(((org.kordamp.ikonli.javafx.FontIcon) marker.getGraphic()).getIconCode())
+            .isEqualTo(org.kordamp.ikonli.feather.Feather.ARROW_DOWN);
+        then(marker.getBoundsInParent().getMaxY()).isCloseTo(canvas.getHeight() - 12, org.assertj.core.api.Assertions.within(3.0));
+    }
+
+    @Test
+    void both_markers_show_when_both_ends_are_out_of_view() {
+        final Pane pane = content(4000);
+        interact(() -> canvas.addChat("first", pane));
+        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+
+        interact(() -> canvas.setVvalue(0.5));
+        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+
+        then(canvas.activeChat().moreAbove()).isTrue();
+        then(canvas.activeChat().moreBelow()).isTrue();
+    }
+
+    @Test
+    void the_oldest_end_marker_scrolls_to_it_and_stops_following() {
+        final Pane pane = content(1500);
+        interact(() -> canvas.addChat("first", pane));
+        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+        grow(pane, 1800);
+
+        interact(() -> ((javafx.scene.control.Button) canvas.lookup("#moreAbove")).fire());
+        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+
+        then(canvas.getVvalue()).isLessThan(0.05);
+        then(canvas.activeChat().moreAbove()).isFalse();
+        then(canvas.activeChat().moreBelow()).isTrue();
+        grow(pane, 2100);
+        then(canvas.getVvalue()).isLessThan(0.05);
+    }
+
+    @Test
+    void the_oldest_end_marker_scrolls_to_the_bottom_for_newest_on_top() {
+        newestOnTopChat(1500);
+
+        interact(() -> canvas.activeChat().showOldest());
+        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+
+        then(canvas.getVvalue()).isGreaterThan(0.95);
+        then(canvas.activeChat().moreBelow()).isFalse();
+        then(canvas.activeChat().moreAbove()).isTrue();
     }
 
     @Test
