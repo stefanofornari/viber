@@ -43,6 +43,8 @@ public class ChatCanvas extends ScrollPane implements Safe {
     public static final double MIN_ZOOM = 0.55;
     public static final double MAX_ZOOM = 1.35;
     public static final double ZOOM_STEP = 0.1;
+    private static final double MARGIN_X = 24;
+    private static final double MARGIN_Y = 18;
 
     private final HBox track = new HBox(20);
     private final List<ChatColumn> columns = new ArrayList<>();
@@ -64,7 +66,7 @@ public class ChatCanvas extends ScrollPane implements Safe {
         track.setAlignment(Pos.TOP_LEFT);
         track.setFillHeight(false);
         track.getTransforms().add(zoomScale);
-        track.setPadding(new Insets(18, 24, 18, 24));
+        track.setPadding(new Insets(MARGIN_Y, MARGIN_X, MARGIN_Y, MARGIN_X));
         newChatButton.getStyleClass().add("new-chat-square");
         newChatButton.setId("newChatSquare");
         newChatButton.setCursor(Cursor.DEFAULT);
@@ -95,7 +97,10 @@ public class ChatCanvas extends ScrollPane implements Safe {
             updateMarkers();
         });
         // the markers depend only on where the canvas is and how big it and its content are
-        viewportBoundsProperty().addListener((o, was, now) -> updateMarkers());
+        viewportBoundsProperty().addListener((o, was, now) -> {
+            leaveRoomToCenter();
+            updateMarkers();
+        });
         getContent().layoutBoundsProperty().addListener((o, was, now) -> updateMarkers());
     }
 
@@ -167,6 +172,7 @@ public class ChatCanvas extends ScrollPane implements Safe {
     }
 
     private void changed() {
+        leaveRoomToCenter();
         changeListeners.forEach(Runnable::run);
     }
 
@@ -190,7 +196,8 @@ public class ChatCanvas extends ScrollPane implements Safe {
 
     /** Zooms the canvas so that all the chats fit the visible width, never enlarging. */
     public void fit() {
-        final double width = track.prefWidth(-1);
+        // the room left after the chats is not something to fit
+        final double width = track.prefWidth(-1) - (track.getPadding().getRight() - MARGIN_X);
         zoom(width <= 0 ? 1 : Math.min(1, getViewportBounds().getWidth() / width));
     }
 
@@ -222,6 +229,56 @@ public class ChatCanvas extends ScrollPane implements Safe {
         final double visible = getViewportBounds().getWidth();
         if (total > visible) {
             setHvalue(Math.max(0, Math.min(1, column.view().getBoundsInParent().getMinX() * zoom / (total - visible))));
+        }
+    }
+
+    /**
+     * Scrolls the canvas so that the given chat is in the middle of its width,
+     * starting from the top. A chat with too little on its left to reach the
+     * middle stays as close to it as the canvas can scroll.
+     *
+     * @param column a chat of this canvas
+     */
+    public void center(ChatColumn column) {
+        requireNonNull(column, "column");
+        // the chat may have just been added: wait for it to be laid out
+        Platform.runLater(() -> center(column, 3));
+    }
+
+    // the scroll bar may not know the new content size yet and then resets hvalue: retry
+    private void center(ChatColumn column, int retries) {
+        if (!columns.contains(column)) {
+            return;
+        }
+        applyCss();
+        layout();
+        leaveRoomToCenter();
+        // the scroll pane takes the new content size only when it is laid out again
+        requestLayout();
+        layout();
+        setVvalue(0);
+        final double visible = getViewportBounds().getWidth();
+        final double hidden = getContent().getLayoutBounds().getWidth() - visible;
+        // not the bounds in the parent, which include the shadow of the active chat
+        final double middle = column.view.getLayoutX() + column.view.getWidth() / 2;
+        final double left = middle * zoom - visible / 2;
+        final double target = hidden > 0 ? Math.max(0, Math.min(1, left / hidden)) : 0;
+        setHvalue(target);
+        if (retries > 0 && Math.abs(getHvalue() - target) > 0.001) {
+            Platform.runLater(() -> center(column, retries - 1));
+        }
+    }
+
+    // the last chat is near the end of the canvas: without some room after the
+    // "New Chat" square the canvas could not scroll it to the middle
+    private void leaveRoomToCenter() {
+        double right = MARGIN_X;
+        if (!columns.isEmpty()) {
+            final double after = columns.getLast().view().prefWidth(-1) / 2 + track.getSpacing() + NEW_CHAT_SIZE;
+            right = Math.max(MARGIN_X, getViewportBounds().getWidth() / zoom / 2 - after);
+        }
+        if (Math.abs(track.getPadding().getRight() - right) > 0.5) {
+            track.setPadding(new Insets(MARGIN_Y, right, MARGIN_Y, MARGIN_X));
         }
     }
 

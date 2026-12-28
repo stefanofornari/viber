@@ -7,3 +7,6 @@
   next prompt starts a new chat, calls `GUIRenderer.newChat()` and focuses the prompt.
 - Every click adds an empty column (several can coexist). The first prompt
   goes to the active column if it is empty, otherwise a new column is added.
+- `ChatCanvas.center()` scrolls to a new chat. The canvas keeps room after the
+  "New Chat" square, otherwise the last chat could not be scrolled to the middle;
+  `fit()` ignores that room. Breadcrumbs still use `reveal()`.

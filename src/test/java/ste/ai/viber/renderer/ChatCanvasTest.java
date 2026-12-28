@@ -7,6 +7,7 @@ import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.BDDAssertions.then;
+import static org.assertj.core.api.Assertions.within;
 import static org.assertj.core.api.BDDAssertions.thenThrownBy;
 
 @org.junit.jupiter.api.extension.ExtendWith(ste.ai.viber.cli.TestNameLogger.class)
@@ -137,6 +138,71 @@ class ChatCanvasTest extends org.testfx.framework.junit5.ApplicationTest {
         }
         then(((javafx.scene.control.Button) canvas.lookup("#wrapUp")).getTooltip().getText()).contains("TODO");
         then(((javafx.scene.control.Button) canvas.lookup("#summarize")).getTooltip().getText()).contains("TODO");
+    }
+
+    @Test
+    void centering_the_last_chat_puts_it_in_the_middle_of_the_canvas() {
+        addChats(5);
+
+        center(canvas.chats().getLast());
+
+        then(middleOf(canvas.chats().getLast())).isCloseTo(canvas.getViewportBounds().getWidth() / 2, within(2.0));
+    }
+
+    @Test
+    void centering_a_chat_works_when_the_canvas_is_zoomed() {
+        addChats(5);
+        interact(() -> canvas.zoom(0.7));
+
+        center(canvas.chats().getLast());
+
+        then(middleOf(canvas.chats().getLast())).isCloseTo(canvas.getViewportBounds().getWidth() / 2, within(2.0));
+    }
+
+    @Test
+    void centering_a_chat_scrolls_the_canvas_back_to_the_top() {
+        interact(() -> {
+            final Pane tall = new Pane();
+            tall.setPrefHeight(2000);
+            canvas.addChat("tall", tall);
+            canvas.addChat("second", new Pane());
+        });
+        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+        interact(() -> canvas.setVvalue(1));
+
+        center(canvas.chats().getLast());
+
+        then(canvas.getVvalue()).isZero();
+    }
+
+    @Test
+    void the_only_chat_of_the_canvas_stays_on_the_left() {
+        addChats(1);
+
+        center(canvas.chats().getLast());
+
+        then(canvas.getHvalue()).isZero();
+        then(canvas.getContent().getLayoutBounds().getWidth()).isLessThanOrEqualTo(canvas.getViewportBounds().getWidth());
+    }
+
+    private void addChats(int count) {
+        interact(() -> {
+            for (int i = 0; i < count; i++) {
+                canvas.addChat("chat " + i, new Pane());
+            }
+        });
+        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+    }
+
+    private void center(ChatCanvas.ChatColumn column) {
+        interact(() -> canvas.center(column));
+        org.testfx.util.WaitForAsyncUtils.waitForFxEvents();
+    }
+
+    // horizontal position of the middle of a chat in the canvas
+    private double middleOf(ChatCanvas.ChatColumn column) {
+        final javafx.geometry.Bounds bounds = column.view().localToScene(column.view().getLayoutBounds());
+        return canvas.sceneToLocal(bounds).getCenterX();
     }
 
     @Test

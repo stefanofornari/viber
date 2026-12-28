@@ -128,6 +128,7 @@ public class GUIRenderer extends ChatCanvas implements Renderer, Safe {
         Platform.runLater(() -> {
             renderEmptyChat();
             conversationPaneController.selectLast();
+            conversationPaneController.centerLast();
         });
     }
 

@@ -175,6 +175,13 @@ public class ConversationPaneController implements Safe {
         }
     }
 
+    /** Scrolls the canvas so that the last chat is in the middle. */
+    public void centerLast() {
+        if (!canvas.chats().isEmpty()) {
+            canvas.center(canvas.chats().getLast());
+        }
+    }
+
     public void clear() {
         canvas.clear();
     }
