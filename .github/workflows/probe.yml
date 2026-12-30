@@ -1,0 +1,14 @@
+name: probe
+on:
+  push:
+    branches: [release-pipeline]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for a in lazyjava-maven-plugin lazyjava-annotation lazyjava-core uzzo-llm uzzo-workflow uzzo-workflow-kb uzzo-mcp-client uzzo-indexer ste-fx-controls lambda-loop preferencesfx formsfx xtest unix4j-command; do
+            for repo in https://repo1.maven.org/maven2 https://central.sonatype.com/repository/maven-snapshots; do
+              echo "$a $repo: $(curl -sfL $repo/com/github/stefanofornari/$a/maven-metadata.xml | grep -o '<version>[^<]*' | cut -d'>' -f2 | tail -5 | tr '\n' ' ')"
+            done
+          done
