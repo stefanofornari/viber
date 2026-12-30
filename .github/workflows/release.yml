@@ -3,8 +3,6 @@ name: Release
 on:
   push:
     tags: ['v*']
-    # temporary: to try the pipeline before merging; remove before merge
-    branches: [release-pipeline]
 
 jobs:
   build:
