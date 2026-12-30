@@ -345,7 +345,7 @@ Text fields have a setter (`title("...")`) and a property (`titleProperty()`). R
 ### Java
 
 ```java
-import ste.fx.controls.userstory.UserStoryEditor;
+import ste.fx.control.userstory.UserStoryEditor;
 
 UserStoryEditor editor = new UserStoryEditor();
 editor.story(story);
@@ -355,7 +355,7 @@ editor.story(story);
 
 ```xml
 <?import javafx.scene.layout.VBox?>
-<?import ste.fx.controls.userstory.UserStoryEditor?>
+<?import ste.fx.control.userstory.UserStoryEditor?>
 
 <VBox xmlns:fx="http://javafx.com/fxml/1">
    <UserStoryEditor fx:id="editor" VBox.vgrow="ALWAYS"/>
@@ -379,8 +379,8 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
-import ste.fx.controls.userstory.UserStoryEditor;
-import ste.fx.controls.userstory.UserStoryMarkdown;
+import ste.fx.control.userstory.UserStoryEditor;
+import ste.fx.control.userstory.UserStoryMarkdown;
 
 public class StoryApp extends Application {
 
