@@ -3,12 +3,22 @@ on:
   push:
     branches: [release-pipeline]
 jobs:
-  probe:
-    runs-on: ubuntu-latest
+  jlink:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
     steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '26'
+          java-package: jdk+fx
       - run: |
-          for a in lazyjava-maven-plugin lazyjava-annotation lazyjava-core uzzo-llm uzzo-workflow uzzo-workflow-kb uzzo-mcp-client uzzo-indexer ste-fx-controls lambda-loop preferencesfx formsfx xtest unix4j-command; do
-            for repo in https://repo1.maven.org/maven2 https://central.sonatype.com/repository/maven-snapshots; do
-              echo "$a $repo: $(curl -sfL $repo/com/github/stefanofornari/$a/maven-metadata.xml | grep -o '<version>[^<]*' | cut -d'>' -f2 | tail -5 | tr '\n' ' ')"
-            done
-          done
+          jlink --add-modules java.se,jdk.unsupported,jdk.httpserver,jdk.zipfs,jdk.charsets,jdk.localedata,javafx.controls,javafx.fxml,javafx.web \
+                --strip-debug --no-header-files --no-man-pages --output runtime
+          runtime/bin/java --list-modules | grep -E 'javafx|jsobject'
+          ls runtime/lib | grep -i webkit
+          du -sh runtime
+          tar -czf r.tar.gz runtime && du -h r.tar.gz
