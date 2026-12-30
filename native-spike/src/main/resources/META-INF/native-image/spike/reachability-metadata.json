@@ -1,0 +1,6 @@
+{
+  "reflection": [
+    { "type": "spike.Spike", "methods": [ { "name": "<init>", "parameterTypes": [] } ] },
+    { "type": "spike.Spike$Bridge", "methods": [ { "name": "hello", "parameterTypes": ["java.lang.String"] } ] }
+  ]
+}
