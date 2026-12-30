@@ -31,7 +31,7 @@ import org.testfx.framework.junit5.ApplicationTest;
 import org.testfx.util.WaitForAsyncUtils;
 import ste.ai.viber.actor.FXActor;
 import ste.ai.viber.renderer.GUIRenderer;
-import ste.fx.controls.userstory.UserStory;
+import ste.fx.control.userstory.UserStory;
 import ste.llm.chat.model.Conversation;
 
 import static org.assertj.core.api.BDDAssertions.then;

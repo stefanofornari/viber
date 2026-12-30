@@ -34,8 +34,8 @@ import javafx.stage.WindowEvent;
 import ste.ai.viber.storyeditor.StoryCatalog;
 import ste.ai.viber.storyeditor.StoryEntry;
 import ste.ai.viber.storyeditor.StoryFile;
-import ste.fx.controls.userstory.UserStory;
-import ste.fx.controls.userstory.UserStoryEditor;
+import ste.fx.control.userstory.UserStory;
+import ste.fx.control.userstory.UserStoryEditor;
 
 /**
  * A window hosting a {@link UserStoryEditor} on a story of the knowledge base.

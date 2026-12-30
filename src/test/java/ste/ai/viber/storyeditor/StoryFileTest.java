@@ -24,8 +24,8 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import ste.fx.controls.userstory.UserStory;
-import ste.fx.controls.userstory.UserStoryParseException;
+import ste.fx.control.userstory.UserStory;
+import ste.fx.control.userstory.UserStoryParseException;
 
 import static org.assertj.core.api.BDDAssertions.then;
 import static org.assertj.core.api.BDDAssertions.thenThrownBy;

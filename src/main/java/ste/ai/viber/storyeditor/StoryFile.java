@@ -21,8 +21,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import ste.fx.controls.userstory.UserStory;
-import ste.fx.controls.userstory.UserStoryMarkdown;
+import ste.fx.control.userstory.UserStory;
+import ste.fx.control.userstory.UserStoryMarkdown;
 
 /**
  * Reads and writes user story files.

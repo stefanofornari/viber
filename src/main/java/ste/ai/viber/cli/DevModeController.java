@@ -12,9 +12,9 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.stage.FileChooser;
 import ste.ai.viber.storyeditor.StoryFile;
-import ste.fx.controls.userstory.UserStory;
-import ste.fx.controls.userstory.UserStoryEditor;
-import ste.fx.controls.userstory.UserStoryMarkdown;
+import ste.fx.control.userstory.UserStory;
+import ste.fx.control.userstory.UserStoryEditor;
+import ste.fx.control.userstory.UserStoryMarkdown;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.TextArea;
@@ -262,28 +262,28 @@ public class DevModeController {
         if (!trimmed.startsWith("{") || !trimmed.endsWith("}")) {
             return true;
         }
-        
+
         try {
             JSONObject json = new JSONObject(trimmed);
             String toolName = json.optString("tool", "");
             boolean hasToolField = json.has("tool");
             boolean hasArgumentsField = json.has("arguments");
-            
+
             // If it has a tool field, validate it's a known tool and has arguments
             if (hasToolField) {
                 if (toolName.isBlank()) {
                     fxActor.addError("Missing or empty 'tool' field in tool invocation");
                     return false;
                 }
-                
+
                 // Validate arguments object exists
                 if (!hasArgumentsField) {
                     fxActor.addError("Missing 'arguments' object in tool invocation");
                     return false;
                 }
-                
+
                 JSONObject arguments = json.getJSONObject("arguments");
-                
+
                 // If it's an AskTools tool, validate AskTools-specific fields
                 if (isAskToolsTool(toolName)) {
                     // Validate required fields based on tool type
@@ -323,13 +323,13 @@ public class DevModeController {
                 // For non-AskTools tools, basic validation (tool + arguments) is enough
                 return true;
             }
-            
+
             // If it has arguments but no tool field, it's likely an incomplete tool invocation
             if (hasArgumentsField) {
                 fxActor.addError("Missing 'tool' field in tool invocation");
                 return false;
             }
-            
+
             // Not a tool invocation JSON, allow it
             return true;
         } catch (JSONException e) {
@@ -337,14 +337,14 @@ public class DevModeController {
             return false;
         }
     }
-    
+
     private boolean isAskToolsTool(String toolName) {
         return "AskQuestion".equals(toolName)
             || "AskSingleChoice".equals(toolName)
             || "AskMultipleChoice".equals(toolName)
             || "AskConfirmation".equals(toolName);
     }
-    
+
     private boolean looksLikeAskToolsInvocation(JSONObject arguments) {
         return arguments.has("question") || arguments.has("options");
     }
@@ -394,17 +394,17 @@ public class DevModeController {
         if (!validateAskToolsJson(text)) {
             return;
         }
-        
+
         try {
             JSONObject json = new JSONObject(text);
             String toolName = json.getString("tool");
-            
+
             // If it's an AskTools tool, delegate to FXActor which will render it in the main chat window
             if (isAskToolsTool(toolName)) {
                 fxActor.addToolInvocation(text);
                 return;
             }
-            
+
             // Otherwise execute as a regular tool via reflection
             fxActor.addToolInvocation(text);
             JSONObject argumentsJson = json.getJSONObject("arguments");
