@@ -11,6 +11,13 @@ set_java() {
   #
   javacmd="bin/java"
 
+  # A Java runtime shipped with Viber wins over the one of the system
+  if [ -x "$home/runtime/$javacmd" ]
+  then
+      javacmd="$home/runtime/$javacmd"
+      return
+  fi
+
   if [ ! -f "$JAVA_HOME/$javacmd" ]
   then
       javacmd="java"
