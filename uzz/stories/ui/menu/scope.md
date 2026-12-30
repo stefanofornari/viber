@@ -12,7 +12,7 @@ The menu bar of the standalone ViberFX main window (`MainAppWindow.fxml`, `MainA
 
 **Uzzo** — a new top-level menu, placed between Actor and Help, that lets the **User** find, edit and create user stories of the knowledge base without leaving Viber. It holds two items: **Edit User Story…** and **New User Story**. It wires the existing `UserStoryEditor` control (see [storyeditor scope](../../storyeditor/scope.md)) into the main application. The rest of this document describes the Uzzo menu behaviour.
 
-**Knowledge base location** — stories are read from and saved to `uzz/stories` under the working directory Viber was started in. If that folder does not exist, the user is told so and no dialog is opened.
+**Knowledge base location** — stories are read from and saved to `uzz/stories` under the project base directory ([Projects scope](../../project/scope.md)). If that folder does not exist, the user is told so and no dialog is opened.
 
 **Search form (Edit User Story…)** — opens a form defined in FXML with a controller, styled with AtlantaFX. The user types some text; the form lists every story whose `<code> - <title>` contains the text (case-insensitive substring; code = story ID such as `US-000064`, title = the heading title). The search runs as the user types, and an empty text lists all stories. Each result is shown as `<domain>/<subdomain>/.../<US-ID> - <title>` (e.g. `storyeditor/US-000064 - UserStory model`), sorted by path. Only the code and the title are searched, not the story body. Picking a result (double-click or Enter, or an Open button) closes the form and opens the story in the editor. If nothing matches, the form shows an empty list with a "no stories found" hint.
 
@@ -22,7 +22,7 @@ The menu bar of the standalone ViberFX main window (`MainAppWindow.fxml`, `MainA
 
 **New User Story** — opens the editor with an empty story, with the next ID pre-assigned (highest `US-NUMBER` found under `uzz/stories` + 1, zero-padded to 6 digits, per the User Story Standard), status `TODO`, and an editable domain field (existing domain suggested, new domain allowed). Nothing is written to disk until the user saves; on save the file is created at `uzz/stories/<domain>/<US-ID>/<US-ID>.md`, creating folders as needed. Saving is refused with a message if the domain is empty or invalid (must be a relative path of folder names, no `..`). If the ID has been taken in the meantime, the save is refused with a message.
 
-**Decisions taken** — new top-level Uzzo menu; KB root is `uzz/stories` in the working directory (not configurable); search covers code and title only; domain added to the editor rather than asked in a separate dialog; domain read-only for existing stories; IDs assigned at the opening of the new-story editor, file created on first save.
+**Decisions taken** — new top-level Uzzo menu; KB root is `uzz/stories` in the project base directory; search covers code and title only; domain added to the editor rather than asked in a separate dialog; domain read-only for existing stories; IDs assigned at the opening of the new-story editor, file created on first save.
 
 **Assumptions** (to confirm) — substring, case-insensitive matching; editor opens in a separate window (not a chat tab); search runs live as the user types.
 

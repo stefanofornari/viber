@@ -208,4 +208,9 @@ class McpStartupTest {
         public void close() {
         }
     }
+
+    @Test
+    void base_directory_is_the_given_project_directory_normalized() {
+        then(new McpStartup(Path.of("/work/acme/../acme")).baseDirectory()).isEqualTo(Path.of("/work/acme"));
+    }
 }

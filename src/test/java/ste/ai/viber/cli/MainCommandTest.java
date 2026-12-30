@@ -22,6 +22,9 @@ import picocli.CommandLine;
 import ste.ai.viber.cli.command.CLIOptions;
 
 import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.junit.jupiter.api.io.TempDir;
 
 import static org.assertj.core.api.BDDAssertions.then;
 import static org.assertj.core.api.BDDAssertions.thenThrownBy;
@@ -68,6 +71,51 @@ class MainCommandTest {
         CommandLine commandLine = new CommandLine(command);
         int exitCode = commandLine.execute("--key", "x", "--endpoint", "htppps://invalid");
         then(exitCode).isEqualTo(1);
+    }
+
+    @Test
+    void project_defaults_to_the_working_directory() {
+        CLIOptions options = parse("--gui");
+
+        then(options.project()).isEqualTo(Path.of(System.getProperty("user.dir")).toAbsolutePath().normalize());
+    }
+
+    @Test
+    void project_option_accepts_an_existing_directory(@TempDir Path dir) {
+        CLIOptions options = parse("--gui", "--project", dir.toString());
+
+        then(options.project()).isEqualTo(dir.toAbsolutePath().normalize());
+    }
+
+    @Test
+    void project_option_resolves_a_relative_path_against_the_start_directory() {
+        CLIOptions options = parse("--project", "src/../src");
+
+        then(options.project()).isEqualTo(Path.of(System.getProperty("user.dir"), "src").toAbsolutePath().normalize());
+    }
+
+    @Test
+    void project_option_rejects_a_missing_directory(@TempDir Path dir) {
+        String missing = dir.resolve("missing").toString();
+
+        thenThrownBy(() -> parse("--gui", "--project", missing))
+            .isInstanceOf(CommandLine.ParameterException.class)
+            .hasMessageContaining(missing);
+    }
+
+    @Test
+    void project_option_rejects_a_file(@TempDir Path dir) throws Exception {
+        Path file = Files.createFile(dir.resolve("notes.txt"));
+
+        thenThrownBy(() -> parse("--project", file.toString()))
+            .isInstanceOf(CommandLine.ParameterException.class)
+            .hasMessageContaining(file.toString());
+    }
+
+    @Test
+    void project_option_rejects_a_missing_value() {
+        thenThrownBy(() -> parse("--gui", "--project"))
+            .isInstanceOf(CommandLine.ParameterException.class);
     }
 
     private CLIOptions parse(String... args) {

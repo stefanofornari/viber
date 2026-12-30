@@ -28,12 +28,15 @@ public final class McpStartup {
     private final Function<URI, McpSession> urlConnector;
 
     /**
-     * Creates a startup handler using the default client library and working directory.
+     * Creates a startup handler using the default client library, registering
+     * on the given project base directory.
+     *
+     * @param baseDirectory the project base directory
      */
-    public McpStartup() {
+    public McpStartup(final Path baseDirectory) {
         this(ForkJoinPool.commonPool(), ServerDiscovery::discover,
             server -> new ServerMcpSession(ServerToolProvider.of(server)),
-            () -> Path.of(System.getProperty("user.dir")));
+            () -> Objects.requireNonNull(baseDirectory, "baseDirectory"));
     }
 
     /**
@@ -93,6 +96,13 @@ public final class McpStartup {
     }
 
     /**
+     * @return the absolute, normalized directory Viber registers on
+     */
+    public Path baseDirectory() {
+        return workingDirectory.get().toAbsolutePath().normalize();
+    }
+
+    /**
      * Discovers MCP servers using the client library's default timeout.
      *
      * @return the discovered servers
@@ -125,7 +135,7 @@ public final class McpStartup {
         return CompletableFuture.supplyAsync(() -> {
             McpSession session = sessionFactory.get();
             try {
-                Path basedir = workingDirectory.get().toAbsolutePath().normalize();
+                Path basedir = baseDirectory();
                 boolean granted = session.registerAgent(
                     "Viber",
                     UUID.randomUUID().toString(),

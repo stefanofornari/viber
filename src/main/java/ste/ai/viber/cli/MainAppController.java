@@ -213,7 +213,9 @@ public class MainAppController implements Constants {
     private RadialMode radialMode;
     private String radialError;
     private PromptHistory promptHistory;
-    private McpStartup mcpStartup = new McpStartup();
+    private McpStartup mcpStartup;
+    // The project base directory, from --project or user.dir; set at initialization
+    private Path baseDirectory;
     private McpSession mcpSession;
     private ToolProvider mcpToolProvider;
     private boolean mcpConnectionEstablished;
@@ -225,7 +227,7 @@ public class MainAppController implements Constants {
     private SoundSettings soundSettings;
     private ChatSettings chatSettings;
     private SettingsDialog settingsDialog;
-    // The folder of the stories; the working directory's uzz/stories when null. Set by tests.
+    // The folder of the stories; the base directory's uzz/stories when null. Set by tests.
     Path storiesRoot;
     // The last story dialog or message shown from the Uzzo menu
     javafx.scene.control.Dialog<?> storyDialog;
@@ -277,6 +279,8 @@ public class MainAppController implements Constants {
     public void initialize(Conversation conversation, CLIOptions options, Stage owner) {
         this.conversationModel = conversation;
         this.options = options;
+        this.baseDirectory = options != null
+            ? options.project() : new CLIOptions().project();
         canvasBarSlot.getChildren().setAll(new CanvasBar(this.conversation));
         promptTarget.setPadding(new javafx.geometry.Insets(4, 10, 0, RADIAL_SIZE + 20));
         this.conversation.onChange(this::updatePromptTarget);
@@ -327,7 +331,7 @@ public class MainAppController implements Constants {
 
         initializeRadialSelector();
 
-        statusLine(new ProjectInfo(Path.of(System.getProperty("user.dir"))));
+        statusLine(new ProjectInfo(baseDirectory));
         updateMcpConnectionStatus(null);
 
         soundSettings = new SoundSettings();
@@ -450,7 +454,7 @@ public class MainAppController implements Constants {
     }
 
     void showAboutDialog() {
-        new AboutDialog(owner, Path.of(System.getProperty("user.dir"))).show();
+        new AboutDialog(owner, baseDirectory).show();
     }
 
     /** Opens the story search form, or tells the user that the knowledge base is missing. */
@@ -508,9 +512,10 @@ public class MainAppController implements Constants {
         window.show();
     }
 
-    private Path storiesRoot() {
+    /** @return the folder of the stories: {@code uzz/stories} under the project base directory unless set by tests */
+    Path storiesRoot() {
         return storiesRoot != null
-            ? storiesRoot : Path.of(System.getProperty("user.dir"), "uzz", "stories");
+            ? storiesRoot : baseDirectory.resolve("uzz").resolve("stories");
     }
 
     void showSettingsDialog() {
@@ -549,7 +554,7 @@ public class MainAppController implements Constants {
             return;
         }
         setMcpBusy(true);
-        mcpStartup.discover().whenComplete((servers, error) -> Platform.runLater(() -> {
+        mcpStartup().discover().whenComplete((servers, error) -> Platform.runLater(() -> {
             if (mcpShuttingDown) {
                 finishMcpDiscovery();
                 return;
@@ -594,7 +599,7 @@ public class MainAppController implements Constants {
 
     private void connectToMcpUrl(URI url) {
         String serverName = url.toString();
-        connectToMcpServer(serverName, mcpStartup.connect(url), failure -> {
+        connectToMcpServer(serverName, mcpStartup().connect(url), failure -> {
             Alert alert = new Alert(Alert.AlertType.ERROR);
             alert.setTitle("UzzoMCP connection failed");
             alert.setHeaderText(null);
@@ -604,6 +609,16 @@ public class MainAppController implements Constants {
             }
             alert.show();
         });
+    }
+
+    /**
+     * @return the MCP startup handler; by default it registers on the project base directory
+     */
+    McpStartup mcpStartup() {
+        if (mcpStartup == null) {
+            mcpStartup = new McpStartup(baseDirectory);
+        }
+        return mcpStartup;
     }
 
     void mcpStartup(McpStartup startup) {
@@ -635,7 +650,7 @@ public class MainAppController implements Constants {
         setMcpBusy(true);
         McpServerDialog dialog = chooserDialog(new McpServerDialog(owner, options == null ? null : options.mcp()));
         dialog.show();
-        mcpStartup.discover().whenComplete((servers, error) -> Platform.runLater(() -> {
+        mcpStartup().discover().whenComplete((servers, error) -> Platform.runLater(() -> {
             if (!dialog.isShowing()) {
                 return;
             }
@@ -731,7 +746,7 @@ public class MainAppController implements Constants {
     }
 
     private void connectToMcpServer(DiscoveredServer server) {
-        connectToMcpServer(server.name(), mcpStartup.connect(server), failure -> {
+        connectToMcpServer(server.name(), mcpStartup().connect(server), failure -> {
         });
     }
 

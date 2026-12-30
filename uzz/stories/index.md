@@ -86,8 +86,8 @@ This index lists the user stories derived from `stories/scope.md`.
 | [US-000025](actor/US-000025/US-000025.md) | CLI Human-in-the-Middle Confirmation | TODO |
 | [US-000026](actor/US-000026/US-000026.md) | JavaFX Human-in-the-Middle Confirmation | TODO |
 | [US-000027](actor/US-000027/US-000027.md) | FileSystemTools Unrestricted Execution | DONE |
-| [US-000028](actor/US-000028/US-000028.md) | FileSystemTools Policy-Enforced Execution | TODO |
-| [US-000029](actor/US-000029/US-000029.md) | Standalone CLI FileSystemTools Integration | TODO |
+| [US-000028](actor/US-000028/US-000028.md) | FileSystemTools Policy-Enforced Execution | CLOSED |
+| [US-000029](actor/US-000029/US-000029.md) | Standalone CLI FileSystemTools Integration | CLOSED |
 | [US-000080](actor/US-000080/US-000080.md) | Default Skills for Scope/Story/Code Agents | DONE |
 
 ### development
@@ -158,6 +158,13 @@ The `UserStoryEditor` control and its stories live in [ste-fx-controls](https://
 | [US-000096](mcp/US-000096/US-000096.md) | End the MCP Session at Viber Exit | DONE |
 | [US-000103](mcp/US-000103/US-000103.md) | Connect to an MCP Server Given on the Command Line | DONE |
 | [US-000105](mcp/US-000105/US-000105.md) | Connect to a Fixed URL from the Connection Dialog | WIP |
+
+### project
+
+| ID | Title | Status |
+|----|-------|--------|
+| [US-000119](project/US-000119/US-000119.md) | Start Viber on a Project Given with --project | DONE |
+| [US-000120](project/US-000120/US-000120.md) | Register with the MCP Server on the Project Directory | DONE |
 
 ## Scope Reference
 

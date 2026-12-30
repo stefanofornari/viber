@@ -1936,6 +1936,50 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
     }
 
     @Test
+    void status_line_shows_the_project_given_with_the_project_option() throws Exception {
+        Path dir = Files.createDirectories(tmp.resolve("work/acme/uzz/project"));
+        Files.writeString(dir.resolve("overview.md"), "# Acme\n");
+        CLIOptions options = new CLIOptions();
+        options.project(tmp.resolve("work/acme"));
+
+        MainAppController controller = loadController(options);
+
+        Label name = (Label) controller.getRoot().lookup("#projectName");
+        Label path = (Label) controller.getRoot().lookup("#workingDirectory");
+        then(name.getText()).isEqualTo("Project: Acme");
+        then(path.getText()).isEqualTo(tmp.resolve("work/acme").toAbsolutePath().normalize().toString());
+    }
+
+    @Test
+    void story_search_uses_the_stories_of_the_project() throws Exception {
+        Path project = Files.createDirectories(tmp.resolve("work/empty"));
+        CLIOptions options = new CLIOptions();
+        options.project(project);
+        MainAppController controller = loadController(options);
+
+        then(controller.storiesRoot()).isEqualTo(project.toAbsolutePath().normalize().resolve("uzz/stories"));
+    }
+
+    @Test
+    void mcp_registration_uses_the_project_directory() throws Exception {
+        Path project = Files.createDirectories(tmp.resolve("work/acme"));
+        CLIOptions options = new CLIOptions();
+        options.project(project);
+
+        MainAppController controller = loadController(options);
+
+        then(controller.mcpStartup().baseDirectory()).isEqualTo(project.toAbsolutePath().normalize());
+    }
+
+    @Test
+    void without_the_project_option_mcp_registration_uses_the_working_directory() {
+        MainAppController controller = loadController(null);
+
+        then(controller.mcpStartup().baseDirectory())
+            .isEqualTo(Path.of(System.getProperty("user.dir")).toAbsolutePath().normalize());
+    }
+
+    @Test
     void long_path_is_truncated_in_the_middle_with_the_full_path_in_a_tooltip() throws Exception {
         MainAppController controller = loadController(null);
         VBox root = (VBox) controller.getRoot();

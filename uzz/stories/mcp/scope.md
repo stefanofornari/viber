@@ -9,11 +9,11 @@ The standalone ViberFX application connects to a UzzoMCP server and gives its to
 
 **Manual server** — the command-line option `--mcp <url>` tells Viber to connect to the given server instead of discovering one at startup. The value must be a full `http` or `https` URL (e.g. `http://localhost:8990/mcp`) and is used as given. A missing or invalid value is rejected at startup with an error and the usage, and Viber exits, as for other invalid options. With `--mcp`, startup discovery is skipped; Viber connects to the URL and registers exactly as with a discovered server. Because such a server has no advertised name, the status line shows the URL as the server name. If the connection fails, Viber shows an error and stays disconnected, with no fallback to discovery.
 
-**Tools** — while connected, the server's tools replace Viber's built-in `FileSystemTools` in every LLM-backed actor (LangChain4j, Scope, Story, Code). AskTools and agent skills stay. When Viber has no server from the start, the built-in tools are used.
+**Tools** — Viber has no built-in file tools: file access comes only from the server's tools, given to every LLM-backed actor (LangChain4j, Scope, Story, Code) while connected. AskTools and agent skills stay. When Viber has no server, the actors have no file tools.
 
-**Registration** — after connecting and before the model runs, Viber registers as agent `Viber`, with the working directory (`user.dir`) as base directory, requesting `fs:rw:<working directory>`, `https:r:/` and `userinfo:r:/`. The user decides each grant and its lifetime in the server's dialog. A denied grant leaves Viber connected: it tells the user, and protected tools answer with errors.
+**Registration** — after connecting and before the model runs, Viber registers as agent `Viber`, with the project base directory ([Projects scope](../project/scope.md)) as base directory, requesting `fs:rw:<base directory>`, `https:r:/` and `userinfo:r:/`. The user decides each grant and its lifetime in the server's dialog. A denied grant leaves Viber connected: it tells the user, and protected tools answer with errors.
 
-**Server lost** — if a connected server stops, Viber shows an error and stays disconnected: prompts fail until the user reconnects or restarts Viber. It does not fall back to the built-in tools and does not rediscover by itself.
+**Server lost** — if a connected server stops, Viber shows an error and stays disconnected: prompts fail until the user reconnects or restarts Viber. It does not rediscover by itself.
 
 **Reconnect** — a user action ends the current session, if any, and opens the connection dialog, then connects and registers again. If Viber is connected, the user confirms first; cancelling keeps the session. The reconnect icon is always shown and spins while Viber is discovering or connecting. Open conversations are kept.
 
@@ -30,7 +30,7 @@ The URL option is usable at once, without waiting for discovery. When Viber was 
   - [ ] Discover servers at startup without blocking the UI
   - [ ] Connect automatically to the only server found
   - [ ] Let the user choose when several are found
-  - [ ] Work with built-in tools when none is found or chosen
+  - [ ] Work without file tools when none is found or chosen
   - [ ] End the MCP session when Viber exits
 * **Command line**:
   - [ ] `--mcp <url>` option, accepting only a full http(s) URL
@@ -39,13 +39,13 @@ The URL option is usable at once, without waiting for discovery. When Viber was 
   - [ ] Connect to and register with the given URL without blocking the UI
   - [ ] Show an error and stay disconnected when the `--mcp` connection fails
 * **Registration**:
-  - [ ] Request read-write access to the working directory
+  - [ ] Request read-write access to the project base directory
   - [ ] Request HTTPS access to any host
   - [ ] Request user-information access
   - [ ] Tell the user when a grant is denied or registration fails
 * **Tools**:
   - [ ] Give the server's tools to the LangChain4j, Scope, Story and Code actors
-  - [ ] Replace the built-in `FileSystemTools` while connected
+  - [ ] No built-in `FileSystemTools`: file tools come only from the server
   - [ ] Show server tool calls and results as other tool calls are shown
 * **Failure and recovery**:
   - [ ] Show an error when the server is lost and stay disconnected

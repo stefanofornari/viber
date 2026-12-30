@@ -1,6 +1,7 @@
 package ste.ai.viber.cli.command;
 
 import java.net.URI;
+import java.nio.file.Path;
 
 import picocli.CommandLine;
 
@@ -83,6 +84,31 @@ public class CLIOptions {
      */
     public void mcp(URI mcp) {
         this.mcp = mcp;
+    }
+
+    @CommandLine.Option(
+        names = {"--project"},
+        paramLabel = "<dir>",
+        description = "Project directory Viber works on (default: the current directory)",
+        converter = ProjectDirectoryConverter.class
+    )
+    Path project;
+
+    /**
+     * @return the project base directory: the --project value, or the JVM
+     *         working directory (user.dir) when the option is not given;
+     *         always absolute and normalized
+     */
+    public Path project() {
+        return (project != null ? project : Path.of(System.getProperty("user.dir")))
+            .toAbsolutePath().normalize();
+    }
+
+    /**
+     * @param project the project base directory, or null for the working directory
+     */
+    public void project(final Path project) {
+        this.project = project;
     }
 
     public String key() {

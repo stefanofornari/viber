@@ -25,7 +25,7 @@ The base directory is decided once at startup and does not change during the run
 
 Every part of Viber that needs a project directory uses the base directory, never `user.dir` directly:
 - **MCP registration** — the agent's base directory and the `fs:rw:<base directory>` grant, at startup, with `--mcp` and on reconnect ([UzzoMCP scope](../mcp/scope.md), US-000090).
-- **File tools** — the built-in `FileSystemTools` of ViberCLI and of the LangChain4j, Scope, Story and Code actors are rooted at it.
+- **File access** — Viber has no built-in file tools: the LLM reaches the project's files only through the MCP server's tools, within the `fs:rw:<base directory>` grant ([UzzoMCP scope](../mcp/scope.md)).
 - **Status line** — project name and base directory path.
 - **About dialog** — the project it reports.
 - **User stories** — story search and new-story saving under `uzz/stories` of the base directory.
@@ -41,7 +41,6 @@ This replaces the rule in the UI scope and US-000063 that the working directory 
 * **Base directory**:
   - [ ] A single base directory, decided at startup and shared by all components
   - [ ] MCP registration uses it as base directory and in the `fs:rw:` grant
-  - [ ] Built-in `FileSystemTools` (ViberCLI and all LLM-backed actors) are rooted at it
 * **Project information**:
   - [ ] Status line shows the project name and path of the base directory
   - [ ] About dialog uses the base directory
@@ -64,7 +63,7 @@ This replaces the rule in the UI scope and US-000063 that the working directory 
 * **Target Systems/Platforms**: standalone ViberFX application and ViberCLI
 * **Constraints**:
   - Options are parsed by picocli in `ste.ai.viber.cli.command.CLIOptions`, next to `--mcp`
-  - `user.dir` is read today in `McpStartup`, `MainCommand`, `ViberApplication`, `MainAppController` (status line, About, stories root) and `ScopeActor`/`StoryActor`/`CodingActor`; these must take the base directory instead
+  - `user.dir` is read today in `McpStartup`, `MainCommand`, `ViberApplication`, `MainAppController` (status line, About, stories root); these must take the base directory instead. The `FileSystemTools` uses in `MainCommand`, `ViberApplication` and `ScopeActor`/`StoryActor`/`CodingActor` are removed rather than rewired
   - `ProjectInfo` (status line) already models the project name and directory and is a natural home for the base directory
 * **Related**: [UzzoMCP scope](../mcp/scope.md), [UI scope](../ui/scope.md), US-000063, US-000090, US-000103, US-000106 to US-000111
 * **Project Reference Docs**:
@@ -80,5 +79,4 @@ This replaces the rule in the UI scope and US-000063 that the working directory 
 - user.dir
 - project-name
 - mcp-registration
-- file-system-tools
 - status-line
