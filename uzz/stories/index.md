@@ -26,7 +26,7 @@ This index lists the user stories derived from `stories/scope.md`.
 | [US-000021](ui/menu/US-000021/US-000021.md) | Actor Selection Menu | DONE |
 | [US-000022](ui/menu/US-000022/US-000022.md) | Actor Settings Configuration | TODO |
 | [US-000060](ui/US-000060/US-000060.md) | Radial Workflow Mode Selector | DONE |
-| [US-000063](ui/US-000063/US-000063.md) | Status Line with Project Name and Working Directory | WIP |
+| [US-000063](ui/US-000063/US-000063.md) | Status Line with Project Name and Base Directory | DONE |
 | [US-000081](ui/menu/US-000081/US-000081.md) | Quit Application with Keyboard Shortcut and Menu Item | DONE |
 | [US-000082](ui/menu/US-000082/US-000082.md) | About Dialog | DONE |
 | [US-000083](ui/US-000083/US-000083.md) | Preserve Conversation Context When Switching Activities | DONE |
@@ -163,6 +163,7 @@ The `UserStoryEditor` control and its stories live in [ste-fx-controls](https://
 
 - [Scope Overview](scope.md)
 - [UzzoMCP Feature Scope](mcp/scope.md)
+- [Projects Scope](project/scope.md)
 - [UI Feature Scope: Radial Phase Selector, Status Line, Prompt History, and Sound Notification](ui/scope.md)
 - [Chat Feature Scope: Scrolling, Tab Lifecycle, Conversation Interruption, and Message Actions](ui/chat/scope.md)
 - [Prompt History Feature Scope](ui/prompt-history/scope.md)

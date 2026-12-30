@@ -7,4 +7,6 @@
 - The working directory is read from `user.dir` once, in `MainAppController.initialize`; the actors keep resolving `user.dir` on their own, untouched.
 
 ## Verification status
-- Written in a sandbox that cannot reach Maven Central: `ProjectInfo` was compiled and exercised standalone (heading, fallback, directory-as-file, root), but the Maven build and the JUnit/TestFX tests (`ProjectInfoTest`, new tests in `MainAppControllerTest`) have not been run. Story left at WIP until the suite passes.
+- 2026-12-30: full suite `mvn -o test` with JDK 26 (`/opt/zulu26.32.13`): BUILD SUCCESS, 552 tests, 0 failures, 0 errors (`ProjectInfoTest` 11, `MainAppControllerTest` 93). Story set to DONE.
+- The build needs JDK 26 (`maven.compiler.release` 26, JavaFX 26.0.2); the default JDK 21 on `PATH` fails with "release version 26 not supported".
+- The story was reworded to "base directory" to align with the [Projects scope](../../project/scope.md). Taking that directory from `--project` instead of `user.dir` belongs to the Projects stories, which will switch `MainAppController.initialize` to the shared base directory.

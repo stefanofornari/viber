@@ -8,7 +8,7 @@ Improvements to Viber's JavaFX chat interface.
 
 **Radial phase selector** — the standalone ViberFX main window has a permanently visible radial control immediately to the left of the prompt input. The control exposes the workflow modes Scope, Story, Code, and Explore as radial wedges around a central hub, providing a direct alternative to selecting actors from the Actor menu. The radial is inline with the prompt `TextArea`, its overall diameter matches the input area height, and it occupies a fixed circular slot that never widens the input area. The central hub shows the active mode and a neutral indicator when a non-radial actor (Manual or LLM) is active. Selecting a wedge has exact behavioral parity with the corresponding menu action.
 
-**Status line** — the standalone ViberFX main window has a read-only status line at the bottom, below the conversation and prompt area, showing the project name and the project working directory. The project name is the first level-1 heading of `uzz/project/overview.md` (resolved against the working directory); when the file is missing, unreadable or has no such heading, the name of the working directory's folder is shown instead. The working directory is the JVM current working directory (`user.dir`), the same directory the actors' file tools are rooted at. The full absolute path is shown, truncated in the middle when it does not fit, with the full path in a tooltip. Both values are read once at startup.
+**Status line** — the standalone ViberFX main window has a read-only status line at the bottom, below the conversation and prompt area, showing the project name and the project base directory. The project name is the first level-1 heading of `uzz/project/overview.md` (resolved against the base directory); when the file is missing, unreadable or has no such heading, the name of the base directory's folder is shown instead. The base directory is defined in the [Projects scope](../project/scope.md): the `--project <dir>` value, or `user.dir` by default, the same directory the actors' file tools are rooted at. The full absolute path is shown, truncated in the middle when it does not fit, with the full path in a tooltip. Both values are read once at startup.
 
 **Prompt history** — the standalone ViberFX main window keeps a global history of up to 200 prompts, persisted to disk across restarts. While the prompt input area is focused, Ctrl+ArrowUp and Ctrl+ArrowDown navigate the history; recalling an entry replaces the current input. Multi-line prompts are stored as a single entry. See [prompt-history/scope.md](prompt-history/scope.md).
 
@@ -57,11 +57,11 @@ Improvements to Viber's JavaFX chat interface.
 
 * **Status Line**:
   - [ ] Render a read-only status line at the bottom of the standalone ViberFX main window (`MainAppWindow`), below the conversation/input `SplitPane`, spanning the window width.
-  - [ ] Show the project name and the working directory in the status line.
-  - [ ] Take the project name from the first level-1 heading (`# `) of `uzz/project/overview.md`, resolved against the working directory.
-  - [ ] Fall back to the name of the working directory's folder when `uzz/project/overview.md` is missing, unreadable, or has no non-blank level-1 heading.
-  - [ ] Use the JVM current working directory (`user.dir`) as the working directory, consistent with the directory used by the actors' file tools.
-  - [ ] Show the full absolute path of the working directory, truncated in the middle when it does not fit the available width, with the full path in a tooltip.
+  - [ ] Show the project name and the base directory in the status line.
+  - [ ] Take the project name from the first level-1 heading (`# `) of `uzz/project/overview.md`, resolved against the base directory.
+  - [ ] Fall back to the name of the base directory's folder when `uzz/project/overview.md` is missing, unreadable, or has no non-blank level-1 heading.
+  - [ ] Use the project base directory ([Projects scope](../project/scope.md)), consistent with the directory used by the actors' file tools.
+  - [ ] Show the full absolute path of the base directory, truncated in the middle when it does not fit the available width, with the full path in a tooltip.
   - [ ] Read both values once at startup; the status line does not refresh while the application is running.
   - [ ] A missing or unreadable `overview.md` is not an error: no dialog, no exception, and the main window still opens.
   - [ ] Leave the layout of the `SplitPane`, prompt row, radial slot and `scopePhaseIndicator` unchanged.
@@ -110,7 +110,7 @@ Improvements to Viber's JavaFX chat interface.
 * Making the project name or working directory selectable, clickable or editable (copy path, open folder, switch project).
 * Showing further information in the status line (version, Git branch, active actor or model, connection state).
 * Reading any other `overview.md` field (version, group/artifact ID) or other formats (front matter, non-`#` first lines).
-* Changing how the actors resolve their working directory, or introducing a configurable working directory.
+* Choosing or changing the base directory: owned by the [Projects scope](../project/scope.md).
 * Playing sound when the Viber window is in the foreground.
 * Network or URL-based sound sources.
 * Multiple distinct sounds for different events (e.g., error, success).
