@@ -18,17 +18,19 @@
 package ste.ai.viber.cli;
 
 import java.util.prefs.Preferences;
+import ste.ai.viber.renderer.BackgroundPattern;
 import ste.ai.viber.renderer.MessageOrder;
 
 /**
  * Persists the chat settings of the standalone application (the order of the
- * messages in the chats) using the Java Preferences API, in the Viber user
+ * messages in the chats and the background pattern of the chat canvas) using the Java Preferences API, in the Viber user
  * node next to the sound settings.
  */
 public class ChatSettings {
 
     static final String NODE = "/ste/ai/viber/chat";
     private static final String KEY_MESSAGE_ORDER = "message.order";
+    private static final String KEY_BACKGROUND_PATTERN = "background.pattern";
 
     private final Preferences preferences;
 
@@ -62,5 +64,29 @@ public class ChatSettings {
      */
     public void messageOrder(MessageOrder messageOrder) {
         preferences.put(KEY_MESSAGE_ORDER, messageOrder.name());
+    }
+
+    /**
+     * Returns the pattern shown on the background of the chat canvas. Defaults
+     * to {@link BackgroundPattern#VIBER_LOGO} when no valid value is stored.
+     *
+     * @return the stored background pattern
+     */
+    public BackgroundPattern backgroundPattern() {
+        final String stored = preferences.get(KEY_BACKGROUND_PATTERN, BackgroundPattern.VIBER_LOGO.name());
+        try {
+            return BackgroundPattern.valueOf(stored);
+        } catch (IllegalArgumentException x) {
+            return BackgroundPattern.VIBER_LOGO;
+        }
+    }
+
+    /**
+     * Stores the pattern shown on the background of the chat canvas.
+     *
+     * @param backgroundPattern the background pattern
+     */
+    public void backgroundPattern(BackgroundPattern backgroundPattern) {
+        preferences.put(KEY_BACKGROUND_PATTERN, backgroundPattern.name());
     }
 }

@@ -49,4 +49,23 @@ class ChatSettingsTest {
 
         then(new ChatSettings().messageOrder()).isEqualTo(MessageOrder.NEWEST_ON_TOP);
     }
+
+    @Test
+    void background_pattern_defaults_to_the_viber_logo() {
+        then(new ChatSettings().backgroundPattern()).isEqualTo(ste.ai.viber.renderer.BackgroundPattern.VIBER_LOGO);
+    }
+
+    @Test
+    void background_pattern_is_persisted() {
+        new ChatSettings().backgroundPattern(ste.ai.viber.renderer.BackgroundPattern.DIAGONAL_LINES);
+
+        then(new ChatSettings().backgroundPattern()).isEqualTo(ste.ai.viber.renderer.BackgroundPattern.DIAGONAL_LINES);
+    }
+
+    @Test
+    void unknown_stored_background_pattern_falls_back_to_the_viber_logo() {
+        Preferences.userRoot().node(ChatSettings.NODE).put("background.pattern", "STRIPES");
+
+        then(new ChatSettings().backgroundPattern()).isEqualTo(ste.ai.viber.renderer.BackgroundPattern.VIBER_LOGO);
+    }
 }

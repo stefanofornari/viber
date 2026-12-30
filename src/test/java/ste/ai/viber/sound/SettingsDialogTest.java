@@ -35,6 +35,7 @@ import org.junit.jupiter.api.Test;
 import org.testfx.framework.junit5.ApplicationTest;
 import org.testfx.util.WaitForAsyncUtils;
 import ste.ai.viber.cli.ChatSettings;
+import ste.ai.viber.renderer.BackgroundPattern;
 import ste.ai.viber.renderer.MessageOrder;
 
 class SettingsDialogTest extends ApplicationTest {
@@ -148,5 +149,96 @@ class SettingsDialogTest extends ApplicationTest {
     @SuppressWarnings("unchecked")
     private ChoiceBox<String> messageOrderChoice() {
         return (ChoiceBox<String>) dialog.getDialogPane().lookup(".message-order-choice-box");
+    }
+
+    @Test
+    void background_pattern_shows_the_viber_logo_by_default() {
+        then(patternChoice().getValue()).isEqualTo(BackgroundPattern.VIBER_LOGO);
+        then(patternChoice().getItems()).containsExactly(BackgroundPattern.values());
+    }
+
+    @Test
+    void background_pattern_items_show_their_name_and_a_sample() {
+        final BackgroundPatternCell cell = (BackgroundPatternCell) patternChoice().getCellFactory().call(null);
+        interact(() -> cell.updateItem(BackgroundPattern.DENSE_DOTS, false));
+
+        then(cell.getText()).isEqualTo("Dense dots");
+        final javafx.scene.layout.Region sample = (javafx.scene.layout.Region) cell.getGraphic();
+        then(sample.getStyleClass()).contains("background-pattern-sample");
+        then(sample.getBackground().getImages()).hasSize(1);
+        then(sample.getBackground().getImages().get(0).getImage().getUrl()).endsWith("patterns/dense-dots.png");
+
+        interact(() -> cell.updateItem(BackgroundPattern.NONE, false));
+        then(cell.getText()).isEqualTo("None");
+        then(((javafx.scene.layout.Region) cell.getGraphic()).getBackground().getImages()).isEmpty();
+    }
+
+    @Test
+    void apply_persists_the_selected_background_pattern() {
+        interact(() -> {
+            patternChoice().setValue(BackgroundPattern.GRID);
+            dialog.apply();
+        });
+
+        then(dialog.backgroundPattern()).isEqualTo(BackgroundPattern.GRID);
+        then(new ChatSettings().backgroundPattern()).isEqualTo(BackgroundPattern.GRID);
+    }
+
+    @Test
+    void background_pattern_shows_the_stored_value() throws Exception {
+        chatSettings.backgroundPattern(BackgroundPattern.NONE);
+        WaitForAsyncUtils.asyncFx(() -> {
+            dialog.close();
+            dialog = new SettingsDialog(null, player, settings, chatSettings);
+            dialog.show();
+        }).get();
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(patternChoice().getValue()).isEqualTo(BackgroundPattern.NONE);
+    }
+
+    @Test
+    void selecting_a_background_pattern_previews_it() {
+        final List<BackgroundPattern> previewed = new ArrayList<>();
+        interact(() -> {
+            dialog.onBackgroundPatternPreview(previewed::add);
+            patternChoice().setValue(BackgroundPattern.GRID);
+            patternChoice().setValue(BackgroundPattern.DOTS);
+        });
+
+        then(previewed).containsExactly(BackgroundPattern.GRID, BackgroundPattern.DOTS);
+        then(new ChatSettings().backgroundPattern()).isEqualTo(BackgroundPattern.VIBER_LOGO);
+    }
+
+    @Test
+    void cancelling_the_dialog_reverts_the_preview_to_the_stored_pattern() {
+        final List<BackgroundPattern> previewed = new ArrayList<>();
+        interact(() -> {
+            dialog.onBackgroundPatternPreview(previewed::add);
+            patternChoice().setValue(BackgroundPattern.GRID);
+            dialog.setResult(javafx.scene.control.ButtonType.CANCEL);
+            dialog.close();
+        });
+
+        then(previewed).containsExactly(BackgroundPattern.GRID, BackgroundPattern.VIBER_LOGO);
+        then(new ChatSettings().backgroundPattern()).isEqualTo(BackgroundPattern.VIBER_LOGO);
+    }
+
+    @Test
+    void confirming_the_dialog_keeps_the_previewed_pattern() {
+        final List<BackgroundPattern> previewed = new ArrayList<>();
+        interact(() -> {
+            dialog.onBackgroundPatternPreview(previewed::add);
+            patternChoice().setValue(BackgroundPattern.GRID);
+            dialog.setResult(javafx.scene.control.ButtonType.OK);
+            dialog.close();
+        });
+
+        then(previewed).containsExactly(BackgroundPattern.GRID);
+    }
+
+    @SuppressWarnings("unchecked")
+    private javafx.scene.control.ComboBox<BackgroundPattern> patternChoice() {
+        return (javafx.scene.control.ComboBox<BackgroundPattern>) dialog.getDialogPane().lookup(".background-pattern-choice-box");
     }
 }

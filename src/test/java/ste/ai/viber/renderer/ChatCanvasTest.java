@@ -645,4 +645,58 @@ class ChatCanvasTest extends org.testfx.framework.junit5.ApplicationTest {
             .extracting(n -> ((javafx.scene.control.ProgressBar) n).getProgress())
             .containsExactly(0.10, 0.60);
     }
+
+    @Test
+    void new_canvas_shows_no_background_pattern() {
+        then(canvas.backgroundPattern()).isEqualTo(BackgroundPattern.NONE);
+        then(patternImages()).isEmpty();
+    }
+
+    @Test
+    void canvas_shows_the_selected_background_pattern() {
+        for (final BackgroundPattern pattern: BackgroundPattern.values()) {
+            if (pattern == BackgroundPattern.NONE) {
+                continue;
+            }
+            interact(() -> canvas.backgroundPattern(pattern));
+
+            then(canvas.backgroundPattern()).isEqualTo(pattern);
+            then(patternImages()).hasSize(1);
+            then(patternImages().get(0).getImage().getUrl()).endsWith(pattern.tile());
+            then(patternImages().get(0).getRepeatX()).isEqualTo(javafx.scene.layout.BackgroundRepeat.REPEAT);
+            then(patternImages().get(0).getRepeatY()).isEqualTo(javafx.scene.layout.BackgroundRepeat.REPEAT);
+        }
+    }
+
+    @Test
+    void background_pattern_can_be_turned_off() {
+        interact(() -> canvas.backgroundPattern(BackgroundPattern.DOTS));
+        interact(() -> canvas.backgroundPattern(BackgroundPattern.NONE));
+
+        then(patternImages()).isEmpty();
+    }
+
+    @Test
+    void background_pattern_stays_behind_opaque_chats() {
+        interact(() -> {
+            canvas.addChat("first", new Pane());
+            canvas.backgroundPattern(BackgroundPattern.GRID);
+        });
+
+        final javafx.scene.layout.Region track = (javafx.scene.layout.Region) canvas.lookup(".chat-canvas-track");
+        then(track.getBackground() == null || track.getBackground().getFills().stream()
+            .allMatch(f -> f.getFill() == javafx.scene.paint.Color.TRANSPARENT)).isTrue();
+        final javafx.scene.layout.Region column = (javafx.scene.layout.Region) canvas.lookup(".chat-column");
+        then(column.getBackground().getFills()).anyMatch(f -> f.getFill().isOpaque());
+    }
+
+    @Test
+    void background_pattern_rejects_null() {
+        thenThrownBy(() -> canvas.backgroundPattern(null)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private java.util.List<javafx.scene.layout.BackgroundImage> patternImages() {
+        final javafx.scene.layout.Region viewport = (javafx.scene.layout.Region) canvas.lookup(".viewport");
+        return viewport.getBackground() == null ? java.util.List.of() : viewport.getBackground().getImages();
+    }
 }

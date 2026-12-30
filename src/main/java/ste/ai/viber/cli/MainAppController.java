@@ -329,6 +329,7 @@ public class MainAppController implements Constants {
             () -> new StoryCatalog(storiesRoot()).ids(), this::openLinkedStory));
         chatSettings = new ChatSettings();
         this.conversation.messageOrder(chatSettings.messageOrder());
+        this.conversation.backgroundPattern(chatSettings.backgroundPattern());
         this.conversation.render(conversation);
 
         updateActorMenuSelection();
@@ -555,10 +556,12 @@ public class MainAppController implements Constants {
 
     void showSettingsDialog() {
         settingsDialog = new SettingsDialog(owner, soundPlayer, soundSettings, chatSettings);
+        settingsDialog.onBackgroundPatternPreview(conversation::backgroundPattern);
         settingsDialog.showAndWait();
         if (settingsDialog.confirmed()) {
             settingsDialog.apply();
             conversation.messageOrder(chatSettings.messageOrder());
+            conversation.backgroundPattern(chatSettings.backgroundPattern());
         }
     }
 

@@ -58,6 +58,7 @@ public class ChatCanvas extends ScrollPane implements Safe {
     private boolean scrolling;
     private int pendingGrowth;
     private double knownContentHeight;
+    private BackgroundPattern backgroundPattern = BackgroundPattern.NONE;
 
     /** Creates an empty canvas that only shows the "New Chat" square. */
     public ChatCanvas() {
@@ -180,6 +181,24 @@ public class ChatCanvas extends ScrollPane implements Safe {
     private void changed() {
         leaveRoomToCenter();
         changeListeners.forEach(Runnable::run);
+    }
+
+    /** @return the pattern shown on the background of the canvas, {@link BackgroundPattern#NONE} by default */
+    public BackgroundPattern backgroundPattern() {
+        return backgroundPattern;
+    }
+
+    /**
+     * Sets the pattern shown on the background of the canvas, behind the chats.
+     *
+     * @param pattern the pattern, never null; {@link BackgroundPattern#NONE} for the plain background
+     */
+    public void backgroundPattern(BackgroundPattern pattern) {
+        requireNonNull(pattern, "pattern");
+        ifNotNull(backgroundPattern.styleClass(), () -> getStyleClass().remove(backgroundPattern.styleClass()));
+        backgroundPattern = pattern;
+        ifNotNull(pattern.styleClass(), () -> getStyleClass().add(pattern.styleClass()));
+        applyCss();
     }
 
     /** @return the current zoom factor, 1 meaning 100% */

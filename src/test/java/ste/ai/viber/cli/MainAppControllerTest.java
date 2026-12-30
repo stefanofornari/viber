@@ -416,6 +416,30 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
     }
 
     @Test
+    void main_window_shows_the_viber_logo_pattern_by_default() throws Exception {
+        java.util.prefs.Preferences.userRoot().node(ChatSettings.NODE).clear();
+
+        MainAppController controller = loadController(null);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(controller.conversation.backgroundPattern())
+            .isEqualTo(ste.ai.viber.renderer.BackgroundPattern.VIBER_LOGO);
+    }
+
+    @Test
+    void main_window_uses_the_stored_background_pattern() throws Exception {
+        java.util.prefs.Preferences.userRoot().node(ChatSettings.NODE).clear();
+        new ChatSettings().backgroundPattern(ste.ai.viber.renderer.BackgroundPattern.DOTS);
+
+        MainAppController controller = loadController(null);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(controller.conversation.backgroundPattern())
+            .isEqualTo(ste.ai.viber.renderer.BackgroundPattern.DOTS);
+        java.util.prefs.Preferences.userRoot().node(ChatSettings.NODE).clear();
+    }
+
+    @Test
     void main_window_opens_with_an_empty_chat() {
         MainAppController controller = loadController(null);
         WaitForAsyncUtils.waitForFxEvents();

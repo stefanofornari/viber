@@ -16,6 +16,8 @@ Improvements to Viber's JavaFX chat interface.
 
 **Prompt actions** — the prompt area shows, to the right of the prompt text area and top-aligned with it, four buttons: Send, Summarize, Summarize in a new Chat and New Chat. They act on the active chat (New Chat adds an empty one) and duplicate the Wrap-up and Summarize buttons of the chat action tab and the `New Chat` tile. See [prompt-actions/scope.md](prompt-actions/scope.md).
 
+**Canvas background** — the chat canvas shows a subtle, user-selectable background pattern (default Viber logo). See [chat-canvas/scope.md](chat-canvas/scope.md).
+
 **Main menu** — the menu bar of the standalone ViberFX main window (File, Actor, Uzzo, Help), with all its items and the dialogs they open, is scoped in [Menu scope](menu/scope.md).
 
 **Sound notification** — Viber plays a configurable sound when a chat round-trip with the LLM completes and the chat becomes ready for input again. The user can select a WAV file or mute the sound via a Settings panel (opened from the File menu, see [Menu scope](menu/scope.md)). The sound plays only when the Viber window is not in the foreground. The sound player is available as a shared service so other components (e.g., AskTools while waiting for an answer) can also play it.
@@ -24,6 +26,9 @@ Improvements to Viber's JavaFX chat interface.
 
 * **Chat**:
   - [ ] [Chat feature scope](chat/scope.md): scrolling, tab lifecycle, conversation interruption and message actions
+
+* **Canvas Background**:
+  - [ ] [Canvas background pattern scope](chat-canvas/scope.md)
 
 * **Radial Phase Selector**:
   - [ ] Render a permanently visible radial control immediately left of the prompt `TextArea` in the standalone ViberFX main window.

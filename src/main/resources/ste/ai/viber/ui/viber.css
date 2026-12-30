@@ -591,10 +591,28 @@
    Chat canvas
 *******************************************************************************/
 .chat-canvas,
-.chat-canvas > .viewport,
-.chat-canvas-track {
+.chat-canvas > .viewport {
     -fx-background-color: -fx-viber-color-bg;
 }
+
+/* the track is transparent so the background pattern of the viewport shows behind the opaque chats */
+.chat-canvas-track {
+    -fx-background-color: transparent;
+}
+
+.chat-canvas.pattern-dots > .viewport,
+.chat-canvas.pattern-dense-dots > .viewport,
+.chat-canvas.pattern-grid > .viewport,
+.chat-canvas.pattern-diagonal-lines > .viewport,
+.chat-canvas.pattern-viber-logo > .viewport {
+    -fx-background-repeat: repeat;
+}
+
+.chat-canvas.pattern-dots > .viewport { -fx-background-image: url("patterns/dots.png"); }
+.chat-canvas.pattern-dense-dots > .viewport { -fx-background-image: url("patterns/dense-dots.png"); }
+.chat-canvas.pattern-grid > .viewport { -fx-background-image: url("patterns/grid.png"); }
+.chat-canvas.pattern-diagonal-lines > .viewport { -fx-background-image: url("patterns/diagonal-lines.png"); }
+.chat-canvas.pattern-viber-logo > .viewport { -fx-background-image: url("patterns/viber-logo.png"); }
 
 .chat-column {
     -fx-background-color: -fx-viber-color-bg;

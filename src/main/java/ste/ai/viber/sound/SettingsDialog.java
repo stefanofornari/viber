@@ -22,6 +22,7 @@ import java.io.UncheckedIOException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.control.Alert;
@@ -29,19 +30,22 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ChoiceBox;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import ste.ai.viber.cli.ChatSettings;
+import ste.ai.viber.renderer.BackgroundPattern;
 import ste.ai.viber.renderer.MessageOrder;
+import ste.lazyjava.safe.Safe;
 
 /**
  * Settings dialog for configuring sound notification (sound selection,
  * volume level, and mute toggle) and the order of the messages in the chats. Follows the {@link ste.ai.viber.cli.AboutDialog}
  * pattern: an {@link Alert} subclass loading FXML content.
  */
-public class SettingsDialog extends Alert {
+public class SettingsDialog extends Alert implements Safe {
 
     private static final Map<String, String> SOUND_LABELS = new LinkedHashMap<>();
 
@@ -99,8 +103,20 @@ public class SettingsDialog extends Alert {
         MessageOrder.NEWEST_AT_BOTTOM, "Newest at bottom"
     );
 
+    private static final Map<BackgroundPattern, String> BACKGROUND_PATTERN_LABELS = new LinkedHashMap<>();
+    static {
+        BACKGROUND_PATTERN_LABELS.put(BackgroundPattern.NONE, "None");
+        BACKGROUND_PATTERN_LABELS.put(BackgroundPattern.DOTS, "Dots");
+        BACKGROUND_PATTERN_LABELS.put(BackgroundPattern.DENSE_DOTS, "Dense dots");
+        BACKGROUND_PATTERN_LABELS.put(BackgroundPattern.GRID, "Grid");
+        BACKGROUND_PATTERN_LABELS.put(BackgroundPattern.DIAGONAL_LINES, "Diagonal lines");
+        BACKGROUND_PATTERN_LABELS.put(BackgroundPattern.VIBER_LOGO, "Viber logo");
+    }
+
     private final ChoiceBox<String> soundChoiceBox;
     private final ChoiceBox<String> messageOrderChoiceBox;
+    private final ComboBox<BackgroundPattern> backgroundPatternChoiceBox;
+    private Consumer<BackgroundPattern> backgroundPatternPreview = pattern -> { };
     private final Slider volumeSlider;
     private final Label volumeValueLabel;
     private final CheckBox muteCheckBox;
@@ -141,6 +157,7 @@ public class SettingsDialog extends Alert {
         muteCheckBox = (CheckBox) ui.get("muteCheckBox");
         playTestButton = (Button) ui.get("playTestButton");
         messageOrderChoiceBox = (ChoiceBox<String>) ui.get("messageOrderChoiceBox");
+        backgroundPatternChoiceBox = (ComboBox<BackgroundPattern>) ui.get("backgroundPatternChoiceBox");
 
         getDialogPane().getStylesheets().add(
             SettingsDialog.class.getResource("/ste/ai/viber/ui/viber.css").toExternalForm());
@@ -179,6 +196,10 @@ public class SettingsDialog extends Alert {
             MESSAGE_ORDER_LABELS.get(MessageOrder.NEWEST_AT_BOTTOM)
         ));
         messageOrderChoiceBox.setValue(MESSAGE_ORDER_LABELS.get(chatSettings.messageOrder()));
+        backgroundPatternChoiceBox.setItems(FXCollections.observableArrayList(BackgroundPattern.values()));
+        backgroundPatternChoiceBox.setCellFactory(list -> new BackgroundPatternCell(BACKGROUND_PATTERN_LABELS));
+        backgroundPatternChoiceBox.setButtonCell(new BackgroundPatternCell(BACKGROUND_PATTERN_LABELS));
+        backgroundPatternChoiceBox.setValue(chatSettings.backgroundPattern());
     }
 
     private void wireControls() {
@@ -188,6 +209,15 @@ public class SettingsDialog extends Alert {
         playTestButton.disableProperty().bind(
             muteCheckBox.selectedProperty().or(soundChoiceBox.valueProperty().isNull()));
         playTestButton.setOnAction(e -> playSelectedSound());
+        backgroundPatternChoiceBox.valueProperty().addListener(
+            (obs, oldVal, newVal) -> safe(newVal, backgroundPatternPreview));
+        // a dialog closed without OK restores the stored pattern on the previewed canvas
+        // resetting the selection previews the stored pattern again, once: an unchanged value fires no event
+        setOnHidden(e -> {
+            if (!confirmed()) {
+                backgroundPatternChoiceBox.setValue(chatSettings.backgroundPattern());
+            }
+        });
     }
 
     private void playSelectedSound() {
@@ -240,6 +270,29 @@ public class SettingsDialog extends Alert {
     }
 
     /**
+     * Returns the background pattern of the chat canvas currently selected in
+     * the dialog.
+     *
+     * @return the selected background pattern
+     */
+    public BackgroundPattern backgroundPattern() {
+        final BackgroundPattern selected = backgroundPatternChoiceBox.getValue();
+        return (selected == null) ? chatSettings.backgroundPattern() : selected;
+    }
+
+    /**
+     * Sets what to call when the user selects a background pattern, so it
+     * can be previewed before the dialog is confirmed. When the dialog is
+     * closed without confirming, it is called again with the stored pattern.
+     *
+     * @param preview the action receiving the pattern to show, never null
+     */
+    public void onBackgroundPatternPreview(final Consumer<BackgroundPattern> preview) {
+        requireNonNull(preview, "preview");
+        backgroundPatternPreview = preview;
+    }
+
+    /**
      * Returns whether the user confirmed the dialog (clicked OK).
      *
      * @return {@code true} if confirmed
@@ -250,7 +303,7 @@ public class SettingsDialog extends Alert {
 
     /**
      * Applies the configured settings to the sound player and persists them,
-     * including the message order.
+     * including the message order and the background pattern.
      * Should only be called when {@link #confirmed()} returns {@code true}.
      */
     public void apply() {
@@ -265,5 +318,6 @@ public class SettingsDialog extends Alert {
         soundSettings.volume(volume);
         soundSettings.muted(muted);
         chatSettings.messageOrder(messageOrder());
+        chatSettings.backgroundPattern(backgroundPattern());
     }
 }

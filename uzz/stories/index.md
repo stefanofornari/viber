@@ -67,6 +67,13 @@ This index lists the user stories derived from `stories/scope.md`.
 | [US-000121](ui/chat/US-000121/US-000121.md) | Open a Story from Its Code in a Message | WIP |
 | [US-000122](ui/chat/US-000122/US-000122.md) | Open a Story from a Code in Code Blocks and Tool Results | TODO |
 
+### ui/chat-canvas
+
+| ID | Title | Status |
+|----|-------|--------|
+| [US-000121](ui/chat-canvas/US-000121/US-000121.md) | Show a Subtle Background Pattern on the Chat Canvas | DONE |
+| [US-000122](ui/chat-canvas/US-000122/US-000122.md) | Choose the Chat Canvas Background Pattern in Settings | DONE |
+
 ### ui/usage
 
 | ID | Title | Status |
@@ -175,6 +182,7 @@ The `UserStoryEditor` control and its stories live in [ste-fx-controls](https://
 - [Projects Scope](project/scope.md)
 - [UI Feature Scope: Radial Phase Selector, Status Line, Prompt History, and Sound Notification](ui/scope.md)
 - [Chat Feature Scope: Scrolling, Tab Lifecycle, Conversation Interruption, and Message Actions](ui/chat/scope.md)
+- [Canvas Background Pattern Scope](ui/chat-canvas/scope.md)
 - [Prompt History Feature Scope](ui/prompt-history/scope.md)
 - [Prompt Actions Feature Scope](ui/prompt-actions/scope.md)
 - [Scope Phase Feature](scope/scope.md)
