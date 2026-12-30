@@ -1,6 +1,21 @@
 {
   "reflection": [
     { "type": "spike.Spike", "methods": [ { "name": "<init>", "parameterTypes": [] } ] },
-    { "type": "spike.Spike$Bridge", "methods": [ { "name": "hello", "parameterTypes": ["java.lang.String"] } ] }
+    { "type": "spike.Spike$Bridge", "jniAccessible": true, "allPublicMethods": true },
+    { "type": "java.lang.Class", "jniAccessible": true, "methods": [
+        { "name": "getName", "parameterTypes": [] },
+        { "name": "getMethods", "parameterTypes": [] },
+        { "name": "getFields", "parameterTypes": [] } ] },
+    { "type": "java.lang.reflect.Method", "jniAccessible": true, "methods": [
+        { "name": "getName", "parameterTypes": [] },
+        { "name": "getModifiers", "parameterTypes": [] },
+        { "name": "getParameterTypes", "parameterTypes": [] },
+        { "name": "getReturnType", "parameterTypes": [] } ] },
+    { "type": "java.lang.reflect.Field", "jniAccessible": true, "methods": [
+        { "name": "getName", "parameterTypes": [] },
+        { "name": "getModifiers", "parameterTypes": [] },
+        { "name": "getType", "parameterTypes": [] } ] },
+    { "type": "java.lang.reflect.Modifier", "jniAccessible": true, "methods": [
+        { "name": "isStatic", "parameterTypes": ["int"] } ] }
   ]
 }
