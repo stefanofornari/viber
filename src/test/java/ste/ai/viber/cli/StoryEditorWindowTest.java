@@ -77,14 +77,28 @@ class StoryEditorWindowTest extends ApplicationTest {
     }
 
     @Test
-    void save_writes_back_to_the_same_file() throws IOException {
+    void save_writes_back_to_the_same_file_and_closes() throws IOException {
         open(MARKDOWN);
+        then(lookup("#saveButton").queryButton().getText()).isEqualTo("Save & Close");
 
         clickOn("#titleField").write(" changed");
         clickOn("#saveButton");
 
         then(Files.readString(file)).contains("## US-000106 — Original title changed");
         then(window.dirty()).isFalse();
+        then(window.isShowing()).isFalse();
+    }
+
+    @Test
+    void cancel_closes_without_saving_and_without_asking() throws IOException {
+        open(MARKDOWN);
+
+        clickOn("#titleField").write("x");
+        clickOn("#cancelButton");
+
+        then(lookup("Discard").tryQuery()).isEmpty();
+        then(window.isShowing()).isFalse();
+        then(Files.readString(file)).isEqualTo(MARKDOWN);
     }
 
     @Test
@@ -104,7 +118,7 @@ class StoryEditorWindowTest extends ApplicationTest {
 
         requestClose();
         then(lookup("Discard").tryQuery()).isPresent();
-        clickOn("Cancel");
+        clickOn(from(lookup(".dialog-pane")).lookup("Cancel").queryButton());
 
         then(window.isShowing()).isTrue();
     }

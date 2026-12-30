@@ -39,8 +39,8 @@ import ste.fx.control.userstory.UserStoryEditor;
 
 /**
  * A window hosting a {@link UserStoryEditor} on a story of the knowledge base.
- * It saves the story back to its file and asks what to do with unsaved changes
- * when it is closed.
+ * Save &amp; Close saves the story back to its file and closes the window; Cancel
+ * closes it without saving. Closing it otherwise asks what to do with unsaved changes.
  */
 class StoryEditorWindow extends Stage {
 
@@ -59,6 +59,8 @@ class StoryEditorWindow extends Stage {
     protected UserStoryEditor storyEditor;
     @FXML
     protected Button saveButton;
+    @FXML
+    protected Button cancelButton;
 
     // The story markdown as loaded or last saved, to tell whether there are unsaved changes
     private String saved;
@@ -115,7 +117,12 @@ class StoryEditorWindow extends Stage {
         if (owner != null) {
             initOwner(owner);
         }
-        saveButton.setOnAction(e -> save());
+        saveButton.setOnAction(e -> {
+            if (save()) {
+                close();
+            }
+        });
+        cancelButton.setOnAction(e -> close());
         setOnCloseRequest(this::confirmClose);
     }
 

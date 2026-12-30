@@ -269,7 +269,7 @@ class StorySearchTest extends ApplicationTest {
 
         then(Files.readString(root.resolve("ui/newarea/US-000106/US-000106.md")))
             .contains("## US-000106 — My story");
-        then(lookup("#domainField").queryAs(TextField.class).isEditable()).isFalse();
+        then(controller.storyEditorWindow.isShowing()).isFalse();
     }
 
     @Test

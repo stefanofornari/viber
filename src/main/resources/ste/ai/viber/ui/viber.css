@@ -122,6 +122,22 @@
 }
 
 /*******************************************************************************
+   Lists: hovered items look like menu items, the selected item is inverted
+   (dark background, light text) like a default button. Combo box popups keep
+   their menu-like look (rules below)
+*******************************************************************************/
+.list-view .list-cell:filled:hover {
+    -fx-background-color: -color-bg-inset;
+    -fx-text-fill: -color-fg-default;
+}
+.list-view .list-cell:filled:selected,
+.list-view:focused .list-cell:filled:selected,
+.list-view .list-cell:filled:selected:hover {
+    -fx-background-color: -color-fg-default;
+    -fx-text-fill: -color-bg-default;
+}
+
+/*******************************************************************************
    Combo box popups: highlighted and selected items look like menu items
 *******************************************************************************/
 .combo-box-popup > .list-view .list-cell:filled:hover,
