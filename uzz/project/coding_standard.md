@@ -1,7 +1,7 @@
 # Coding Standard
 
 ## Purpose
-This document defines the coding conventions for the Quick Question project.
+This document defines the coding conventions for the Viber project.
 
 ## General Principles
 - Prefer clear, readable, and maintainable code.
@@ -63,3 +63,8 @@ This document defines the coding conventions for the Quick Question project.
   - `requireNonNull(obj, paramName)` — Throws `IllegalArgumentException` with `paramName` if `obj` is **null**.
   - `requireNonEmpty(str, paramName)` — Throws `IllegalArgumentException` with `paramName` if `str` is **null or empty** (length 0).
   - `requireNonBlank(str, paramName)` — Throws `IllegalArgumentException` with `paramName` if `str` is **null, empty, or whitespace-only**.
+### Keywords
+- coding-standard
+- java
+- javafx
+- testing

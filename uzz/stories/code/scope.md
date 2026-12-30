@@ -40,8 +40,8 @@ The CodingActor is available through both ViberFX and ViberCLI and participates 
 * **Development Toolchain**: Java 21, Maven, JavaFX, LangChain4j 1.21.0, `uzzo-workflow` 0.0.1-SNAPSHOT, JUnit 5, TestFX
 * **Target Systems/Platforms**: ViberFX JavaFX desktop application and ViberCLI terminal application
 * **Project Reference Docs**:
-  - Coding Standard: `uzz/project/coding-standard.md`
-  - Development Framework: `uzz/project/development-framework.md`
+  - Coding Standard: `uzz/project/coding_standard.md`
+  - Development Framework: `uzz/project/development_framework.md`
   - Story Implementation Workflow: `uzz/skills/code/SKILL.md`
   - Scope Phase: `uzz/stories/scope/scope.md`
   - Story Phase: `uzz/stories/story/scope.md`

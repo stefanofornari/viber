@@ -4,7 +4,7 @@
 - Viber
 
 ## Version
-- 0.0.0-SNAPSHOT
+- 0.0-SNAPSHOT
 
 ## Group ID / Artifact ID
 - ste.ai:viber
@@ -89,5 +89,5 @@ A message is any exchange between the two actors chatting. It can be of differen
 - **Development Toolchain**: Java, JavaFX, CommonsFX, AtlantaFX, Maven, JUnit 5, TestFX, AssertJ, Headless test execution support, TDD-oriented workflow, Byte Buddy
 - **Target Systems/Platforms**: JavaFX desktop applications, Terminal application, Demo application for local desktop execution, Host applications embedding the component
 - **Project Reference Docs**:
-  - Coding Standard: `project/coding-standard.md`
-  - Development Framework: `project/development-framework.md`
+  - Coding Standard: `project/coding_standard.md`
+  - Development Framework: `project/development_framework.md`

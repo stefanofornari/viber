@@ -40,5 +40,5 @@ Rules:
 
 ## References
 
-- Coding Standard: `project/coding-standard.md`
-- Development Framework: `project/development-framework.md`
+- Coding Standard: `project/coding_standard.md`
+- Development Framework: `project/development_framework.md`

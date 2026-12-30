@@ -124,7 +124,7 @@ This index lists the user stories derived from `stories/scope.md`.
   | [US-000047](story/US-000047/US-000047.md) | CLI Integration: StoryActor Selection | TODO |
   | [US-000048](story/US-000048/US-000048.md) | GUI Integration: StoryActor Option | DONE |
   | [US-000049](story/US-000049/US-000049.md) | Conversation History Maintenance in Story Generation Phase | TODO |
-  | [US-000050](story/US-000050/US-000050.md) | CLI Story Generation Phase Indication | TODO ||
+  | [US-000050](story/US-000050/US-000050.md) | CLI Story Generation Phase Indication | TODO |
 
 ### code
 

@@ -36,8 +36,8 @@ Feature to enable a dedicated "Scoping Phase" in Viber where a specialized scopi
 * **Development Toolchain**: Maven + JavaFX, Java 21, LangChain4j 1.20.2+
 * **Target Systems/Platforms**: JavaFX desktop applications, Terminal application (ViberCLI)
 * **Project Reference Docs**:
-  - Coding Standard: `uzz/project/coding-standard.md`
-  - Development Framework: `uzz/project/development-framework.md`
+  - Coding Standard: `uzz/project/coding_standard.md`
+  - Development Framework: `uzz/project/development_framework.md`
 
 ## 🔗 Related Stories
 * [Scope Agent Integration](../scope-agent-integration.md) - Technical implementation of integrating the Uzzo ScopeAgent into Viber

@@ -1,7 +1,7 @@
 # Development Framework
 
 ## Purpose
-This document defines the development framework and workflow for the Quick Question project.
+This document defines the development framework and workflow for the Viber project.
 
 ## Technology Stack
 - Java
@@ -35,3 +35,9 @@ This document defines the development framework and workflow for the Quick Quest
 - Use Maven as the build tool.
 - Keep the project build reproducible and automation-friendly.
 - Ensure tests can run in CI without a graphical desktop session.
+
+### Keywords
+- development-framework
+- tech-stack
+- maven
+- tdd

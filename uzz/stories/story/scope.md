@@ -45,8 +45,8 @@ Feature to implement a dedicated "Story Generation Phase" in Viber where a speci
 * **Development Toolchain**: Maven + JavaFX, Java 21, LangChain4j 1.21.0+
 * **Target Systems/Platforms**: JavaFX desktop applications, Terminal application (ViberCLI)
 * **Project Reference Docs**:
-  - Coding Standard: `uzz/project/coding-standard.md`
-  - Development Framework: `uzz/project/development-framework.md`
+  - Coding Standard: `uzz/project/coding_standard.md`
+  - Development Framework: `uzz/project/development_framework.md`
   - User Story Standard: `uzz/skills/kb/references/user_story.md`
   - Scope Agent Integration: `uzz/stories/scope-agent-integration.md` (unchanged)
 
