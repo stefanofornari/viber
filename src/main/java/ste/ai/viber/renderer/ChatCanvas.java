@@ -101,7 +101,13 @@ public class ChatCanvas extends ScrollPane implements Safe {
             leaveRoomToCenter();
             updateMarkers();
         });
-        getContent().layoutBoundsProperty().addListener((o, was, now) -> updateMarkers());
+        getContent().layoutBoundsProperty().addListener((o, was, now) -> {
+            updateMarkers();
+            // the content may change size without moving vvalue (e.g. at the top): remember the new
+            // size once the scroll pane has reacted to it, or the next scroll by the user would be
+            // taken for a resize and ignored
+            Platform.runLater(() -> knownContentHeight = contentHeight());
+        });
     }
 
     private void updateMarkers() {
