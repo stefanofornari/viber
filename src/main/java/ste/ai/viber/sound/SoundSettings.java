@@ -19,27 +19,46 @@ package ste.ai.viber.sound;
 
 import java.nio.file.Path;
 import java.util.List;
-import java.util.prefs.Preferences;
+import ste.ai.viber.util.SettingsFile;
 
 /**
- * Persists sound settings (selected sound name, volume, mute state) using the
- * Java Preferences API so they survive application restarts.
+ * Persists sound settings (selected sound name, volume, mute state) in
+ * {@code sound.properties} under the Viber XDG configuration directory so they
+ * survive application restarts.
  */
 public class SoundSettings {
 
-    private static final String NODE = "/ste/ai/viber/sound";
+    static final String FILE_NAME = "sound.properties";
     private static final String KEY_SOUND_NAME = "sound.name";
     private static final String KEY_VOLUME = "volume";
     private static final String KEY_MUTED = "muted";
 
-    private final Preferences preferences;
+    private final SettingsFile settings;
 
     /**
-     * Creates a {@code SoundSettings} backed by the user preferences node
-     * for Viber sound settings.
+     * Creates a {@code SoundSettings} backed by {@code sound.properties} in the
+     * Viber XDG configuration directory.
      */
     public SoundSettings() {
-        this.preferences = Preferences.userRoot().node(NODE);
+        this(SettingsFile.configDir().resolve(FILE_NAME));
+    }
+
+    /**
+     * Creates a {@code SoundSettings} backed by the given file.
+     *
+     * @param file the properties file
+     */
+    public SoundSettings(final Path file) {
+        this.settings = new SettingsFile(file);
+    }
+
+    /**
+     * Returns the file backing these settings.
+     *
+     * @return the properties file
+     */
+    public Path file() {
+        return settings.file();
     }
 
     /**
@@ -48,7 +67,7 @@ public class SoundSettings {
      * @return sound name or {@code null}
      */
     public String soundName() {
-        return preferences.get(KEY_SOUND_NAME, null);
+        return settings.get(KEY_SOUND_NAME, null);
     }
 
     /**
@@ -57,11 +76,7 @@ public class SoundSettings {
      * @param soundName the sound name, or {@code null} to clear
      */
     public void soundName(String soundName) {
-        if (soundName == null) {
-            preferences.remove(KEY_SOUND_NAME);
-        } else {
-            preferences.put(KEY_SOUND_NAME, soundName);
-        }
+        settings.put(KEY_SOUND_NAME, soundName);
     }
 
     /**
@@ -70,7 +85,11 @@ public class SoundSettings {
      * @return volume level
      */
     public int volume() {
-        return preferences.getInt(KEY_VOLUME, 100);
+        try {
+            return Integer.parseInt(settings.get(KEY_VOLUME, "100"));
+        } catch (NumberFormatException x) {
+            return 100;
+        }
     }
 
     /**
@@ -79,7 +98,7 @@ public class SoundSettings {
      * @param volume volume level from 0 to 100
      */
     public void volume(int volume) {
-        preferences.putInt(KEY_VOLUME, volume);
+        settings.put(KEY_VOLUME, String.valueOf(volume));
     }
 
     /**
@@ -88,7 +107,7 @@ public class SoundSettings {
      * @return {@code true} if muted
      */
     public boolean muted() {
-        return preferences.getBoolean(KEY_MUTED, true);
+        return Boolean.parseBoolean(settings.get(KEY_MUTED, "true"));
     }
 
     /**
@@ -97,7 +116,7 @@ public class SoundSettings {
      * @param muted {@code true} to mute, {@code false} to unmute
      */
     public void muted(boolean muted) {
-        preferences.putBoolean(KEY_MUTED, muted);
+        settings.put(KEY_MUTED, String.valueOf(muted));
     }
 
     /**

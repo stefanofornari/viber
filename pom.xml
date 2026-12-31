@@ -266,6 +266,11 @@
                         -Dprism.order=sw
                         -Dtestfx.robot=glass
                     </argLine>
+                    <!-- Isolate tests from the user's real XDG config/data (settings, prompt history) -->
+                    <environmentVariables>
+                        <XDG_CONFIG_HOME>${project.build.directory}/xdg/config</XDG_CONFIG_HOME>
+                        <XDG_DATA_HOME>${project.build.directory}/xdg/data</XDG_DATA_HOME>
+                    </environmentVariables>
                     <systemPropertyVariables>
                         <java.util.logging.config.file>src/test/resources/logging.properties</java.util.logging.config.file>
                     </systemPropertyVariables>

@@ -20,7 +20,6 @@ package ste.ai.viber.sound;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.BDDAssertions.then;
 
-import java.util.prefs.Preferences;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,7 +29,7 @@ class SoundPlayerTest {
     @BeforeEach
     void clear_sound_preferences() {
         try {
-            Preferences.userRoot().node("/ste/ai/viber/sound").clear();
+            java.nio.file.Files.deleteIfExists(new SoundSettings().file());
         } catch (Exception e) {
             // ignore - preferences cleanup is best-effort
         }

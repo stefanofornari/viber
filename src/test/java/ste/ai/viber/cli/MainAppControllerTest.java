@@ -393,7 +393,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
 
     @Test
     void main_window_shows_newest_message_on_top_when_no_order_is_stored() throws Exception {
-        java.util.prefs.Preferences.userRoot().node(ChatSettings.NODE).clear();
+        java.nio.file.Files.deleteIfExists(new ChatSettings().file());
 
         MainAppController controller = loadController(null);
         WaitForAsyncUtils.waitForFxEvents();
@@ -404,7 +404,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
 
     @Test
     void main_window_uses_the_stored_message_order() throws Exception {
-        java.util.prefs.Preferences.userRoot().node(ChatSettings.NODE).clear();
+        java.nio.file.Files.deleteIfExists(new ChatSettings().file());
         new ChatSettings().messageOrder(ste.ai.viber.renderer.MessageOrder.NEWEST_AT_BOTTOM);
 
         MainAppController controller = loadController(null);
@@ -412,12 +412,12 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
 
         then(controller.conversation.messageOrder())
             .isEqualTo(ste.ai.viber.renderer.MessageOrder.NEWEST_AT_BOTTOM);
-        java.util.prefs.Preferences.userRoot().node(ChatSettings.NODE).clear();
+        java.nio.file.Files.deleteIfExists(new ChatSettings().file());
     }
 
     @Test
     void main_window_shows_the_viber_logo_pattern_by_default() throws Exception {
-        java.util.prefs.Preferences.userRoot().node(ChatSettings.NODE).clear();
+        java.nio.file.Files.deleteIfExists(new ChatSettings().file());
 
         MainAppController controller = loadController(null);
         WaitForAsyncUtils.waitForFxEvents();
@@ -428,7 +428,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
 
     @Test
     void main_window_uses_the_stored_background_pattern() throws Exception {
-        java.util.prefs.Preferences.userRoot().node(ChatSettings.NODE).clear();
+        java.nio.file.Files.deleteIfExists(new ChatSettings().file());
         new ChatSettings().backgroundPattern(ste.ai.viber.renderer.BackgroundPattern.DOTS);
 
         MainAppController controller = loadController(null);
@@ -436,7 +436,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
 
         then(controller.conversation.backgroundPattern())
             .isEqualTo(ste.ai.viber.renderer.BackgroundPattern.DOTS);
-        java.util.prefs.Preferences.userRoot().node(ChatSettings.NODE).clear();
+        java.nio.file.Files.deleteIfExists(new ChatSettings().file());
     }
 
     @Test

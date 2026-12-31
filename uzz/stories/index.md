@@ -45,6 +45,7 @@ This index lists the user stories derived from `stories/scope.md`.
 | [US-000109](ui/menu/US-000109/US-000109.md) | See the Domain of a Story in the Editor | DONE |
 | [US-000110](ui/menu/US-000110/US-000110.md) | Start a New User Story from the Uzzo Menu | DONE |
 | [US-000111](ui/menu/US-000111/US-000111.md) | Save a New Story into Its Domain | DONE |
+| [US-000124](ui/US-000124/US-000124.md) | Store Settings in the XDG Config Directory, Isolated from Tests | DONE |
 
 ### ui/chat
 

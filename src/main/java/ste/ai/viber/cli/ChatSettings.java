@@ -14,32 +14,50 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package ste.ai.viber.cli;
 
-import java.util.prefs.Preferences;
+import java.nio.file.Path;
 import ste.ai.viber.renderer.BackgroundPattern;
 import ste.ai.viber.renderer.MessageOrder;
+import ste.ai.viber.util.SettingsFile;
 
 /**
  * Persists the chat settings of the standalone application (the order of the
- * messages in the chats and the background pattern of the chat canvas) using the Java Preferences API, in the Viber user
- * node next to the sound settings.
+ * messages in the chats and the background pattern of the chat canvas) in
+ * {@code chat.properties} under the Viber XDG configuration directory.
  */
 public class ChatSettings {
 
-    static final String NODE = "/ste/ai/viber/chat";
+    static final String FILE_NAME = "chat.properties";
     private static final String KEY_MESSAGE_ORDER = "message.order";
     private static final String KEY_BACKGROUND_PATTERN = "background.pattern";
 
-    private final Preferences preferences;
+    private final SettingsFile settings;
 
     /**
-     * Creates a {@code ChatSettings} backed by the user preferences node for
-     * Viber chat settings.
+     * Creates a {@code ChatSettings} backed by {@code chat.properties} in the
+     * Viber XDG configuration directory.
      */
     public ChatSettings() {
-        this.preferences = Preferences.userRoot().node(NODE);
+        this(SettingsFile.configDir().resolve(FILE_NAME));
+    }
+
+    /**
+     * Creates a {@code ChatSettings} backed by the given file.
+     *
+     * @param file the properties file
+     */
+    public ChatSettings(final Path file) {
+        this.settings = new SettingsFile(file);
+    }
+
+    /**
+     * Returns the file backing these settings.
+     *
+     * @return the properties file
+     */
+    public Path file() {
+        return settings.file();
     }
 
     /**
@@ -49,9 +67,8 @@ public class ChatSettings {
      * @return the stored message order
      */
     public MessageOrder messageOrder() {
-        final String stored = preferences.get(KEY_MESSAGE_ORDER, MessageOrder.NEWEST_ON_TOP.name());
         try {
-            return MessageOrder.valueOf(stored);
+            return MessageOrder.valueOf(settings.get(KEY_MESSAGE_ORDER, MessageOrder.NEWEST_ON_TOP.name()));
         } catch (IllegalArgumentException x) {
             return MessageOrder.NEWEST_ON_TOP;
         }
@@ -62,8 +79,8 @@ public class ChatSettings {
      *
      * @param messageOrder the message order
      */
-    public void messageOrder(MessageOrder messageOrder) {
-        preferences.put(KEY_MESSAGE_ORDER, messageOrder.name());
+    public void messageOrder(final MessageOrder messageOrder) {
+        settings.put(KEY_MESSAGE_ORDER, messageOrder.name());
     }
 
     /**
@@ -73,9 +90,8 @@ public class ChatSettings {
      * @return the stored background pattern
      */
     public BackgroundPattern backgroundPattern() {
-        final String stored = preferences.get(KEY_BACKGROUND_PATTERN, BackgroundPattern.VIBER_LOGO.name());
         try {
-            return BackgroundPattern.valueOf(stored);
+            return BackgroundPattern.valueOf(settings.get(KEY_BACKGROUND_PATTERN, BackgroundPattern.VIBER_LOGO.name()));
         } catch (IllegalArgumentException x) {
             return BackgroundPattern.VIBER_LOGO;
         }
@@ -86,7 +102,7 @@ public class ChatSettings {
      *
      * @param backgroundPattern the background pattern
      */
-    public void backgroundPattern(BackgroundPattern backgroundPattern) {
-        preferences.put(KEY_BACKGROUND_PATTERN, backgroundPattern.name());
+    public void backgroundPattern(final BackgroundPattern backgroundPattern) {
+        settings.put(KEY_BACKGROUND_PATTERN, backgroundPattern.name());
     }
 }

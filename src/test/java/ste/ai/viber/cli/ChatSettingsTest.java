@@ -19,53 +19,81 @@ package ste.ai.viber.cli;
 
 import static org.assertj.core.api.BDDAssertions.then;
 
-import java.util.prefs.Preferences;
-import org.junit.jupiter.api.BeforeEach;
+import dev.dirs.ProjectDirectories;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import ste.ai.viber.renderer.BackgroundPattern;
 import ste.ai.viber.renderer.MessageOrder;
 
 class ChatSettingsTest {
 
-    @BeforeEach
-    void setup() throws Exception {
-        Preferences.userRoot().node(ChatSettings.NODE).clear();
+    @TempDir
+    Path dir;
+
+    private ChatSettings settings() {
+        return new ChatSettings(dir.resolve("chat.properties"));
+    }
+
+    @Test
+    void default_file_is_chat_properties_in_the_xdg_config_directory() {
+        then(new ChatSettings().file()).isEqualTo(
+            Path.of(ProjectDirectories.from("viber", "", "viber").configDir).resolve("chat.properties")
+        );
     }
 
     @Test
     void message_order_defaults_to_newest_on_top() {
-        then(new ChatSettings().messageOrder()).isEqualTo(MessageOrder.NEWEST_ON_TOP);
+        then(settings().messageOrder()).isEqualTo(MessageOrder.NEWEST_ON_TOP);
     }
 
     @Test
     void message_order_is_persisted() {
-        new ChatSettings().messageOrder(MessageOrder.NEWEST_AT_BOTTOM);
+        settings().messageOrder(MessageOrder.NEWEST_AT_BOTTOM);
 
-        then(new ChatSettings().messageOrder()).isEqualTo(MessageOrder.NEWEST_AT_BOTTOM);
+        then(settings().messageOrder()).isEqualTo(MessageOrder.NEWEST_AT_BOTTOM);
     }
 
     @Test
-    void unknown_stored_value_falls_back_to_newest_on_top() {
-        Preferences.userRoot().node(ChatSettings.NODE).put("message.order", "SIDEWAYS");
+    void unknown_stored_value_falls_back_to_newest_on_top() throws Exception {
+        Files.writeString(dir.resolve("chat.properties"), "message.order=SIDEWAYS\n");
 
-        then(new ChatSettings().messageOrder()).isEqualTo(MessageOrder.NEWEST_ON_TOP);
+        then(settings().messageOrder()).isEqualTo(MessageOrder.NEWEST_ON_TOP);
     }
 
     @Test
     void background_pattern_defaults_to_the_viber_logo() {
-        then(new ChatSettings().backgroundPattern()).isEqualTo(ste.ai.viber.renderer.BackgroundPattern.VIBER_LOGO);
+        then(settings().backgroundPattern()).isEqualTo(BackgroundPattern.VIBER_LOGO);
     }
 
     @Test
     void background_pattern_is_persisted() {
-        new ChatSettings().backgroundPattern(ste.ai.viber.renderer.BackgroundPattern.DIAGONAL_LINES);
+        settings().backgroundPattern(BackgroundPattern.DIAGONAL_LINES);
 
-        then(new ChatSettings().backgroundPattern()).isEqualTo(ste.ai.viber.renderer.BackgroundPattern.DIAGONAL_LINES);
+        then(settings().backgroundPattern()).isEqualTo(BackgroundPattern.DIAGONAL_LINES);
     }
 
     @Test
-    void unknown_stored_background_pattern_falls_back_to_the_viber_logo() {
-        Preferences.userRoot().node(ChatSettings.NODE).put("background.pattern", "STRIPES");
+    void settings_are_kept_together_in_the_same_file() {
+        settings().backgroundPattern(BackgroundPattern.GRID);
+        settings().messageOrder(MessageOrder.NEWEST_AT_BOTTOM);
 
-        then(new ChatSettings().backgroundPattern()).isEqualTo(ste.ai.viber.renderer.BackgroundPattern.VIBER_LOGO);
+        then(settings().backgroundPattern()).isEqualTo(BackgroundPattern.GRID);
+        then(settings().messageOrder()).isEqualTo(MessageOrder.NEWEST_AT_BOTTOM);
+    }
+
+    @Test
+    void missing_config_directory_is_created_on_save() {
+        new ChatSettings(dir.resolve("a/b/chat.properties")).backgroundPattern(BackgroundPattern.DOTS);
+
+        then(dir.resolve("a/b/chat.properties")).exists();
+    }
+
+    @Test
+    void unknown_stored_background_pattern_falls_back_to_the_viber_logo() throws Exception {
+        Files.writeString(dir.resolve("chat.properties"), "background.pattern=STRIPES\n");
+
+        then(settings().backgroundPattern()).isEqualTo(BackgroundPattern.VIBER_LOGO);
     }
 }

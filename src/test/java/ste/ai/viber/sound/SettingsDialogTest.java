@@ -21,7 +21,6 @@ import static org.assertj.core.api.BDDAssertions.then;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.prefs.Preferences;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
@@ -55,8 +54,8 @@ class SettingsDialogTest extends ApplicationTest {
     @BeforeEach
     void setup() throws Exception {
         try {
-            Preferences.userRoot().node("/ste/ai/viber/sound").clear();
-            Preferences.userRoot().node("/ste/ai/viber/chat").clear();
+            java.nio.file.Files.deleteIfExists(new SoundSettings().file());
+            java.nio.file.Files.deleteIfExists(new ste.ai.viber.cli.ChatSettings().file());
         } catch (Exception e) {
             // best-effort cleanup
         }
