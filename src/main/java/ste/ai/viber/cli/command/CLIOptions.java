@@ -8,6 +8,9 @@ import picocli.CommandLine;
 
 public class CLIOptions {
 
+    /** The model used when {@code --model} is not given. */
+    public static final String DEFAULT_MODEL = "gpt-4o-mini";
+
     @CommandLine.Option(
         names = {"--key"},
         description = "API key for the LLM provider"
@@ -33,10 +36,10 @@ public class CLIOptions {
 
     @CommandLine.Option(
         names = {"--model"},
-        description = "Model name to use (default: gpt-4o-mini)",
-        defaultValue = "gpt-4o-mini"
+        description = "Model name to use (default: " + DEFAULT_MODEL + ")",
+        defaultValue = DEFAULT_MODEL
     )
-    String model;
+    String model = DEFAULT_MODEL;
 
     @CommandLine.Option(
         names = {"--system-prompt"},
@@ -125,6 +128,15 @@ public class CLIOptions {
 
     public String model() {
         return model;
+    }
+
+    /**
+     * Sets the name of the model to use.
+     *
+     * @param model the model name, as given with {@code --model}
+     */
+    public void model(String model) {
+        this.model = model;
     }
 
     public String systemPrompt() {

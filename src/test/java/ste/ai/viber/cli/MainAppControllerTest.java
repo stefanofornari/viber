@@ -465,11 +465,11 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
 
         then(controller.usageBox.getParent()).isSameAs(radialSlot.getParent());
         then(((javafx.scene.layout.VBox) radialSlot.getParent()).getSpacing()).isPositive();
-        then(usageLines(controller)).containsExactly("Context", "5K tokens", "Token usage", "In: 5K tokens", "Out: 10 tokens");
+        then(usageLines(controller)).containsExactly("Model", "gpt-4o-mini", "Context", "5K tokens", "Token usage", "In: 5K tokens", "Out: 10 tokens");
 
         interact(() -> controller.conversation.select(controller.conversation.chats().get(0)));
 
-        then(usageLines(controller)).containsExactly("Context", "42K tokens", "Token usage", "In: 54.3K tokens", "Out: 4.1K tokens");
+        then(usageLines(controller)).containsExactly("Model", "gpt-4o-mini", "Context", "42K tokens", "Token usage", "In: 54.3K tokens", "Out: 4.1K tokens");
         then(controller.usageTooltip.getText()).contains("54300", "128000");
     }
 
@@ -479,8 +479,8 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
         WaitForAsyncUtils.waitForFxEvents();
 
         then(controller.usageBox.getChildren())
-            .filteredOn(n -> ((Label) n).getText().equals("Context") || ((Label) n).getText().equals("Token usage"))
-            .hasSize(2)
+            .filteredOn(n -> List.of("Model", "Context", "Token usage").contains(((Label) n).getText()))
+            .hasSize(3)
             .allSatisfy(n -> then(n.getStyleClass()).contains("usage-title"));
     }
 
@@ -489,18 +489,41 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
     }
 
     @Test
+    void usage_shows_the_model_given_on_the_command_line() {
+        CLIOptions options = new CLIOptions();
+        options.model("openai/gpt-4o");
+        MainAppController controller = loadController(new Conversation().addChat(new Chat(new PromptMessage("first"))), options);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(usageLines(controller)).startsWith("Model", "openai/gpt-4o", "Context");
+    }
+
+    @Test
+    void usage_truncates_a_long_model_name_and_shows_it_in_full_in_the_tooltip() {
+        final String name = "openrouter/anthropic/claude-a-very-long-model-name-20261230";
+        CLIOptions options = new CLIOptions();
+        options.model(name);
+        MainAppController controller = loadController(new Conversation().addChat(new Chat(new PromptMessage("first"))), options);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(controller.usageModel.getTextOverrun()).isEqualTo(javafx.scene.control.OverrunStyle.ELLIPSIS);
+        then(controller.usageModel.getWidth()).isLessThanOrEqualTo(controller.usageBox.getMaxWidth());
+        then(controller.usageModel.getTooltip().getText()).isEqualTo(name);
+    }
+
+    @Test
     void usage_label_updates_live_from_a_worker_thread() throws Exception {
         Chat chat = new Chat(new PromptMessage("first"));
         MainAppController controller = loadController(new Conversation().addChat(chat), null);
         WaitForAsyncUtils.waitForFxEvents();
-        then(usageLines(controller)).containsExactly("Context", "0 tokens", "Token usage", "In: 0 tokens", "Out: 0 tokens");
+        then(usageLines(controller)).containsExactly("Model", "gpt-4o-mini", "Context", "0 tokens", "Token usage", "In: 0 tokens", "Out: 0 tokens");
 
         Thread worker = new Thread(() -> chat.tokenUsage(new ste.llm.chat.model.ChatTokenUsage(10, 20, 30, 10)));
         worker.start();
         worker.join();
         WaitForAsyncUtils.waitForFxEvents();
 
-        then(usageLines(controller)).containsExactly("Context", "10 tokens", "Token usage", "In: 10 tokens", "Out: 20 tokens");
+        then(usageLines(controller)).containsExactly("Model", "gpt-4o-mini", "Context", "10 tokens", "Token usage", "In: 10 tokens", "Out: 20 tokens");
     }
 
     @Test

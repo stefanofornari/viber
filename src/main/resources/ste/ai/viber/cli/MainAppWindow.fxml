@@ -72,7 +72,9 @@
                                         <StackPane fx:id="radialSlot" styleClass="radial-slot" />
                                         <VBox fx:id="usageBox" styleClass="usage-box">
                                             <children>
-                                                <Label text="Context" styleClass="usage-title" />
+                                                <Label text="Model" styleClass="usage-title" />
+                                                <Label fx:id="usageModel" styleClass="usage-value" />
+                                                <Label text="Context" styleClass="usage-title, usage-group" />
                                                 <Label fx:id="usageContext" styleClass="usage-value" />
                                                 <Label text="Token usage" styleClass="usage-title, usage-group" />
                                                 <Label fx:id="usageIn" styleClass="usage-value" />

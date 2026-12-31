@@ -127,6 +127,9 @@ public class MainAppController implements Constants {
     Label usageContext;
 
     @FXML
+    Label usageModel;
+
+    @FXML
     Label usageIn;
 
     @FXML
@@ -289,6 +292,12 @@ public class MainAppController implements Constants {
         this.conversation.onChange(this::routePromptToActiveChat);
         this.conversation.onChange(this::showSelectedChatUsage);
         javafx.scene.control.Tooltip.install(usageBox, usageTooltip);
+        // the model as given on the command line; a long name is truncated, its tooltip shows it in full
+        final String model = (options != null) ? options.model() : new CLIOptions().model();
+        usageModel.setText(model);
+        usageModel.setTooltip(new javafx.scene.control.Tooltip(model));
+        usageModel.setTextOverrun(javafx.scene.control.OverrunStyle.ELLIPSIS);
+        usageModel.setMaxWidth(RADIAL_SIZE + 10);
         usageBox.setMaxWidth(RADIAL_SIZE + 10);
         usageBox.setVisible(false);
         javafx.scene.layout.VBox.setMargin(usageBox, new javafx.geometry.Insets(0, 0, 0, 10));
