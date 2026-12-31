@@ -63,6 +63,7 @@ import ste.ai.viber.renderer.CanvasBar;
 import ste.ai.viber.renderer.ChatCanvas;
 import ste.ai.viber.renderer.GUIRenderer;
 import ste.ai.viber.renderer.QuestionsPane;
+import ste.ai.viber.renderer.StoryLinks;
 import ste.fx.control.radialmenu.MenuItem;
 import ste.fx.control.radialmenu.RadialMenu;
 import ste.llm.chat.model.Chat;
@@ -233,6 +234,7 @@ public class MainAppController implements Constants {
     javafx.scene.control.Dialog<?> storyDialog;
     // The last story editor window opened from the Uzzo menu
     StoryEditorWindow storyEditorWindow;
+    private final java.util.List<StoryEditorWindow> storyEditorWindows = new java.util.ArrayList<>();
     // Agent instances capture their tool provider, so refresh after each successful connection.
     private boolean agentNeedsMcpRefresh;
 
@@ -323,6 +325,8 @@ public class MainAppController implements Constants {
         }
 
         this.conversation.forgetHandler(this::forget);
+        this.conversation.storyLinks(new StoryLinks(
+            () -> new StoryCatalog(storiesRoot()).ids(), this::openLinkedStory));
         chatSettings = new ChatSettings();
         this.conversation.messageOrder(chatSettings.messageOrder());
         this.conversation.render(conversation);
@@ -493,7 +497,37 @@ public class MainAppController implements Constants {
             return;
         }
         storyEditorWindow = new StoryEditorWindow(owner, catalog, catalog.nextId());
+        storyEditorWindows.add(storyEditorWindow);
         storyEditorWindow.show();
+    }
+
+    /**
+     * Opens the story a link in a message points to, raising its editor window
+     * if it is already open.
+     */
+    void openLinkedStory(final String id) {
+        final StoryEntry entry = new StoryCatalog(storiesRoot()).entries().stream()
+            .filter(e -> e.id().equals(id)).findFirst().orElse(null);
+        if (entry == null) {
+            final Alert alert = new Alert(Alert.AlertType.ERROR,
+                "Cannot open " + id + ": the story was not found");
+            alert.setHeaderText(null);
+            alert.initOwner(owner);
+            storyDialog = alert;
+            alert.show();
+            return;
+        }
+        storyEditorWindows.removeIf(window -> !window.isShowing());
+        for (final StoryEditorWindow window : storyEditorWindows) {
+            if (entry.file().equals(window.file())) {
+                storyEditorWindow = window;
+                window.setIconified(false);
+                window.toFront();
+                window.requestFocus();
+                return;
+            }
+        }
+        openStory(entry);
     }
 
     private void openStory(final StoryEntry entry) {
@@ -509,6 +543,7 @@ public class MainAppController implements Constants {
             return;
         }
         storyEditorWindow = window;
+        storyEditorWindows.add(window);
         window.show();
     }
 

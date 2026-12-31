@@ -7,6 +7,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -43,6 +45,20 @@ public class StoryCatalog {
             return files.filter(this::isStoryFile).map(this::entry)
                 .sorted(Comparator.comparing(StoryEntry::domain).thenComparing(StoryEntry::id))
                 .toList();
+        } catch (final IOException x) {
+            throw new UncheckedIOException(x);
+        }
+    }
+
+    /** @return the ids of the stories, without reading them */
+    public Set<String> ids() {
+        if (!exists()) {
+            return Set.of();
+        }
+        try (Stream<Path> files = Files.walk(root)) {
+            return files.filter(this::isStoryFile)
+                .map(f -> f.getParent().getFileName().toString())
+                .collect(Collectors.toSet());
         } catch (final IOException x) {
             throw new UncheckedIOException(x);
         }

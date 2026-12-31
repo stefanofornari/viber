@@ -53,6 +53,7 @@ public class GUIRenderer extends ChatCanvas implements Renderer, Safe {
 
     private final ConversationPaneController conversationPaneController;
     private MessageOrder messageOrder = MessageOrder.NEWEST_AT_BOTTOM;
+    private StoryLinks storyLinks;
 
     public GUIRenderer() {
         this.conversationPaneController = new ConversationPaneController(this);
@@ -70,6 +71,17 @@ public class GUIRenderer extends ChatCanvas implements Renderer, Safe {
     public void forgetHandler(Predicate<Chat> forgetHandler) {
         requireNonNull(forgetHandler, "forgetHandler");
         conversationPaneController.forgetHandler(forgetHandler);
+    }
+
+    /**
+     * Shows the story codes in messages as links, for the chats rendered after
+     * this call. Without it there are no links.
+     *
+     * @param storyLinks where to find and how to open the stories
+     */
+    public void storyLinks(StoryLinks storyLinks) {
+        requireNonNull(storyLinks, "storyLinks");
+        this.storyLinks = storyLinks;
     }
 
     /**
@@ -254,6 +266,7 @@ public class GUIRenderer extends ChatCanvas implements Renderer, Safe {
         final ChatPaneController controller = loader.getController();
         controller.autoHeight();
         controller.messageOrder(messageOrder);
+        controller.storyLinks(storyLinks);
         return new ChatPaneView(chatNode, controller);
     }
 

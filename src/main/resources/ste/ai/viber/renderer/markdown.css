@@ -17,3 +17,9 @@ body > :first-child {
 body > :nth-last-child(2) {
     margin-bottom: 0 !important;
 }
+
+a.story-link {
+    color: #0969da;
+    text-decoration: underline;
+    cursor: pointer;
+}

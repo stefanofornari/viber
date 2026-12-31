@@ -126,6 +126,11 @@ class StoryEditorWindow extends Stage {
         setOnCloseRequest(this::confirmClose);
     }
 
+    /** @return the file of the story, or {@code null} for a new one not saved yet */
+    Path file() {
+        return file;
+    }
+
     /** @return the error that occurred loading or saving the story, or {@code null} */
     Exception error() {
         return error;

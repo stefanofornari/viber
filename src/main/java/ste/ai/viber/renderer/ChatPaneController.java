@@ -62,6 +62,7 @@ public class ChatPaneController {
     private boolean followLatest = true;
     private boolean adjustingForNewContent;
     private boolean autoHeight;
+    private StoryLinks storyLinks;
     private double knownContentHeight;
     private String lastMessageType = null;
     private Node lastMessagePane = null;
@@ -372,11 +373,22 @@ public class ChatPaneController {
             return;
         }
 
-        MessagePane pane = new MessagePane();
+        MessagePane pane = newMessagePane();
         pane.askToolResponse(question, response);
         addMessage(pane);
         lastMessagePane = pane;
         lastMessageType = "TOOL_EXECUTION_RESPONSE";
+    }
+
+    private MessagePane newMessagePane() {
+        final MessagePane pane = new MessagePane();
+        pane.storyLinks(storyLinks);
+        return pane;
+    }
+
+    // applies to the message panes created from now on
+    void storyLinks(StoryLinks storyLinks) {
+        this.storyLinks = storyLinks;
     }
 
     private boolean isAskTool(String toolName) {
@@ -389,7 +401,7 @@ public class ChatPaneController {
     private void handleRegularMessage(ChatMessage message) {
         String type = MessagePane.messageTypeFor(message);
         if (!type.equals(lastMessageType) || lastMessagePane == null) {
-            MessagePane messagePane = new MessagePane();
+            MessagePane messagePane = newMessagePane();
             lastMessagePane = messagePane;
             messagePane.message(message);
             addMessage(messagePane);

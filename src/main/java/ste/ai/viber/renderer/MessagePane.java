@@ -54,6 +54,7 @@ public class MessagePane extends ActionTitledPane implements Initializable {
 
     private MarkdownWebView markdownPreview;
     private WebViewAutoHeight autoHeight;
+    private StoryLinker storyLinker;
 
     public MessagePane() {
         FXMLLoader loader = new FXMLLoader(getClass().getResource("MessagePane.fxml"));
@@ -70,10 +71,20 @@ public class MessagePane extends ActionTitledPane implements Initializable {
     public void initialize(URL location, ResourceBundle resources) {
         this.markdownPreview = new MarkdownWebView(this.webView, "", ViberApplication.HOST);
         this.autoHeight = new WebViewAutoHeight(this.webView, "message");
+        this.storyLinker = new StoryLinker(this.webView.getEngine());
         this.webView.getEngine().setUserStyleSheetLocation(
             getClass().getResource("markdown.css").toExternalForm()
         );
         this.copyButton.content(() -> String.join("\n", received));
+    }
+
+    /**
+     * Shows the story codes of the messages set from now on as links.
+     *
+     * @param links where to find and how to open the stories; null for no links
+     */
+    void storyLinks(StoryLinks links) {
+        storyLinker.links(links);
     }
 
     public void message(ChatMessage message) {

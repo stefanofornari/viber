@@ -49,6 +49,29 @@ class StorySearchTest extends ApplicationTest {
     }
 
     @Test
+    void a_story_link_opens_the_editor_once() throws IOException {
+        story("storyeditor", "US-000064", "UserStory JavaFX Model");
+        controller.storiesRoot = root;
+
+        interact(() -> controller.openLinkedStory("US-000064"));
+        final var window = controller.storyEditorWindow;
+        interact(() -> controller.openLinkedStory("US-000064"));
+
+        then(window.isShowing()).isTrue();
+        then(controller.storyEditorWindow).isSameAs(window);
+        interact(window::close);
+    }
+
+    @Test
+    void a_link_to_a_removed_story_tells_the_user() {
+        controller.storiesRoot = root;
+
+        interact(() -> controller.openLinkedStory("US-000064"));
+
+        then(controller.storyDialog.getContentText()).contains("Cannot open US-000064");
+    }
+
+    @Test
     void uzzo_menu_sits_between_actor_and_help_with_the_story_items() {
         final Menu uzzo = controller.editStoryMenuItem.getParentMenu();
 
