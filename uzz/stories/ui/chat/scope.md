@@ -1,4 +1,4 @@
-# Feature: Viber Chat — Scrolling, Message Order, Tab Lifecycle, Conversation Interruption, and Message Actions
+# Feature: Viber Chat — Scrolling, Message Order, Tab Lifecycle, Conversation Interruption, Message Actions, and Story Links
 
 ## Overall Description
 
@@ -20,6 +20,12 @@ Prompt processing runs on a worker thread; UI state changes run on the JavaFX Ap
 - An ask-tool response pane copies the response content, not the formatted question shown on screen.
 - While a response is streaming, Copy takes what has arrived so far.
 - A "Copied!" tooltip confirms the action.
+
+**Story links** — user story codes in rendered messages are shown as links; clicking one opens that story in the edit form.
+- Forms matched, in any case: `US-<n>`, `US <n>`, `US<n>`, `#<n>`, and a bare number of at least 6 digits.
+- The number identifies the story: `US-7`, `#7` and `000007` all mean US-000007.
+- A code becomes a link only if that story exists in `uzz/stories` when the message is rendered. A story created later is linked in messages rendered after that.
+- Codes inside longer words or numbers do not match (`BUS-7`, `abc123456`, `3.141592`).
 
 ## In-Scope Capabilities
 
@@ -76,7 +82,21 @@ Prompt processing runs on a worker thread; UI state changes run on the JavaFX Ap
   - [ ] Copy every message of the pane in the format described above.
   - [ ] Confirm the copy with a "Copied!" tooltip.
 
+* **Story Links**:
+  - [ ] Link story codes in prompts, replies, thoughts, errors, ask-tool responses and tool results.
+  - [ ] Link codes in normal text, inline code and code blocks, including while a reply is streaming.
+  - [ ] Leave existing links and URLs unchanged.
+  - [ ] Keep the displayed text and the Copy output unchanged.
+  - [ ] Open the same editor window as Uzzo > Edit User Story…; if that story is already open, bring its window to the front.
+  - [ ] If the story can no longer be opened, show the same error as the menu does.
+  - [ ] Let the shared renderer accept a click handler. Standalone ViberFX sets one; without it, no links appear.
+
 ## Out-of-Scope / Future Enhancements
+
+* Story links in tool invocation arguments, the questions panel, pane titles, chat tabs, breadcrumbs, the prompt input and the CLI.
+* Wiring the story editor into embedding hosts or ViberNB.
+* Hover previews of a story.
+* Linking other things, such as file paths or external issue trackers.
 
 * Keyboard scrolling outside the chat renderer.
 * An oldest-end marker in the standalone chat pane or in embedded use: canvas columns only.
@@ -125,3 +145,4 @@ Prompt processing runs on a worker thread; UI state changes run on the JavaFX Ap
 - cancellation
 - message-actions
 - clipboard
+- story-links
