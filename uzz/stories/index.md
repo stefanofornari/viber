@@ -81,6 +81,7 @@ This index lists the user stories derived from `stories/scope.md`.
 | [US-000112](ui/usage/US-000112/US-000112.md) | Show the Selected Chat Usage Below the Radial Selector | DONE |
 | [US-000113](ui/usage/US-000113/US-000113.md) | Show Context Consumption as a Progress Bar on Each Chat | DONE |
 | [US-000114](ui/usage/US-000114/US-000114.md) | Refresh the Model Context Windows from LiteLLM | DONE |
+| [US-000123](ui/usage/US-000123/US-000123.md) | Show the Model Name in the Selected Chat Usage | DONE |
 
 ### actor
 

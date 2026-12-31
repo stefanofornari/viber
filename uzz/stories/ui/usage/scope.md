@@ -17,7 +17,7 @@ Values are updated every time LangChain4j reports a token usage, including inter
 **Context-window limit** — the maximum input tokens is model metadata, not chat data, and is taken from a snapshot of the public LiteLLM registry `model_prices_and_context_window.json` (https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json), downloaded once and stored in Viber as a static classpath resource. The limit is the entry's `max_input_tokens`, matched by model name; a model not in the snapshot has an unknown limit. No network lookup at runtime; the snapshot is refreshed manually by replacing the resource.
 
 **Display** —
-- *Numeric label*: a label below the radial activity selector shows the usage of the selected chat (cumulative input/output/total and context used, e.g. `ctx 42k / 128k (33%)`; `ctx 42k` when the limit is unknown). It follows the selected chat.
+- *Numeric label*: a label below the radial activity selector shows the model name passed with `--model` and the usage of the selected chat (cumulative input/output/total and context used, e.g. `ctx 42k / 128k (33%)`; `ctx 42k` when the limit is unknown). It follows the selected chat.
 - *Context progress indicator*: a thin progress bar at the top of each chat container shows that chat's context consumption as a fraction of the limit. When the limit is unknown the bar is hidden. A chat with no usage yet shows an empty bar.
 
 ## In-Scope Capabilities
@@ -42,6 +42,7 @@ Values are updated every time LangChain4j reports a token usage, including inter
 
 * **Display**:
   - [ ] Show a usage label below the radial activity selector for the selected chat, without overlapping the existing phase indicator.
+  - [ ] Show the model name passed with `--model` in the usage label.
   - [ ] Show a context-consumption progress bar at the top of each chat container.
   - [ ] Show percentage and bar only when the limit is known; show raw counts otherwise.
   - [ ] Update label and bar live while the chat is processing.
