@@ -43,8 +43,9 @@ public class StoryCodes {
     // A code cannot be part of a longer word or of a decimal number.
     private static final Pattern CODE = Pattern.compile(
         "(?<url>\\b[a-z][a-z0-9+.-]*://\\S+)"
-        + "|(?<![\\p{L}\\p{N}_])(?<!\\p{N}[.,])(?<![\\p{L}_]-)"
-        + "(?:(?:US[- ]?|#)(?<prefixed>\\d+)|(?<bare>\\d{6,}))"
+        + "|(?<![\\p{L}\\p{N}_])(?<![\\p{L}_]-)"
+        // only a bare number can be mistaken for the decimals of the previous one
+        + "(?:(?:US[- ]?|#)(?<prefixed>\\d+)|(?<!\\p{N}[.,])(?<bare>\\d{6,}))"
         + "(?![\\p{L}\\p{N}_])(?![.,]\\p{N})",
         Pattern.CASE_INSENSITIVE);
 

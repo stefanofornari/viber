@@ -48,6 +48,14 @@ public class StoryCodesTest {
     }
 
     @Test
+    public void codes_separated_by_punctuation_only_are_all_found() {
+        for (final String text : List.of("us1,US7", "US1.US7", "#1,#7")) {
+            then(codes.find(text)).as(text).extracting(StoryCodes.Match::id)
+                .containsExactly("US-000001", "US-000007");
+        }
+    }
+
+    @Test
     public void find_every_code_in_order() {
         then(codes.find("#1 and US-7, then US-999")).extracting(StoryCodes.Match::id)
             .containsExactly("US-000001", "US-000007");
