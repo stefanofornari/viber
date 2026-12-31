@@ -533,6 +533,44 @@ class LangChain4jActorTest {
     }
 
     @Test
+    void chat_sends_previous_prompts_and_replies_to_the_model() {
+        RecordingStreamingChatModel model = new RecordingStreamingChatModel("first answer");
+        LangChain4jActor actor = new LangChain4jActor(model, List.of(new InputTool()), "system");
+
+        Chat chat = new Chat(new PromptMessage("first question"));
+        actor.chat(chat, m -> {});
+        chat.addMessage(new PromptMessage("second question"));
+        actor.chat(chat, m -> {});
+
+        then(model.requests).hasSize(2);
+        then(model.requests.get(1).messages()).extracting(dev.langchain4j.data.message.ChatMessage::type).containsExactly(
+            dev.langchain4j.data.message.ChatMessageType.SYSTEM,
+            dev.langchain4j.data.message.ChatMessageType.USER,
+            dev.langchain4j.data.message.ChatMessageType.AI,
+            dev.langchain4j.data.message.ChatMessageType.USER
+        );
+        then(((dev.langchain4j.data.message.UserMessage) model.requests.get(1).messages().get(1)).singleText())
+            .isEqualTo("first question");
+        then(((AiMessage) model.requests.get(1).messages().get(2)).text()).isEqualTo("first answer");
+        then(((dev.langchain4j.data.message.UserMessage) model.requests.get(1).messages().get(3)).singleText())
+            .isEqualTo("second question");
+    }
+
+    private static class RecordingStreamingChatModel extends ControlledStreamingChatModel {
+        final List<ChatRequest> requests = new ArrayList<>();
+
+        RecordingStreamingChatModel(String finalText) {
+            super(List.of(), finalText);
+        }
+
+        @Override
+        public void chat(ChatRequest chatRequest, StreamingChatResponseHandler handler) {
+            requests.add(chatRequest);
+            super.chat(chatRequest, handler);
+        }
+    }
+
+    @Test
     void chat_accumulates_token_usage_across_exchanges() {
         DummyStreamingChatModel model = new DummyStreamingChatModel();
         model.tokenUsage = new TokenUsage(10, 20, 30);
