@@ -19,3 +19,6 @@ __*
 # machine-specific classpath dump
 cp.txt
 .uzzo-index/
+
+# chats saved by Viber when run on this project
+.viber/
