@@ -53,16 +53,19 @@ This document defines the coding conventions for the Viber project.
 
 ## Checking for null and safely running code on variables
 
-- Instead of explicit null checks (`if (obj == null)`), use the utility functions in `ste.ai.viber.util.Safe`:
-  - `ifNotNull(obj, () -> { ... })` — Executes the Runnable if `obj` is **not null**.
-  - `ifNull(obj, () -> { ... })` — Executes the Runnable if `obj` is **null**.
-  - `ifNull(obj, () -> { ... }, () -> { ... })` — Executes the first Runnable if `obj` is **null**, otherwise executes the second Runnable.
-  - `safe(obj, (val) -> { ... })` — Executes the Consumer with `obj` as `val` only if `obj` is **not null**.
+Use `ste.lazyjava.safe.Safe` (from `lazyjava-core`, see library/lazyjava/getting-started.md) as described in the lazyjava conventions above. Its helpers are default methods: `implement Safe` and call them directly, without static imports.
 
-- For argument validation, prefer the following methods from `ste.ai.viber.util.Safe`:
-  - `requireNonNull(obj, paramName)` — Throws `IllegalArgumentException` with `paramName` if `obj` is **null**.
-  - `requireNonEmpty(str, paramName)` — Throws `IllegalArgumentException` with `paramName` if `str` is **null or empty** (length 0).
-  - `requireNonBlank(str, paramName)` — Throws `IllegalArgumentException` with `paramName` if `str` is **null, empty, or whitespace-only**.
+- `ifNotNull(obj, () -> { ... })` — runs the Runnable if `obj` is **not null**.
+- `ifNull(obj, () -> { ... })` — runs the Runnable if `obj` is **null**.
+- `ifNull(obj, () -> { ... }, () -> { ... })` — runs the first Runnable if `obj` is **null**, otherwise the second.
+- `safe(obj, (val) -> { ... })` — runs the Consumer with `obj` only if `obj` is **not null**.
+
+For argument validation:
+- `requireNonNull(obj, paramName)` — throws `IllegalArgumentException` with `paramName` if `obj` is **null**.
+- `requireFullyNonNull(array|list, paramName)` — throws if the collection or any of its elements is **null**.
+- `requireNonEmpty(str, paramName)` — throws if `str` is **null or empty**.
+- `requireNonBlank(str, paramName)` — throws if `str` is **null, empty, or whitespace-only**.
+
 ### Keywords
 - coding-standard
 - java
