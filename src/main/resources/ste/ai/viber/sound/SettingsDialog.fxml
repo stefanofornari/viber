@@ -42,6 +42,10 @@
         <ChoiceBox fx:id="messageOrderChoiceBox" prefWidth="200.0" styleClass="message-order-choice-box" />
         <Label text="Background pattern" />
         <ComboBox fx:id="backgroundPatternChoiceBox" prefWidth="200.0" styleClass="background-pattern-choice-box" />
+        <Separator />
+        <Label text="MCP server" />
+        <CheckBox fx:id="mavenBuildsCheckBox" text="Enable Maven builds" styleClass="maven-builds-check-box" />
+        <Label text="Applies from the next connection to the server" styleClass="settings-hint" wrapText="true" />
         <Region VBox.vgrow="ALWAYS" />
     </children>
 </VBox>

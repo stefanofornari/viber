@@ -173,6 +173,8 @@ The `UserStoryEditor` control and its stories live in [ste-fx-controls](https://
 | [US-000096](mcp/US-000096/US-000096.md) | End the MCP Session at Viber Exit | DONE |
 | [US-000103](mcp/US-000103/US-000103.md) | Connect to an MCP Server Given on the Command Line | DONE |
 | [US-000105](mcp/US-000105/US-000105.md) | Connect to a Fixed URL from the Connection Dialog | DONE |
+| [US-000129](mcp/US-000129/US-000129.md) | Enable Maven Builds from the Settings Panel | DONE |
+| [US-000130](mcp/US-000130/US-000130.md) | Handle a Denied or Unsupported Maven Grant | DONE |
 
 ### project
 

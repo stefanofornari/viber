@@ -247,6 +247,7 @@ public class MainAppController implements Constants {
     private SoundPlayer soundPlayer;
     private SoundSettings soundSettings;
     private ChatSettings chatSettings;
+    private McpSettings mcpSettings;
     private SettingsDialog settingsDialog;
     // The folder of the stories; the base directory's uzz/stories when null. Set by tests.
     Path storiesRoot;
@@ -360,6 +361,7 @@ public class MainAppController implements Constants {
         this.conversation.storyLinks(new StoryLinks(
             () -> new StoryCatalog(storiesRoot()).ids(), this::openLinkedStory));
         chatSettings = new ChatSettings();
+        mcpSettings = new McpSettings();
         this.conversation.messageOrder(chatSettings.messageOrder());
         this.conversation.backgroundPattern(chatSettings.backgroundPattern());
         final DiscussionStore.Loaded restored = restoreChats(conversation);
@@ -663,7 +665,7 @@ public class MainAppController implements Constants {
     }
 
     void showSettingsDialog() {
-        settingsDialog = new SettingsDialog(owner, soundPlayer, soundSettings, chatSettings);
+        settingsDialog = new SettingsDialog(owner, soundPlayer, soundSettings, chatSettings, mcpSettings);
         settingsDialog.onBackgroundPatternPreview(conversation::backgroundPattern);
         settingsDialog.showAndWait();
         if (settingsDialog.confirmed()) {
@@ -762,7 +764,7 @@ public class MainAppController implements Constants {
      */
     McpStartup mcpStartup() {
         if (mcpStartup == null) {
-            mcpStartup = new McpStartup(baseDirectory);
+            mcpStartup = new McpStartup(baseDirectory).mavenBuilds(mcpSettings::mavenBuilds);
         }
         return mcpStartup;
     }
@@ -935,6 +937,15 @@ public class MainAppController implements Constants {
                     "Viber is connected to " + serverName
                         + ", but the requested access was denied. Protected tools may return errors."
                 );
+                case MAVEN_UNSUPPORTED -> {
+                    LOG.log(Level.WARNING, "MCP server " + serverName + " does not support Maven builds",
+                        connection.registrationFailure());
+                    showMcpRegistrationWarning(
+                        "UzzoMCP registration failed",
+                        "Viber is connected to " + serverName
+                            + ", but registration failed: The server does not support mvn"
+                    );
+                }
                 case FAILED -> {
                     Exception failure = connection.registrationFailure();
                     LOG.log(Level.WARNING, "Could not register Viber with MCP server " + serverName, failure);

@@ -36,6 +36,7 @@ import javafx.scene.control.Slider;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import ste.ai.viber.cli.ChatSettings;
+import ste.ai.viber.cli.McpSettings;
 import ste.ai.viber.renderer.BackgroundPattern;
 import ste.ai.viber.renderer.MessageOrder;
 import ste.lazyjava.safe.Safe;
@@ -124,6 +125,8 @@ public class SettingsDialog extends Alert implements Safe {
     private final SoundPlayer soundPlayer;
     private final SoundSettings soundSettings;
     private final ChatSettings chatSettings;
+    private final McpSettings mcpSettings;
+    private final CheckBox mavenBuildsCheckBox;
 
     /**
      * Creates a settings dialog owned by the given stage.
@@ -132,14 +135,17 @@ public class SettingsDialog extends Alert implements Safe {
      * @param soundPlayer the sound player to configure
      * @param soundSettings the sound settings to read and persist
      * @param chatSettings the chat settings to read and persist
+     * @param mcpSettings the MCP settings to read and persist
      */
     public SettingsDialog(
-        Stage owner, SoundPlayer soundPlayer, SoundSettings soundSettings, ChatSettings chatSettings
+        Stage owner, SoundPlayer soundPlayer, SoundSettings soundSettings, ChatSettings chatSettings,
+        McpSettings mcpSettings
     ) {
         super(AlertType.NONE);
         this.soundPlayer = soundPlayer;
         this.soundSettings = soundSettings;
         this.chatSettings = chatSettings;
+        this.mcpSettings = mcpSettings;
 
         setTitle("Viber Settings");
         setHeaderText(null);
@@ -158,6 +164,7 @@ public class SettingsDialog extends Alert implements Safe {
         playTestButton = (Button) ui.get("playTestButton");
         messageOrderChoiceBox = (ChoiceBox<String>) ui.get("messageOrderChoiceBox");
         backgroundPatternChoiceBox = (ComboBox<BackgroundPattern>) ui.get("backgroundPatternChoiceBox");
+        mavenBuildsCheckBox = (CheckBox) ui.get("mavenBuildsCheckBox");
 
         getDialogPane().getStylesheets().add(
             SettingsDialog.class.getResource("/ste/ai/viber/ui/viber.css").toExternalForm());
@@ -200,6 +207,7 @@ public class SettingsDialog extends Alert implements Safe {
         backgroundPatternChoiceBox.setCellFactory(list -> new BackgroundPatternCell(BACKGROUND_PATTERN_LABELS));
         backgroundPatternChoiceBox.setButtonCell(new BackgroundPatternCell(BACKGROUND_PATTERN_LABELS));
         backgroundPatternChoiceBox.setValue(chatSettings.backgroundPattern());
+        mavenBuildsCheckBox.setSelected(mcpSettings.mavenBuilds());
     }
 
     private void wireControls() {
@@ -303,7 +311,8 @@ public class SettingsDialog extends Alert implements Safe {
 
     /**
      * Applies the configured settings to the sound player and persists them,
-     * including the message order and the background pattern.
+     * including the message order, the background pattern and whether Maven
+     * builds are allowed.
      * Should only be called when {@link #confirmed()} returns {@code true}.
      */
     public void apply() {
@@ -319,5 +328,6 @@ public class SettingsDialog extends Alert implements Safe {
         soundSettings.muted(muted);
         chatSettings.messageOrder(messageOrder());
         chatSettings.backgroundPattern(backgroundPattern());
+        mcpSettings.mavenBuilds(mavenBuildsCheckBox.isSelected());
     }
 }

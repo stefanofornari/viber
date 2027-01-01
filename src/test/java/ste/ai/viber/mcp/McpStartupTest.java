@@ -179,6 +179,7 @@ class McpStartupTest {
 
     private static final class TestMcpSession implements McpSession {
         private boolean grantAccepted = true;
+        private final java.util.Set<String> denied = new java.util.HashSet<>();
         private Exception registrationFailure;
         private String agentName;
         private String agentId;
@@ -192,7 +193,7 @@ class McpStartupTest {
         }
 
         @Override
-        public boolean registerAgent(String name, String id, Path basedir, List<String> requestedGrants) throws Exception {
+        public java.util.Set<String> registerAgent(String name, String id, Path basedir, List<String> requestedGrants) throws Exception {
             registrationThread = Thread.currentThread();
             agentName = name;
             agentId = id;
@@ -201,7 +202,12 @@ class McpStartupTest {
             if (registrationFailure != null) {
                 throw registrationFailure;
             }
-            return grantAccepted;
+            if (!grantAccepted) {
+                return java.util.Set.of();
+            }
+            final java.util.Set<String> accepted = new java.util.LinkedHashSet<>(requestedGrants);
+            accepted.removeAll(denied);
+            return accepted;
         }
 
         @Override
@@ -212,5 +218,94 @@ class McpStartupTest {
     @Test
     void base_directory_is_the_given_project_directory_normalized() {
         then(new McpStartup(Path.of("/work/acme/../acme")).baseDirectory()).isEqualTo(Path.of("/work/acme"));
+    }
+
+    // ------------------------------------------------------------ Maven builds
+
+    private McpStartup.Connection register(final TestMcpSession session, final boolean maven) throws Exception {
+        try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
+            McpStartup startup = new McpStartup(executor, List::of, ignored -> session, () -> Path.of("/work/acme"));
+            startup.mavenBuilds(() -> maven);
+            return startup.connect(new DiscoveredServer("Uzzo", "127.0.0.1", 8990, "/mcp", "")).get(2, TimeUnit.SECONDS);
+        }
+    }
+
+    @Test
+    void requests_maven_builds_when_they_are_allowed() throws Exception {
+        TestMcpSession session = new TestMcpSession();
+
+        register(session, true);
+
+        then(session.grants).containsExactly("fs:rw:/work/acme", "https:r:/", "userinfo:r:/", "process:e:mvn");
+    }
+
+    @Test
+    void does_not_request_maven_builds_when_they_are_not_allowed() throws Exception {
+        TestMcpSession session = new TestMcpSession();
+
+        register(session, false);
+
+        then(session.grants).containsExactly("fs:rw:/work/acme", "https:r:/", "userinfo:r:/");
+    }
+
+    @Test
+    void reads_the_maven_setting_at_each_registration() throws Exception {
+        try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
+            TestMcpSession session = new TestMcpSession();
+            java.util.concurrent.atomic.AtomicBoolean allowed = new java.util.concurrent.atomic.AtomicBoolean(false);
+            McpStartup startup = new McpStartup(executor, List::of, ignored -> session, () -> Path.of("/work/acme"));
+            startup.mavenBuilds(allowed::get);
+            DiscoveredServer server = new DiscoveredServer("Uzzo", "127.0.0.1", 8990, "/mcp", "");
+
+            startup.connect(server).get(2, TimeUnit.SECONDS);
+            then(session.grants).doesNotContain("process:e:mvn");
+
+            allowed.set(true);
+            startup.connect(server).get(2, TimeUnit.SECONDS);
+            then(session.grants).contains("process:e:mvn");
+        }
+    }
+
+    @Test
+    void a_denied_maven_grant_alone_is_not_a_denial() throws Exception {
+        TestMcpSession session = new TestMcpSession();
+        session.denied.add("process:e:mvn");
+
+        then(register(session, true).registrationStatus()).isEqualTo(McpStartup.RegistrationStatus.GRANTED);
+    }
+
+    @Test
+    void another_denied_grant_is_a_denial_even_with_maven_allowed() throws Exception {
+        TestMcpSession session = new TestMcpSession();
+        session.denied.add("fs:rw:/work/acme");
+
+        then(register(session, true).registrationStatus()).isEqualTo(McpStartup.RegistrationStatus.DENIED);
+    }
+
+    @Test
+    void a_registration_refused_because_of_maven_is_reported_as_unsupported() throws Exception {
+        TestMcpSession session = new TestMcpSession();
+        session.registrationFailure = new IllegalStateException("unknown grant 'process:e:mvn'");
+
+        McpStartup.Connection connection = register(session, true);
+
+        then(connection.registrationStatus()).isEqualTo(McpStartup.RegistrationStatus.MAVEN_UNSUPPORTED);
+        then(connection.session()).isSameAs(session);
+    }
+
+    @Test
+    void another_registration_failure_with_maven_requested_stays_a_failure() throws Exception {
+        TestMcpSession session = new TestMcpSession();
+        session.registrationFailure = new IllegalStateException("registration rejected");
+
+        then(register(session, true).registrationStatus()).isEqualTo(McpStartup.RegistrationStatus.FAILED);
+    }
+
+    @Test
+    void a_failure_naming_maven_when_it_was_not_requested_stays_a_failure() throws Exception {
+        TestMcpSession session = new TestMcpSession();
+        session.registrationFailure = new IllegalStateException("unknown grant 'process:e:mvn'");
+
+        then(register(session, false).registrationStatus()).isEqualTo(McpStartup.RegistrationStatus.FAILED);
     }
 }

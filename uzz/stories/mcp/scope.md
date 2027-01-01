@@ -13,6 +13,10 @@ The standalone ViberFX application connects to a UzzoMCP server and gives its to
 
 **Registration** — after connecting and before the model runs, Viber registers as agent `Viber`, with the project base directory ([Projects scope](../project/scope.md)) as base directory, requesting `fs:rw:<base directory>`, `https:r:/` and `userinfo:r:/`. The user decides each grant and its lifetime in the server's dialog. A denied grant leaves Viber connected: it tells the user, and protected tools answer with errors.
 
+**Maven builds** — the server's `Maven` tool (see the [UzzoMCP README](../../library/uzzo-mcp/README.md#the-maven-tool)) needs the session grant `process:e:mvn`. Viber requests it only when the user turned on the setting *Enable Maven builds* in the Settings panel (File > Settings); it is off by default and saved with the other user settings, so it applies to every project. When it is on, Viber adds `process:e:mvn` to the grants it requests at registration, on every connection (startup discovery, `--mcp`, the Connect dialog, reconnect); when it is off the request is unchanged. A change takes effect at the next registration, not in the current session. The server asks the user with only *Don't Allow* (default) and *This session*.
+- Maven is optional: leaving it at *Don't Allow* shows no warning and is only logged. The "access denied" warning is about the other grants (`fs:rw`, `https:r`, `userinfo:r`) only.
+- A server that does not know `process:e:mvn` refuses the whole registration. When the registration fails and its error names `process:e:mvn`, Viber shows the registration-failed warning with the message "The server does not support mvn", and stays connected like for any failed registration; the user can turn the setting off and reconnect. It does not retry without the grant.
+
 **Server lost** — if a connected server stops, Viber shows an error and stays disconnected: prompts fail until the user reconnects or restarts Viber. It does not rediscover by itself.
 
 **Reconnect** — a user action ends the current session, if any, and opens the connection dialog, then connects and registers again. If Viber is connected, the user confirms first; cancelling keeps the session. The reconnect icon is always shown and spins while Viber is discovering or connecting. Open conversations are kept.
@@ -43,6 +47,12 @@ The URL option is usable at once, without waiting for discovery. When Viber was 
   - [ ] Request HTTPS access to any host
   - [ ] Request user-information access
   - [ ] Tell the user when a grant is denied or registration fails
+* **Maven builds**:
+  - [x] *Enable Maven builds* setting in the Settings panel, off by default, saved with the user settings
+  - [x] Request `process:e:mvn` at registration when the setting is on, on every connection
+  - [x] Apply a change of the setting at the next registration
+  - [x] No warning when `process:e:mvn` is denied; log it
+  - [x] Show "The server does not support mvn" when the registration fails because of `process:e:mvn`
 * **Tools**:
   - [ ] Give the server's tools to the LangChain4j, Scope, Story and Code actors
   - [ ] No built-in `FileSystemTools`: file tools come only from the server
@@ -75,6 +85,11 @@ The URL option is usable at once, without waiting for discovery. When Viber was 
 * Human-in-the-middle policy for server tools (see US-000024 to US-000028); the server's own approvals apply
 * HTTP authentication (UzzoMCP has none in v1)
 * Changes to the UzzoMCP server
+* Registering again when the Maven setting changes during a session (it would ask for all the grants again)
+* Retrying the registration without `process:e:mvn` on a server that does not support it
+* Per-project Maven setting, or a command-line option for it
+* Showing whether Maven is enabled in the status line or elsewhere
+* Checking or explaining the server's `tool-grants.json` entry for `MavenTools` (the tool call's error reports it)
 
 ## Technical Context & Infrastructure
 * **Development Toolchain**: Java 21, JavaFX, Maven, picocli, LangChain4j, `langchain4j-mcp`, JmDNS, UzzoMCP client library
@@ -98,3 +113,5 @@ The URL option is usable at once, without waiting for discovery. When Viber was 
 * registration
 * network-grant
 * userinfo-grant
+* maven-grant
+* process-grant

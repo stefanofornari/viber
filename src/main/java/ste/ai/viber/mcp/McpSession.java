@@ -18,16 +18,16 @@ public interface McpSession extends AutoCloseable {
     ToolProvider toolProvider();
 
     /**
-     * Registers an agent in this session and reports whether all requested grants were approved.
+     * Registers an agent in this session and reports which requested grants were approved.
      *
      * @param name agent name
      * @param id agent identifier
      * @param basedir agent base directory
      * @param grants requested grants
-     * @return true when every requested grant was accepted
+     * @return the requested grants that were accepted
      * @throws Exception if registration could not be completed
      */
-    boolean registerAgent(String name, String id, Path basedir, List<String> grants) throws Exception;
+    java.util.Set<String> registerAgent(String name, String id, Path basedir, List<String> grants) throws Exception;
 
     /**
      * Ends the connection.

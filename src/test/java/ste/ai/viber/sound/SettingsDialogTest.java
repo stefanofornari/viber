@@ -56,6 +56,7 @@ class SettingsDialogTest extends ApplicationTest {
         try {
             java.nio.file.Files.deleteIfExists(new SoundSettings().file());
             java.nio.file.Files.deleteIfExists(new ste.ai.viber.cli.ChatSettings().file());
+            java.nio.file.Files.deleteIfExists(new ste.ai.viber.cli.McpSettings().file());
         } catch (Exception e) {
             // best-effort cleanup
         }
@@ -72,7 +73,7 @@ class SettingsDialogTest extends ApplicationTest {
         settings.muted(false);
         chatSettings = new ChatSettings();
         WaitForAsyncUtils.asyncFx(() -> {
-            dialog = new SettingsDialog(null, player, settings, chatSettings);
+            dialog = new SettingsDialog(null, player, settings, chatSettings, new ste.ai.viber.cli.McpSettings());
             dialog.show();
         }).get();
         WaitForAsyncUtils.waitForFxEvents();
@@ -137,7 +138,7 @@ class SettingsDialogTest extends ApplicationTest {
         chatSettings.messageOrder(MessageOrder.NEWEST_AT_BOTTOM);
         WaitForAsyncUtils.asyncFx(() -> {
             dialog.close();
-            dialog = new SettingsDialog(null, player, settings, chatSettings);
+            dialog = new SettingsDialog(null, player, settings, chatSettings, new ste.ai.viber.cli.McpSettings());
             dialog.show();
         }).get();
         WaitForAsyncUtils.waitForFxEvents();
@@ -188,7 +189,7 @@ class SettingsDialogTest extends ApplicationTest {
         chatSettings.backgroundPattern(BackgroundPattern.NONE);
         WaitForAsyncUtils.asyncFx(() -> {
             dialog.close();
-            dialog = new SettingsDialog(null, player, settings, chatSettings);
+            dialog = new SettingsDialog(null, player, settings, chatSettings, new ste.ai.viber.cli.McpSettings());
             dialog.show();
         }).get();
         WaitForAsyncUtils.waitForFxEvents();
@@ -239,5 +240,32 @@ class SettingsDialogTest extends ApplicationTest {
     @SuppressWarnings("unchecked")
     private javafx.scene.control.ComboBox<BackgroundPattern> patternChoice() {
         return (javafx.scene.control.ComboBox<BackgroundPattern>) dialog.getDialogPane().lookup(".background-pattern-choice-box");
+    }
+
+    private CheckBox mavenBuilds() {
+        return (CheckBox) dialog.getDialogPane().lookup(".maven-builds-check-box");
+    }
+
+    @Test
+    void maven_builds_are_shown_off_by_default() {
+        then(mavenBuilds().getText()).isEqualTo("Enable Maven builds");
+        then(mavenBuilds().isSelected()).isFalse();
+    }
+
+    @Test
+    void apply_persists_enabling_maven_builds() {
+        interact(() -> {
+            mavenBuilds().setSelected(true);
+            dialog.apply();
+        });
+
+        then(new ste.ai.viber.cli.McpSettings().mavenBuilds()).isTrue();
+    }
+
+    @Test
+    void maven_builds_are_not_saved_without_apply() {
+        interact(() -> mavenBuilds().setSelected(true));
+
+        then(new ste.ai.viber.cli.McpSettings().mavenBuilds()).isFalse();
     }
 }

@@ -283,6 +283,38 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
     }
 
     @Test
+    void startup_reports_a_server_that_does_not_support_maven_builds() throws Exception {
+        MainAppController controller = loadController(null);
+        DiscoveredServer server = new DiscoveredServer("Uzzo", "127.0.0.1", 8990, "/mcp", "");
+        AtomicBoolean sessionClosed = new AtomicBoolean();
+        CountDownLatch registered = new CountDownLatch(1);
+
+        try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
+            controller.mcpStartup(new McpStartup(executor, () -> List.of(server), selected -> {
+                registered.countDown();
+                return testMcpSession(false, new IllegalStateException("unknown grant 'process:e:mvn'"), sessionClosed);
+            }, () -> Path.of("/work/acme")).mavenBuilds(() -> true));
+
+            interact(controller::discoverMcpServers);
+            then(registered.await(2, TimeUnit.SECONDS)).isTrue();
+            AtomicReference<DialogPane> warning = new AtomicReference<>();
+            WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> {
+                try {
+                    warning.set(dialogPaneWithContent("The server does not support mvn"));
+                    return true;
+                } catch (NoSuchElementException e) {
+                    return false;
+                }
+            });
+            then(warning.get().getContentText()).contains("registration failed");
+            interact(() -> ((Button) warning.get().lookupButton(ButtonType.OK)).fire());
+            interact(controller::closeMcpSession);
+        }
+
+        then(sessionClosed.get()).isTrue();
+    }
+
+    @Test
     void startup_stays_disconnected_when_the_user_dismisses_the_server_choice() throws Exception {
         MainAppController controller = loadController(null);
         List<DiscoveredServer> servers = List.of(
@@ -374,14 +406,14 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
             }
 
             @Override
-            public boolean registerAgent(String name, String id, Path basedir, List<String> grants) throws Exception {
+            public java.util.Set<String> registerAgent(String name, String id, Path basedir, List<String> grants) throws Exception {
                 if (registered != null) {
                     registered.countDown();
                 }
                 if (registrationFailure != null) {
                     throw registrationFailure;
                 }
-                return grantAccepted;
+                return grantAccepted ? new java.util.LinkedHashSet<>(grants) : java.util.Set.of();
             }
 
             @Override

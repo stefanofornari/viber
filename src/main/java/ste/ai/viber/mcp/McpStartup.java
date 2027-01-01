@@ -8,7 +8,9 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ForkJoinPool;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
+import java.util.logging.Logger;
 import java.util.function.Supplier;
 
 import ste.uzzo.mcp.client.DiscoveredServer;
@@ -21,7 +23,13 @@ import ste.uzzo.mcp.client.ServerToolProvider;
  */
 public final class McpStartup {
 
+    /** The session grant that lets the server's Maven tool run builds in the project. */
+    public static final String MAVEN_GRANT = "process:e:mvn";
+
+    private static final Logger LOG = Logger.getLogger(McpStartup.class.getName());
+
     private final Executor executor;
+    private volatile BooleanSupplier mavenBuilds = () -> false;
     private final Supplier<List<DiscoveredServer>> discovery;
     private final Function<DiscoveredServer, McpSession> connector;
     private final Supplier<Path> workingDirectory;
@@ -134,27 +142,45 @@ public final class McpStartup {
     private CompletableFuture<Connection> connect(Supplier<McpSession> sessionFactory) {
         return CompletableFuture.supplyAsync(() -> {
             McpSession session = sessionFactory.get();
+            Path basedir = baseDirectory();
+            List<String> required = List.of("fs:rw:" + basedir, "https:r:/", "userinfo:r:/");
+            boolean maven = mavenBuilds.getAsBoolean();
+            List<String> grants = new java.util.ArrayList<>(required);
+            if (maven) {
+                grants.add(MAVEN_GRANT);
+            }
             try {
-                Path basedir = baseDirectory();
-                boolean granted = session.registerAgent(
-                    "Viber",
-                    UUID.randomUUID().toString(),
-                    basedir,
-                    List.of(
-                        "fs:rw:" + basedir,
-                        "https:r:/",
-                        "userinfo:r:/"
-                    )
+                java.util.Set<String> accepted = session.registerAgent(
+                    "Viber", UUID.randomUUID().toString(), basedir, List.copyOf(grants)
                 );
+                if (maven && !accepted.contains(MAVEN_GRANT)) {
+                    LOG.info("Maven builds were not granted for this session (" + MAVEN_GRANT + " denied)");
+                }
                 return new Connection(
                     session,
-                    granted ? RegistrationStatus.GRANTED : RegistrationStatus.DENIED,
+                    accepted.containsAll(required) ? RegistrationStatus.GRANTED : RegistrationStatus.DENIED,
                     null
                 );
             } catch (Exception e) {
+                // a server that does not know the Maven grant refuses the whole registration, naming it
+                if (maven && String.valueOf(e.getMessage()).contains(MAVEN_GRANT)) {
+                    return new Connection(session, RegistrationStatus.MAVEN_UNSUPPORTED, e);
+                }
                 return new Connection(session, RegistrationStatus.FAILED, e);
             }
         }, executor);
+    }
+
+    /**
+     * Sets whether Viber requests the Maven grant ({@value #MAVEN_GRANT}) when
+     * it registers; read at each registration, so a change applies to the next one.
+     *
+     * @param allowed tells whether Maven builds are enabled
+     * @return this
+     */
+    public McpStartup mavenBuilds(final BooleanSupplier allowed) {
+        this.mavenBuilds = Objects.requireNonNull(allowed, "allowed");
+        return this;
     }
 
     /**
@@ -173,7 +199,9 @@ public final class McpStartup {
     public enum RegistrationStatus {
         GRANTED,
         DENIED,
-        FAILED
+        FAILED,
+        /** The server refused the registration because it does not support the Maven grant. */
+        MAVEN_UNSUPPORTED
     }
 
     private record ServerMcpSession(ServerToolProvider provider) implements McpSession {
@@ -183,11 +211,13 @@ public final class McpStartup {
         }
 
         @Override
-        public boolean registerAgent(String name, String id, Path basedir, List<String> grants) {
+        public java.util.Set<String> registerAgent(String name, String id, Path basedir, List<String> grants) {
             RegistrationResult registration = provider.registerAgent(name, id, basedir, grants);
-            return grants.stream().allMatch(requested ->
-                registration.grants().stream()
-                    .anyMatch(outcome -> outcome.grant().equals(requested) && outcome.accepted()));
+            java.util.Set<String> accepted = new java.util.LinkedHashSet<>();
+            registration.grants().stream()
+                .filter(outcome -> outcome.accepted())
+                .forEach(outcome -> accepted.add(outcome.grant()));
+            return accepted;
         }
 
         @Override
