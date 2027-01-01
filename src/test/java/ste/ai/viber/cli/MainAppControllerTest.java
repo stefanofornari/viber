@@ -2703,7 +2703,6 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
         then(prompt.getPrefHeight()).isEqualTo(Region.USE_COMPUTED_SIZE);
     }
 
-<<<<<<< Updated upstream
     // ------------------------------------------------------------ chat persistence
 
     @Test
@@ -2786,7 +2785,8 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
         then(controller.persistenceAlert.getContentText()).contains(bad.id());
         then(java.nio.file.Files.readString(badFile)).isEqualTo("{corrupt");
         interact(() -> controller.persistenceAlert.close());
-=======
+    }
+
     @Test
     void open_project_menu_item_has_the_shortcut() throws Exception {
         MainAppController controller = loadController(null);
@@ -2887,6 +2887,5 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
             this.project = project;
             this.mcp = mcp;
         }
->>>>>>> Stashed changes
     }
 }
