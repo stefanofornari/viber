@@ -29,7 +29,7 @@ From a running ViberFX the user opens another project without leaving the curren
 - **Picking the project** — a folder picker asks for the directory, starting in the parent of the current base directory. Cancelling does nothing. Any directory is accepted, including the current project.
 - **New window** — it is a separate Viber process started with `--project <picked directory>`. The current one stays open and unchanged, and closing either does not close the other. The new one starts with empty chats.
 - **Launch options** — the new process gets the options and JVM settings of the current one, except `--project`.
-- **MCP** — when the current Viber is connected to an MCP server, the new one connects to that same server, as with `--mcp <url>` (no discovery, no server list), and registers on its own project; the user decides the grants in the server's dialog. This also applies when the server was found by discovery or picked in the connection dialog, and it replaces any `--mcp` given to the current Viber. When the current Viber is not connected, the new one keeps the original options: `--mcp` if it was given, otherwise discovery as at a normal start.
+- **MCP** — when the current Viber is connected to an MCP server, the new one connects to that same server, as with `--mcp <url>` (no discovery, no server list). It registers a new session of its own on its project and never reuses the current Viber's session; the user decides the grants in the server's dialog. This also applies when the server was found by discovery or picked in the connection dialog, and it replaces any `--mcp` given to the current Viber. When the current Viber is not connected, the new one keeps the original options: `--mcp` if it was given, otherwise discovery as at a normal start.
 - **Failures** — if the new process cannot be started, the current Viber shows an error. If the new one cannot connect to the server, it behaves as a failed `--mcp` start: error and disconnected, with no fallback to discovery.
 
 ### What depends on the project
@@ -62,6 +62,7 @@ This replaces the rule in the UI scope and US-000063 that the working directory 
   - [ ] Folder picker for the project directory; cancelling does nothing
   - [ ] Start a separate Viber on the picked directory with the current launch options, except `--project`
   - [ ] Connect the new Viber to the MCP server the current one is connected to
+  - [ ] The new Viber registers a new MCP session of its own, on the picked project
   - [ ] Show an error when the new Viber cannot be started
 
 ## Out-of-Scope / Future Enhancements
@@ -71,6 +72,7 @@ This replaces the rule in the UI scope and US-000063 that the working directory 
 * Passing chats or the selected actor to the new window
 * Keeping settings and prompt history in sync between running windows
 * Opening a new window from ViberCLI
+* How the UzzoMCP server handles several `Viber` sessions at once, and any change to the server
 * Remembering the last or recent projects across restarts
 * Initializing a Uzzo knowledge base in a project without `uzz/` (`uzzo-init`)
 * Per-project settings (actor, model, MCP server) stored in the project
@@ -87,7 +89,6 @@ This replaces the rule in the UI scope and US-000063 that the working directory 
   - Options are parsed by picocli in `ste.ai.viber.cli.command.CLIOptions`, next to `--mcp`
   - `user.dir` is read today in `McpStartup`, `MainCommand`, `ViberApplication`, `MainAppController` (status line, About, stories root); these must take the base directory instead. The `FileSystemTools` uses in `MainCommand`, `ViberApplication` and `ScopeActor`/`StoryActor`/`CodingActor` are removed rather than rewired
   - The new process is launched from the running one (same Java command, JVM options and classpath), so that it also works outside `bin/viber`
-  - Not verified: how UzzoMCP treats a second registration of the agent `Viber` with another base directory while the first session is open. It must not end or change the first session
   - `ProjectInfo` (status line) already models the project name and directory and is a natural home for the base directory
 * **Related**: [UzzoMCP scope](../mcp/scope.md), [UI scope](../ui/scope.md), US-000063, US-000090, US-000103, US-000106 to US-000111
 * **Project Reference Docs**:
