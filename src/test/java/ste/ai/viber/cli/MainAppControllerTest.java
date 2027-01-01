@@ -2703,6 +2703,7 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
         then(prompt.getPrefHeight()).isEqualTo(Region.USE_COMPUTED_SIZE);
     }
 
+<<<<<<< Updated upstream
     // ------------------------------------------------------------ chat persistence
 
     @Test
@@ -2785,5 +2786,107 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
         then(controller.persistenceAlert.getContentText()).contains(bad.id());
         then(java.nio.file.Files.readString(badFile)).isEqualTo("{corrupt");
         interact(() -> controller.persistenceAlert.close());
+=======
+    @Test
+    void open_project_menu_item_has_the_shortcut() throws Exception {
+        MainAppController controller = loadController(null);
+
+        then(controller.openProjectMenuItem.getAccelerator())
+            .isEqualTo(javafx.scene.input.KeyCombination.keyCombination("Shortcut+Shift+O"));
+    }
+
+    @Test
+    void project_chooser_starts_beside_the_current_project(@org.junit.jupiter.api.io.TempDir Path dir) throws Exception {
+        CLIOptions options = new CLIOptions();
+        options.project(java.nio.file.Files.createDirectory(dir.resolve("acme")));
+        MainAppController controller = loadController(options);
+        AtomicReference<java.io.File> initial = new AtomicReference<>();
+
+        interact(() -> initial.set(controller.projectChooser().getInitialDirectory()));
+
+        then(initial.get()).isEqualTo(dir.toFile());
+    }
+
+    @Test
+    void picked_project_is_opened_without_server_when_not_connected() throws Exception {
+        MainAppController controller = loadController(null);
+        RecordingLauncher launcher = new RecordingLauncher(null);
+        controller.windowLauncher = launcher;
+        controller.projectPicker = () -> java.util.Optional.of(Path.of("/work/beta"));
+
+        interact(() -> controller.openProjectMenuItem.fire());
+
+        then(launcher.project).isEqualTo(Path.of("/work/beta"));
+        then(launcher.mcp).isNull();
+    }
+
+    @Test
+    void picked_project_is_opened_on_the_connected_server() throws Exception {
+        MainAppController controller = loadController(null);
+        DiscoveredServer server = new DiscoveredServer("Uzzo", "127.0.0.1", 8990, "/mcp", "");
+        RecordingLauncher launcher = new RecordingLauncher(null);
+        controller.windowLauncher = launcher;
+        controller.projectPicker = () -> java.util.Optional.of(Path.of("/work/beta"));
+        CountDownLatch connected = new CountDownLatch(1);
+
+        try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
+            controller.mcpStartup(new McpStartup(executor, () -> List.of(server), selected -> {
+                connected.countDown();
+                return testMcpSession();
+            }));
+
+            interact(controller::discoverMcpServers);
+            then(connected.await(2, TimeUnit.SECONDS)).isTrue();
+        }
+        WaitForAsyncUtils.waitForFxEvents();
+        interact(controller::openProjectInNewWindow);
+
+        then(launcher.mcp).isEqualTo(java.net.URI.create("http://127.0.0.1:8990/mcp"));
+        interact(controller::closeMcpSession);
+    }
+
+    @Test
+    void cancelling_the_project_picker_starts_nothing() throws Exception {
+        MainAppController controller = loadController(null);
+        RecordingLauncher launcher = new RecordingLauncher(null);
+        controller.windowLauncher = launcher;
+        controller.projectPicker = java.util.Optional::empty;
+
+        interact(controller::openProjectInNewWindow);
+
+        then(launcher.project).isNull();
+    }
+
+    @Test
+    void failure_to_start_the_new_viber_is_reported() throws Exception {
+        MainAppController controller = loadController(null);
+        controller.windowLauncher = new RecordingLauncher(new java.io.IOException("no java"));
+        controller.projectPicker = () -> java.util.Optional.of(Path.of("/work/beta"));
+
+        interact(controller::openProjectInNewWindow);
+
+        then(controller.projectErrorAlert.getContentText()).contains("/work/beta").contains("no java");
+        interact(controller.projectErrorAlert::close);
+    }
+
+    private static class RecordingLauncher extends ProjectWindowLauncher {
+        private final java.io.IOException failure;
+        private Path project;
+        private java.net.URI mcp;
+
+        RecordingLauncher(java.io.IOException failure) {
+            super(List.of());
+            this.failure = failure;
+        }
+
+        @Override
+        void open(Path project, java.net.URI mcp) throws java.io.IOException {
+            if (failure != null) {
+                throw failure;
+            }
+            this.project = project;
+            this.mcp = mcp;
+        }
+>>>>>>> Stashed changes
     }
 }

@@ -180,7 +180,7 @@ The `UserStoryEditor` control and its stories live in [ste-fx-controls](https://
 |----|-------|--------|
 | [US-000119](project/US-000119/US-000119.md) | Start Viber on a Project Given with --project | DONE |
 | [US-000120](project/US-000120/US-000120.md) | Register with the MCP Server on the Project Directory | DONE |
-| [US-000127](project/US-000127/US-000127.md) | Open Another Project in a New Window | TODO |
+| [US-000127](project/US-000127/US-000127.md) | Open Another Project in a New Window | WIP |
 
 ## Scope Reference
 

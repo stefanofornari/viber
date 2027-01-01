@@ -2,6 +2,7 @@ package ste.ai.viber.cli.command;
 
 import java.net.URI;
 import java.nio.file.Path;
+import java.util.List;
 
 import picocli.CommandLine;
 
@@ -112,6 +113,22 @@ public class CLIOptions {
      */
     public void project(final Path project) {
         this.project = project;
+    }
+
+    private List<String> arguments = List.of();
+
+    /**
+     * @return the command line arguments Viber was started with
+     */
+    public List<String> arguments() {
+        return arguments;
+    }
+
+    /**
+     * @param arguments the command line arguments Viber was started with
+     */
+    public void arguments(final String... arguments) {
+        this.arguments = List.of(arguments);
     }
 
     public String key() {

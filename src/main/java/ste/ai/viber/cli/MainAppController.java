@@ -17,6 +17,10 @@
 
 package ste.ai.viber.cli;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import javafx.stage.DirectoryChooser;
 import javafx.animation.Animation;
 import javafx.animation.Interpolator;
 import javafx.animation.RotateTransition;
@@ -194,6 +198,9 @@ public class MainAppController implements Constants {
     javafx.scene.control.MenuItem settingsMenuItem;
 
     @FXML
+    javafx.scene.control.MenuItem openProjectMenuItem;
+
+    @FXML
     javafx.scene.control.MenuItem quitMenuItem;
 
     @FXML
@@ -223,6 +230,14 @@ public class MainAppController implements Constants {
     // The project base directory, from --project or user.dir; set at initialization
     private Path baseDirectory;
     private McpSession mcpSession;
+    // The URL of the server of mcpSession
+    private URI mcpServerUrl;
+    // Starts Viber on another project; replaced by tests
+    ProjectWindowLauncher windowLauncher;
+    // Asks the user for the directory of another project; replaced by tests
+    Supplier<Optional<Path>> projectPicker = this::pickProject;
+    // The last error shown when a new window could not be opened
+    Alert projectErrorAlert;
     private ToolProvider mcpToolProvider;
     private boolean mcpConnectionEstablished;
     private boolean mcpShuttingDown;
@@ -387,6 +402,8 @@ public class MainAppController implements Constants {
         });
 
         quitMenuItem.setOnAction(e -> Platform.exit());
+        windowLauncher = new ProjectWindowLauncher(options != null ? options.arguments() : List.of());
+        openProjectMenuItem.setOnAction(e -> openProjectInNewWindow());
         aboutMenuItem.setOnAction(e -> showAboutDialog());
         settingsMenuItem.setOnAction(e -> showSettingsDialog());
         editStoryMenuItem.setOnAction(e -> showStorySearch());
@@ -602,6 +619,43 @@ public class MainAppController implements Constants {
         window.show();
     }
 
+    /**
+     * Asks for a project directory and opens it in a new Viber, connected to
+     * the same MCP server as this one, if any.
+     */
+    void openProjectInNewWindow() {
+        projectPicker.get().ifPresent(project -> {
+            try {
+                windowLauncher.open(project, mcpSession != null ? mcpServerUrl : null);
+            } catch (IOException e) {
+                LOG.log(Level.WARNING, "Could not open " + project + " in a new window", e);
+                projectErrorAlert = new Alert(Alert.AlertType.ERROR);
+                projectErrorAlert.setTitle("Open project failed");
+                projectErrorAlert.setHeaderText(null);
+                projectErrorAlert.setContentText("Could not open " + project + " in a new window: " + e.getMessage());
+                if (owner != null && owner.getScene() != null) {
+                    projectErrorAlert.initOwner(owner);
+                }
+                projectErrorAlert.show();
+            }
+        });
+    }
+
+    /** @return the chooser of another project, starting beside the current one */
+    DirectoryChooser projectChooser() {
+        final DirectoryChooser chooser = new DirectoryChooser();
+        chooser.setTitle("Open Project in New Window");
+        final Path parent = baseDirectory.getParent();
+        if (parent != null && Files.isDirectory(parent)) {
+            chooser.setInitialDirectory(parent.toFile());
+        }
+        return chooser;
+    }
+
+    private Optional<Path> pickProject() {
+        return Optional.ofNullable(projectChooser().showDialog(owner)).map(File::toPath);
+    }
+
     /** @return the folder of the stories: {@code uzz/stories} under the project base directory unless set by tests */
     Path storiesRoot() {
         return storiesRoot != null
@@ -691,7 +745,7 @@ public class MainAppController implements Constants {
 
     private void connectToMcpUrl(URI url) {
         String serverName = url.toString();
-        connectToMcpServer(serverName, mcpStartup().connect(url), failure -> {
+        connectToMcpServer(serverName, url, mcpStartup().connect(url), failure -> {
             Alert alert = new Alert(Alert.AlertType.ERROR);
             alert.setTitle("UzzoMCP connection failed");
             alert.setHeaderText(null);
@@ -838,12 +892,14 @@ public class MainAppController implements Constants {
     }
 
     private void connectToMcpServer(DiscoveredServer server) {
-        connectToMcpServer(server.name(), mcpStartup().connect(server), failure -> {
+        connectToMcpServer(server.name(), URI.create(String.valueOf(server.endpoint())),
+            mcpStartup().connect(server), failure -> {
         });
     }
 
     private void connectToMcpServer(
         String serverName,
+        URI serverUrl,
         CompletableFuture<McpStartup.Connection> connecting,
         Consumer<Throwable> onConnectionFailure
     ) {
@@ -862,6 +918,7 @@ public class MainAppController implements Constants {
             }
             McpSession connectedSession = connection.session();
             mcpSession = connectedSession;
+            mcpServerUrl = serverUrl;
             mcpConnectionEstablished = true;
             mcpToolProvider = new McpToolProvider(
                 connectedSession.toolProvider(),

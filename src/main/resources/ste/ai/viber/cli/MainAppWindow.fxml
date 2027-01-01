@@ -24,6 +24,7 @@
             <menus>
                 <Menu text="File">
                     <items>
+                        <MenuItem fx:id="openProjectMenuItem" text="Open Project in New Window…" accelerator="Shortcut+Shift+O" />
                         <MenuItem fx:id="settingsMenuItem" text="Settings" />
                         <SeparatorMenuItem />
                         <MenuItem fx:id="quitMenuItem" text="Quit" accelerator="Shortcut+Q" />

@@ -42,6 +42,7 @@ public class ViberApplication extends Application {
         CommandLine cmd = new CommandLine(options);
         try {
             cmd.parseArgs(args);
+            options.arguments(args);
         } catch (CommandLine.ParameterException e) {
             System.err.println(e.getMessage());
             cmd.usage(System.err);
