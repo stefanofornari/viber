@@ -14,9 +14,11 @@ import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Window;
@@ -47,6 +49,9 @@ class McpServerDialog extends Dialog<McpServerDialog.Choice> {
     static final String INVALID_URL_TEXT = "Enter a full http or https URL, e.g. http://localhost:8990/mcp";
 
     private static final String DANGER = "danger";
+    private static final double DIALOG_MIN_WIDTH = 560;
+    private static final double FIELD_MIN_WIDTH = 380;
+    private static final int URL_COLUMNS = 32;
 
     private final McpUrlConverter urlConverter = new McpUrlConverter();
     private final boolean urlOption;
@@ -114,7 +119,13 @@ class McpServerDialog extends Dialog<McpServerDialog.Choice> {
         GridPane form = new GridPane();
         form.setHgap(8);
         form.setVgap(8);
-        serverChoices.setMaxWidth(Double.MAX_VALUE);
+        ColumnConstraints labels = new ColumnConstraints();
+        labels.setMinWidth(Region.USE_PREF_SIZE);
+        ColumnConstraints fields = new ColumnConstraints();
+        fields.setHgrow(Priority.ALWAYS);
+        fields.setMinWidth(FIELD_MIN_WIDTH);
+        form.getColumnConstraints().setAll(labels, fields);
+        urlField.setPrefColumnCount(URL_COLUMNS);
         GridPane.setHgrow(serverChoices, Priority.ALWAYS);
         GridPane.setHgrow(urlField, Priority.ALWAYS);
         if (urlOption) {
@@ -147,9 +158,11 @@ class McpServerDialog extends Dialog<McpServerDialog.Choice> {
             form.add(statusRow, 1, 1);
         }
         VBox content = new VBox(10, form);
-        content.setPadding(new Insets(10, 0, 0, 0));
+        content.setPadding(new Insets(12, 16, 8, 16));
 
         getDialogPane().setContent(content);
+        getDialogPane().setMinWidth(DIALOG_MIN_WIDTH);
+        getDialogPane().setPrefWidth(DIALOG_MIN_WIDTH);
         getDialogPane().getStylesheets().add(
             McpServerDialog.class.getResource("/ste/ai/viber/ui/viber.css").toExternalForm());
         getDialogPane().getButtonTypes().setAll(ButtonType.OK, ButtonType.CANCEL);
