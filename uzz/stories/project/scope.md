@@ -7,7 +7,7 @@ This domain collects how Viber deals with projects: what a project is for Viber,
 
 ### What a project is
 
-A **project** is a directory on the local file system, the project's **base directory**. Viber works on exactly one project per run. A project may contain a Uzzo knowledge base under `uzz/`; when it does, Viber reads project information from it:
+A **project** is a directory on the local file system, the project's **base directory**. Each running Viber works on exactly one project. A project may contain a Uzzo knowledge base under `uzz/`; when it does, Viber reads project information from it:
 - **Project name** — the first non-blank level-1 heading of `uzz/project/overview.md`; when the file is missing, unreadable or has no such heading, the name of the base directory's folder (see the status line in the [UI scope](../ui/scope.md), US-000063).
 - **User stories** — the stories under `uzz/stories` (see the Uzzo menu stories, US-000106 to US-000111).
 
@@ -15,11 +15,22 @@ A project without `uzz/` is still a valid project: the parts that read the knowl
 
 ### Choosing the project
 
-The base directory is decided once at startup and does not change during the run.
+The base directory is decided once at startup and does not change during the run. To work on another project at the same time, the user opens it in a new window (below).
 
 - **Command line** — the option `--project <dir>` sets the base directory, in both GUI (`--gui`) and CLI mode. A relative path is resolved against the directory Viber was started in and normalized to an absolute path.
 - **Default** — without `--project`, the base directory is the JVM working directory (`user.dir`), which the `bin/viber` launcher sets to the shell's current directory. Behaviour without the option is unchanged.
 - **Validation** — a missing value, or a path that does not exist or is not a directory, is rejected like other invalid options: an error naming the path and the usage are printed to stderr and Viber exits with a non-zero status, before any window, discovery or MCP connection starts.
+
+### Opening another project in a new window
+
+From a running ViberFX the user opens another project without leaving the current one.
+
+- **Trigger** — the **File** menu item "Open Project in New Window…", shortcut `Shortcut+Shift+O`.
+- **Picking the project** — a folder picker asks for the directory, starting in the parent of the current base directory. Cancelling does nothing. Any directory is accepted, including the current project.
+- **New window** — it is a separate Viber process started with `--project <picked directory>`. The current one stays open and unchanged, and closing either does not close the other. The new one starts with empty chats.
+- **Launch options** — the new process gets the options and JVM settings of the current one, except `--project`.
+- **MCP** — when the current Viber is connected to an MCP server, the new one connects to that same server, as with `--mcp <url>` (no discovery, no server list), and registers on its own project; the user decides the grants in the server's dialog. This also applies when the server was found by discovery or picked in the connection dialog, and it replaces any `--mcp` given to the current Viber. When the current Viber is not connected, the new one keeps the original options: `--mcp` if it was given, otherwise discovery as at a normal start.
+- **Failures** — if the new process cannot be started, the current Viber shows an error. If the new one cannot connect to the server, it behaves as a failed `--mcp` start: error and disconnected, with no fallback to discovery.
 
 ### What depends on the project
 
@@ -46,10 +57,21 @@ This replaces the rule in the UI scope and US-000063 that the working directory 
   - [ ] About dialog uses the base directory
   - [ ] Story search and new-story saving use `uzz/stories` under the base directory
 
+* **New window on another project**:
+  - [ ] "Open Project in New Window…" in the File menu, with `Shortcut+Shift+O`
+  - [ ] Folder picker for the project directory; cancelling does nothing
+  - [ ] Start a separate Viber on the picked directory with the current launch options, except `--project`
+  - [ ] Connect the new Viber to the MCP server the current one is connected to
+  - [ ] Show an error when the new Viber cannot be started
+
 ## Out-of-Scope / Future Enhancements
-* Opening or switching project while Viber runs (e.g. a Project menu)
+* Switching the project of a running window
+* Several projects in one process
+* Reopening windows at the next start
+* Passing chats or the selected actor to the new window
+* Keeping settings and prompt history in sync between running windows
+* Opening a new window from ViberCLI
 * Remembering the last or recent projects across restarts
-* More than one project at a time
 * Initializing a Uzzo knowledge base in a project without `uzz/` (`uzzo-init`)
 * Per-project settings (actor, model, MCP server) stored in the project
 * Creating the base directory when it does not exist
@@ -64,6 +86,8 @@ This replaces the rule in the UI scope and US-000063 that the working directory 
 * **Constraints**:
   - Options are parsed by picocli in `ste.ai.viber.cli.command.CLIOptions`, next to `--mcp`
   - `user.dir` is read today in `McpStartup`, `MainCommand`, `ViberApplication`, `MainAppController` (status line, About, stories root); these must take the base directory instead. The `FileSystemTools` uses in `MainCommand`, `ViberApplication` and `ScopeActor`/`StoryActor`/`CodingActor` are removed rather than rewired
+  - The new process is launched from the running one (same Java command, JVM options and classpath), so that it also works outside `bin/viber`
+  - Not verified: how UzzoMCP treats a second registration of the agent `Viber` with another base directory while the first session is open. It must not end or change the first session
   - `ProjectInfo` (status line) already models the project name and directory and is a natural home for the base directory
 * **Related**: [UzzoMCP scope](../mcp/scope.md), [UI scope](../ui/scope.md), US-000063, US-000090, US-000103, US-000106 to US-000111
 * **Project Reference Docs**:
@@ -80,3 +104,5 @@ This replaces the rule in the UI scope and US-000063 that the working directory 
 - project-name
 - mcp-registration
 - status-line
+- new-window
+- open-project
