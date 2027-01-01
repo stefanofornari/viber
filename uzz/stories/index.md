@@ -4,12 +4,11 @@ This index lists the user stories derived from `stories/scope.md`.
 
 ## Domains
 
-### model
+### persistence
 
 | ID | Title | Status |
 |----|-------|--------|
-| [US-000001](model/US-000001/US-000001.md) | Core Conversational Data Model | DONE |
-| [US-000002](model/US-000002/US-000002.md) | Model Persistence | TODO |
+| [US-000002](persistence/US-000002/US-000002.md) | Save Chats at Every Change and Restore Them at Startup | TODO |
 
 ### ui
 
@@ -188,6 +187,7 @@ The `UserStoryEditor` control and its stories live in [ste-fx-controls](https://
 - [Scope Overview](scope.md)
 - [UzzoMCP Feature Scope](mcp/scope.md)
 - [Projects Scope](project/scope.md)
+- [Chat Persistence Scope](persistence/scope.md)
 - [UI Feature Scope: Radial Phase Selector, Status Line, Prompt History, and Sound Notification](ui/scope.md)
 - [Chat Feature Scope: Scrolling, Tab Lifecycle, Conversation Interruption, and Message Actions](ui/chat/scope.md)
 - [Canvas Background Pattern Scope](ui/chat-canvas/scope.md)

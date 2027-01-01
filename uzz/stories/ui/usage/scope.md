@@ -52,7 +52,7 @@ Values are updated every time LangChain4j reports a token usage, including inter
 * LangChain4j `ModelCatalog` or other runtime/network lookup of context limits.
 * Automatic (scheduled or at startup) refresh of the registry snapshot.
 * Cost in currency (pricing data exists in the same registry, but is deferred).
-* Persisting usage with the conversation (depends on `stories/model/US-000002/US-000002.md`).
+* Persisting usage with the conversation: covered by the [chat persistence scope](../../persistence/scope.md) and `stories/persistence/US-000002/US-000002.md`.
 * Usage display in ViberCLI and ViberNB.
 * Warnings, colour thresholds or automatic summarization when the context is near the limit.
 * Client-side token estimation for models that report no usage.

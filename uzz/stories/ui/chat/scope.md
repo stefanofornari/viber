@@ -8,7 +8,7 @@ How a chat is shown and handled in Viber's JavaFX interface.
 
 **Message order** — in the standalone ViberFX application, the user chooses the order of messages inside each chat: newest on top (default) or newest at the bottom. The option lives in the existing Settings panel (File > Settings, see [menu scope](../menu/scope.md)) and is persisted with Java Preferences alongside the sound settings (US-000098, US-000099). A change applies immediately to all open chat tabs and to new ones. Only the order of message panes within a chat changes; tab order, content, streaming and copy are unaffected. Automatic following and the "New messages" indicator are consistent with the order: they track the newest end of the chat (top or bottom). The prompt input does not move. Embedded use keeps newest at the bottom.
 
-**Chat tab lifecycle** — each chat tab title has separate small icon buttons for closing and archiving the conversation or closing and forgetting it. Archiving retains the complete conversation for future resumption. Forgetting requires confirmation and permanently discards the conversation. Finding and resuming archived conversations is outside this feature.
+**Chat tab lifecycle** — each chat tab title has separate small icon buttons for closing and archiving the conversation or closing and forgetting it. Archiving retains the complete conversation in storage; archived chats are restored collapsed at the next startup and can be resumed (see [chat persistence scope](../../persistence/scope.md)). Forgetting requires confirmation and permanently discards the conversation, from memory and from storage. Searching and browsing archived conversations is outside this feature.
 
 **Conversation interruption** — while an LLM-backed chat is communicating in the standalone ViberFX window, pressing Escape from the chat or prompt input opens a compact, undecorated modal confirmation. The user can dismiss it or stop the selected chat. Stopping is per chat, preserves partial model output, clears unanswered AskTools questions, and hides that chat's activity indicator. It prevents further model requests and tool invocations for that interaction. A tool already executing may finish, but its result must not continue the LLM interaction.
 
@@ -54,10 +54,10 @@ Prompt processing runs on a worker thread; UI state changes run on the JavaFX Ap
 
 * **Chat Tab Lifecycle**:
   - [ ] Each chat tab title contains separate small icon buttons for “Close and archive” and “Close and forget,” using the existing AtlantaFX framework and icon set.
-  - [ ] “Close and archive” closes the tab and retains the complete conversation in storage so it can be fully resumed by a future feature.
+  - [ ] “Close and archive” closes the tab and retains the complete conversation in storage; it is restored collapsed at the next startup and can be resumed ([chat persistence scope](../../persistence/scope.md)).
   - [ ] “Close and forget” displays a confirmation warning that the conversation will be completely discarded.
   - [ ] Declining or dismissing the confirmation leaves the tab and conversation unchanged.
-  - [ ] Confirming “Close and forget” closes the tab and discards an unarchived conversation from memory.
+  - [ ] Confirming “Close and forget” closes the tab and discards the conversation from memory and deletes it from storage (every chat is auto-saved, see [chat persistence scope](../../persistence/scope.md)).
   - [ ] Confirming “Close and forget” for a previously archived conversation closes the tab and discards it from storage.
 
 * **Conversation Interruption**:
@@ -106,7 +106,7 @@ Prompt processing runs on a worker thread; UI state changes run on the JavaFX Ap
 * Automatically scrolling to the newest message when the user has scrolled away from the newest end, except when the user selects the new messages indicator.
 * Kinetic/inertial scrolling.
 * Scrolling behavior changes to the CLI or other non-JavaFX interfaces.
-* Providing an interface to discover, browse, reopen, or resume archived conversations.
+* Providing an interface to search, browse or filter archived conversations (restoring and resuming them is covered by the [chat persistence scope](../../persistence/scope.md)).
 * Restoring a conversation after it has been forgotten.
 * Cancelling CLI, embedded JavaFX, or Dev Mode interactions.
 * Forcefully interrupting arbitrary tools already executing or rolling back their side effects.

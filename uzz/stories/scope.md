@@ -61,6 +61,7 @@ A message is any exchange between the two actors chatting. It can be of differen
 - [UzzoMCP tools feature scope](mcp/scope.md)
 - [Chat token usage and context consumption feature scope](ui/usage/scope.md)
 - [Projects scope: what a project is, how it is chosen (`--project <dir>`) and what depends on it](project/scope.md)
+- [Chat persistence scope: auto-save per project, restore on startup, resume chats](persistence/scope.md)
 - JavaFX component for embedding Viber in host JavaFX applications
 - Standalone ViberFX desktop GUI application for LLM interaction (defaults to FXActor, menu-selectable LangChain4jActor)
   - Standalone application entry point with visible main window
