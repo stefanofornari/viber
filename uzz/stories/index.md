@@ -22,7 +22,7 @@ This index lists the user stories derived from `stories/scope.md`.
 | [US-000015](ui/US-000015/US-000015.md) | CLI-triggered JavaFX Conversation Rendering | DONE |
 | [US-000018](ui/US-000018/US-000018.md) | ViberFX Standalone Application Entry Point | DONE |
 | [US-000019](ui/US-000019/US-000019.md) | GUI Prompt Input Area | DONE |
-| [US-000020](ui/US-000020/US-000020.md) | New Chat GUI Action | WIP |
+| [US-000020](ui/US-000020/US-000020.md) | New Chat GUI Action | DONE |
 | [US-000021](ui/menu/US-000021/US-000021.md) | Actor Selection Menu | DONE |
 | [US-000022](ui/menu/US-000022/US-000022.md) | Actor Settings Configuration | TODO |
 | [US-000060](ui/US-000060/US-000060.md) | Radial Workflow Mode Selector | DONE |
@@ -55,17 +55,17 @@ This index lists the user stories derived from `stories/scope.md`.
 | [US-000030](ui/chat/US-000030/US-000030.md) | Tool Invocation and Execution Result Rendering | DONE |
 | [US-000042](ui/chat/US-000042/US-000042.md) | Scroll Chat Content with the Mouse Wheel | DONE |
 | [US-000043](ui/chat/US-000043/US-000043.md) | Scroll Focused Chat Content with the Keyboard | TODO |
-| [US-000061](ui/chat/US-000061/US-000061.md) | Close and Archive a Chat | WIP |
+| [US-000061](ui/chat/US-000061/US-000061.md) | Close and Archive a Chat | TODO |
 | [US-000062](ui/chat/US-000062/US-000062.md) | Confirm and Forget a Chat | WIP |
 | [US-000077](ui/chat/US-000077/US-000077.md) | Chat Activity Indicator in the Chat Tab | DONE |
 | [US-000078](ui/chat/US-000078/US-000078.md) | Confirm and Stop an Active Chat Response | DONE |
 | [US-000079](ui/chat/US-000079/US-000079.md) | Stop a Tool-Mediated Chat Interaction | DONE |
 | [US-000084](ui/chat/US-000084/US-000084.md) | Show a New Messages Indicator When Scrolled Up | DONE |
-| [US-000115](ui/chat/US-000115/US-000115.md) | Copy a Message from Its Pane | WIP |
+| [US-000115](ui/chat/US-000115/US-000115.md) | Copy a Message from Its Pane | DONE |
 | [US-000116](ui/chat/US-000116/US-000116.md) | Choose the Message Order of Chats in Settings | DONE |
 | [US-000117](ui/chat/US-000117/US-000117.md) | Follow New Messages at the Newest End of the Chat | DONE |
 | [US-000118](ui/chat/US-000118/US-000118.md) | Jump to the Oldest End of a Chat in the Canvas | DONE |
-| [US-000121](ui/chat/US-000121/US-000121.md) | Open a Story from Its Code in a Message | WIP |
+| [US-000121](ui/chat/US-000121/US-000121.md) | Open a Story from Its Code in a Message | DONE |
 | [US-000122](ui/chat/US-000122/US-000122.md) | Open a Story from a Code in Code Blocks and Tool Results | TODO |
 
 ### ui/chat-canvas
@@ -92,7 +92,7 @@ This index lists the user stories derived from `stories/scope.md`.
 | [US-000008](actor/US-000008/US-000008.md) | LangChain4j Actor | DONE |
 | [US-000010](actor/US-000010/US-000010.md) | Streaming Actor Contract and LangChain4j Streaming | DONE |
 | [US-000011](actor/US-000011/US-000011.md) | Reasoning Message Capture and Rendering | DONE |
-| [US-000013](actor/US-000013/US-000013.md) | Token Usage Capture | TODO |
+| [US-000013](actor/US-000013/US-000013.md) | Token Usage Capture | DONE |
 | [US-000024](actor/US-000024/US-000024.md) | Interaction Mode and Tool Policy Enforcement | TODO |
 | [US-000025](actor/US-000025/US-000025.md) | CLI Human-in-the-Middle Confirmation | TODO |
 | [US-000026](actor/US-000026/US-000026.md) | JavaFX Human-in-the-Middle Confirmation | TODO |
@@ -117,13 +117,14 @@ This index lists the user stories derived from `stories/scope.md`.
   | ID | Title | Status |
   |----|-------|--------|
   | [US-000031](scope/US-000031/US-000031.md) | ScopeActor | DONE |
-  | [US-000032](scope/US-000032/US-000032.md) | CLI AskTools | TODO |
+  | [US-000032](scope/US-000032/US-000032.md) | CLI AskTools | WIP |
   | [US-000033](scope/US-000033/US-000033.md) | GUI AskTools | DONE |
   | [US-000034](scope/US-000034/US-000034.md) | CLI Integration: ScopeAgent Selection | TODO |
   | [US-000035](scope/US-000035/US-000035.md) | GUI Integration: ScopeAgent Option | DONE |
-  | [US-000036](scope/US-000036/US-000036.md) | Conversation History Maintenance in Scoping Phase | TODO |
+  | [US-000036](scope/US-000036/US-000036.md) | Conversation History Maintenance in Scoping Phase | DONE |
   | [US-000037](scope/US-000037/US-000037.md) | CLI Scoping Phase Indication | TODO |
-  | [US-000038](scope/US-000038/US-000038.md) | Next Steps Suggestion After Scoping Phase | TODO |
+  | [US-000038](scope/US-000038/US-000038.md) | Next Steps Suggestion After Scoping Phase | BLOCKED |
+  | [US-000039](scope/US-000039/US-000039.md) | Return to Normal Operation After Scoping Phase | TODO |
 
 ### story
 
@@ -132,8 +133,10 @@ This index lists the user stories derived from `stories/scope.md`.
   | [US-000044](story/US-000044/US-000044.md) | StoryActor | DONE |
   | [US-000047](story/US-000047/US-000047.md) | CLI Integration: StoryActor Selection | TODO |
   | [US-000048](story/US-000048/US-000048.md) | GUI Integration: StoryActor Option | DONE |
-  | [US-000049](story/US-000049/US-000049.md) | Conversation History Maintenance in Story Generation Phase | TODO |
+  | [US-000049](story/US-000049/US-000049.md) | Conversation History Maintenance in Story Generation Phase | DONE |
   | [US-000050](story/US-000050/US-000050.md) | CLI Story Generation Phase Indication | TODO |
+  | [US-000051](story/US-000051/US-000051.md) | Next Steps Suggestion After Story Generation Phase | BLOCKED |
+  | [US-000052](story/US-000052/US-000052.md) | Return to Normal Operation After Story Generation Phase | TODO |
 
 ### code
 
@@ -142,8 +145,10 @@ This index lists the user stories derived from `stories/scope.md`.
 | [US-000053](code/US-000053/US-000053.md) | CodingActor | DONE |
 | [US-000054](code/US-000054/US-000054.md) | GUI Integration: CodingActor Option | DONE |
 | [US-000055](code/US-000055/US-000055.md) | CLI Integration: CodingActor Selection | TODO |
+| [US-000056](code/US-000056/US-000056.md) | GUI Integration: Return to Normal Operation After Coding Phase | DONE |
+| [US-000057](code/US-000057/US-000057.md) | CLI Integration: Return to Normal Operation After Coding Phase | TODO |
 | [US-000058](code/US-000058/US-000058.md) | CLI Coding Phase Indication | TODO |
-| [US-000059](code/US-000059/US-000059.md) | Conversation History Maintenance in Coding Phase | TODO |
+| [US-000059](code/US-000059/US-000059.md) | Conversation History Maintenance in Coding Phase | WIP |
 
 ### storyeditor
 
@@ -151,7 +156,7 @@ The `UserStoryEditor` control and its stories live in [ste-fx-controls](https://
 
 | ID | Title | Status |
 |----|-------|--------|
-| [US-000069](storyeditor/US-000069/US-000069.md) | Load and Save Story Files | WIP |
+| [US-000069](storyeditor/US-000069/US-000069.md) | Load and Save Story Files | DONE |
 | [US-000075](storyeditor/US-000075/US-000075.md) | UserStoryEditor in the Manual Actor Dev Mode Window | DONE |
 
 ### mcp
@@ -168,7 +173,7 @@ The `UserStoryEditor` control and its stories live in [ste-fx-controls](https://
 | [US-000095](mcp/US-000095/US-000095.md) | Show MCP Connection Status | DONE |
 | [US-000096](mcp/US-000096/US-000096.md) | End the MCP Session at Viber Exit | DONE |
 | [US-000103](mcp/US-000103/US-000103.md) | Connect to an MCP Server Given on the Command Line | DONE |
-| [US-000105](mcp/US-000105/US-000105.md) | Connect to a Fixed URL from the Connection Dialog | WIP |
+| [US-000105](mcp/US-000105/US-000105.md) | Connect to a Fixed URL from the Connection Dialog | DONE |
 
 ### project
 
