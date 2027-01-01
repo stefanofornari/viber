@@ -19,11 +19,14 @@ package ste.ai.viber.renderer;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Predicate;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 
+import ste.ai.viber.persistence.ChatColumns;
 import ste.lazyjava.safe.Safe;
 import ste.llm.chat.model.Chat;
 import ste.llm.chat.model.ChatMessage;
@@ -49,7 +52,7 @@ import static ste.lloop.Loop.on;
  *         a different type starts a new pane.</li>
  * </ul>
  */
-public class GUIRenderer extends ChatCanvas implements Renderer, Safe {
+public class GUIRenderer extends ChatCanvas implements Renderer, ChatColumns, Safe {
 
     private final ConversationPaneController conversationPaneController;
     private MessageOrder messageOrder = MessageOrder.NEWEST_AT_BOTTOM;
@@ -153,6 +156,59 @@ public class GUIRenderer extends ChatCanvas implements Renderer, Safe {
      */
     public Chat selectedChat() {
         return conversationPaneController.selectedChat();
+    }
+
+    @Override
+    public List<ChatState> chatStates() {
+        final List<ChatState> states = new ArrayList<>();
+        for (ChatColumn column : chats()) {
+            safe(conversationPaneController.chatOf(column), (chat) -> states.add(new ChatState(chat, column.collapsedByUser())));
+        }
+        return states;
+    }
+
+    /**
+     * Tells whether the pane showing a message of the given chat is expanded.
+     *
+     * @param chat the chat
+     * @param message one of its messages
+     * @return whether its pane is expanded, empty if the message has no pane
+     */
+    public java.util.Optional<Boolean> messageExpanded(final Chat chat, final ChatMessage message) {
+        for (ChatColumn column : chats()) {
+            if (conversationPaneController.chatOf(column) == chat) {
+                return conversationPaneController.controllerOf(column).messagePaneExpanded(message);
+            }
+        }
+        return java.util.Optional.empty();
+    }
+
+    /**
+     * Collapses all the message panes of the given chat except its first
+     * prompt, as for a chat restored at startup.
+     *
+     * @param chat the chat
+     */
+    public void collapseMessages(final Chat chat) {
+        for (ChatColumn column : chats()) {
+            if (conversationPaneController.chatOf(column) == chat) {
+                conversationPaneController.controllerOf(column).collapseAllBut(chat.prompt());
+            }
+        }
+    }
+
+    /**
+     * Collapses or expands the column of the given chat, if it is shown.
+     *
+     * @param chat the chat
+     * @param collapsed true to collapse it
+     */
+    public void collapse(final Chat chat, final boolean collapsed) {
+        for (ChatColumn column : chats()) {
+            if (conversationPaneController.chatOf(column) == chat) {
+                column.collapsed(collapsed);
+            }
+        }
     }
 
     /**

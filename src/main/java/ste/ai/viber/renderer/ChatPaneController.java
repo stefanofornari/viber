@@ -424,6 +424,23 @@ public class ChatPaneController {
         return new ArrayList<>(messagesContainer.getChildren());
     }
 
+    /**
+     * Collapses every message pane except the one showing the given message,
+     * which is expanded. Runs after the messages already being appended.
+     *
+     * @param message the message to keep expanded
+     */
+    public void collapseAllBut(final ChatMessage message) {
+        Platform.runLater(() -> {
+            final Node keep = messagePanes.get(message);
+            for (Node node : messagesContainer.getChildren()) {
+                if (node instanceof TitledPane pane) {
+                    pane.setExpanded(pane == keep);
+                }
+            }
+        });
+    }
+
     Optional<Boolean> messagePaneExpanded(ChatMessage message) {
         Node pane = messagePanes.get(message);
         return pane instanceof TitledPane titledPane

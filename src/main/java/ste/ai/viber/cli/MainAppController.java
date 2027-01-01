@@ -81,6 +81,8 @@ import java.util.concurrent.CompletionException;
 import ste.ai.viber.tools.ViberGUIAskTools;
 import ste.ai.viber.mcp.McpSession;
 import ste.ai.viber.mcp.McpStartup;
+import ste.ai.viber.persistence.ChatPersistence;
+import ste.ai.viber.persistence.DiscussionStore;
 import ste.ai.viber.mcp.McpToolProvider;
 import ste.ai.viber.sound.SoundPlayer;
 import ste.ai.viber.sound.SoundSettings;
@@ -233,6 +235,12 @@ public class MainAppController implements Constants {
     private SettingsDialog settingsDialog;
     // The folder of the stories; the base directory's uzz/stories when null. Set by tests.
     Path storiesRoot;
+    // The directory whose .viber folder keeps the chats; the base directory when null. Set by tests.
+    Path discussionBase;
+    // Saves the chats of the canvas at every change
+    private ChatPersistence chatPersistence;
+    // The last warning about saving or restoring chats
+    Alert persistenceAlert;
     // The last story dialog or message shown from the Uzzo menu
     javafx.scene.control.Dialog<?> storyDialog;
     // The last story editor window opened from the Uzzo menu
@@ -339,7 +347,9 @@ public class MainAppController implements Constants {
         chatSettings = new ChatSettings();
         this.conversation.messageOrder(chatSettings.messageOrder());
         this.conversation.backgroundPattern(chatSettings.backgroundPattern());
+        final DiscussionStore.Loaded restored = restoreChats(conversation);
         this.conversation.render(conversation);
+        Platform.runLater(() -> startChatPersistence(restored));
 
         updateActorMenuSelection();
 
@@ -436,8 +446,43 @@ public class MainAppController implements Constants {
         });
     }
 
+    // adds the chats saved in the project to the conversation, before it is rendered
+    private DiscussionStore.Loaded restoreChats(final Conversation conversation) {
+        final DiscussionStore store = new DiscussionStore(discussionBase != null ? discussionBase : baseDirectory);
+        final DiscussionStore.Loaded restored = store.load();
+        restored.chats().forEach((stored) -> conversation.addChat(stored.chat()));
+        chatPersistence = new ChatPersistence(store, this.conversation,
+            (error) -> Platform.runLater(() -> showPersistenceWarning("Chat not saved", error)));
+        chatPersistence.restored(restored.chats());
+        return restored;
+    }
+
+    // runs once the restored chats are on the canvas: shows only their first prompt,
+    // collapses those saved collapsed and starts saving
+    private void startChatPersistence(final DiscussionStore.Loaded restored) {
+        restored.chats().forEach((stored) -> this.conversation.collapseMessages(stored.chat()));
+        restored.chats().stream().filter(DiscussionStore.StoredChat::collapsed)
+            .forEach((stored) -> this.conversation.collapse(stored.chat(), true));
+        chatPersistence.start();
+        if (!restored.errors().isEmpty()) {
+            showPersistenceWarning("Chats not restored", String.join("\n", restored.errors()));
+        }
+    }
+
+    private void showPersistenceWarning(final String title, final String message) {
+        LOG.warning(title + ": " + message);
+        persistenceAlert = new Alert(Alert.AlertType.WARNING);
+        persistenceAlert.setTitle(title);
+        persistenceAlert.setHeaderText(null);
+        persistenceAlert.setContentText(message);
+        if (owner != null && owner.getScene() != null) {
+            persistenceAlert.initOwner(owner);
+        }
+        persistenceAlert.show();
+    }
+
     private boolean forget(Chat chat) {
-        // nothing is persisted yet, so forgetting means dropping the chat from the conversation
+        // dropping the chat from the conversation; its saved file is deleted when its column goes
         conversationModel.removeChat(chat);
         return true;
     }

@@ -2587,9 +2587,19 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
 
     private MainAppController loadController(Conversation conversation, CLIOptions options) {
         try {
+            return loadController(conversation, options, java.nio.file.Files.createTempDirectory("viber-chats"));
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    // the chats are saved under discussionBase, never in the project the tests run in
+    private MainAppController loadController(Conversation conversation, CLIOptions options, Path discussionBase) {
+        try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("MainAppWindow.fxml"));
             Parent root = loader.load();
             MainAppController controller = loader.getController();
+            controller.discussionBase = discussionBase;
             AtomicReference<Stage> ownerRef = new AtomicReference<>();
             interact(() -> ownerRef.set(new Stage()));
             Stage owner = ownerRef.get();
@@ -2691,5 +2701,89 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
 
         then(VBox.getVgrow(promptRow)).isEqualTo(Priority.ALWAYS);
         then(prompt.getPrefHeight()).isEqualTo(Region.USE_COMPUTED_SIZE);
+    }
+
+    // ------------------------------------------------------------ chat persistence
+
+    @Test
+    void saved_chats_are_restored_in_order_with_collapsed_ones_collapsed(@TempDir Path base) {
+        final ste.ai.viber.persistence.DiscussionStore store = new ste.ai.viber.persistence.DiscussionStore(base);
+        final Chat open = new Chat(new PromptMessage("open chat"));
+        open.addMessage(new ste.llm.chat.model.ReplyMessage("an answer"));
+        open.tokenUsage(new ste.llm.chat.model.ChatTokenUsage(1200, 300, 1500, 1500));
+        final Chat archived = new Chat(new PromptMessage("collapsed chat"));
+        store.save(open);
+        store.save(archived);
+        store.saveDiscussion(java.util.List.of(
+            new ste.ai.viber.persistence.DiscussionStore.Entry(open.id(), false),
+            new ste.ai.viber.persistence.DiscussionStore.Entry(archived.id(), true)
+        ));
+
+        final MainAppController controller = loadController(new Conversation(), null, base);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        final java.util.List<ste.ai.viber.persistence.ChatColumns.ChatState> states = controller.conversation.chatStates();
+        then(states).extracting((state) -> state.chat().id()).containsExactly(open.id(), archived.id());
+        then(states).extracting(ste.ai.viber.persistence.ChatColumns.ChatState::collapsed).containsExactly(false, true);
+        then(states.get(0).chat().messages()).hasSize(2);
+        then(controller.conversation.messageExpanded(states.get(0).chat(), states.get(0).chat().messages().get(0))).contains(true);
+        then(controller.conversation.messageExpanded(states.get(0).chat(), states.get(0).chat().messages().get(1))).contains(false);
+        then(controller.conversation.usageOf(states.get(0).chat()).inputValueProperty().get()).isNotBlank();
+        then(controller.persistenceAlert).isNull();
+    }
+
+    @Test
+    void with_nothing_saved_viber_starts_with_an_empty_chat_and_writes_nothing(@TempDir Path base) {
+        final MainAppController controller = loadController(new Conversation(), null, base);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(controller.conversation.chats()).hasSize(1);
+        then(controller.conversation.chatStates()).isEmpty();
+        then(base.resolve(".viber")).doesNotExist();
+    }
+
+    @Test
+    void a_new_chat_and_its_collapsing_are_saved(@TempDir Path base) throws Exception {
+        final MainAppController controller = loadController(new Conversation(), null, base);
+        WaitForAsyncUtils.waitForFxEvents();
+        final Chat chat = new Chat(new PromptMessage("a new chat"));
+
+        controller.conversation.render(chat);
+        WaitForAsyncUtils.waitForFxEvents();
+        chat.addMessage(new ste.llm.chat.model.ReplyMessage("saved too"));
+
+        final Path folder = base.resolve(".viber/discussions/default");
+        then(folder.resolve("chats/" + chat.id() + ".json")).exists();
+        then(java.nio.file.Files.readString(folder.resolve("chats/" + chat.id() + ".json"))).contains("saved too");
+
+        interact(() -> controller.conversation.collapse(chat, true));
+
+        final ste.ai.viber.persistence.DiscussionStore.Loaded loaded = new ste.ai.viber.persistence.DiscussionStore(base).load();
+        then(loaded.chats()).extracting((c) -> c.chat().id()).containsExactly(chat.id());
+        then(loaded.chats().get(0).collapsed()).isTrue();
+    }
+
+    @Test
+    void an_unreadable_chat_is_reported_and_the_others_restored(@TempDir Path base) throws Exception {
+        final ste.ai.viber.persistence.DiscussionStore store = new ste.ai.viber.persistence.DiscussionStore(base);
+        final Chat good = new Chat(new PromptMessage("good"));
+        final Chat bad = new Chat(new PromptMessage("bad"));
+        store.save(good);
+        store.save(bad);
+        store.saveDiscussion(java.util.List.of(
+            new ste.ai.viber.persistence.DiscussionStore.Entry(good.id(), false),
+            new ste.ai.viber.persistence.DiscussionStore.Entry(bad.id(), false)
+        ));
+        final Path badFile = base.resolve(".viber/discussions/default/chats/" + bad.id() + ".json");
+        java.nio.file.Files.writeString(badFile, "{corrupt");
+
+        final MainAppController controller = loadController(new Conversation(), null, base);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(controller.conversation.chatStates()).extracting((state) -> state.chat().id()).containsExactly(good.id());
+        then(controller.persistenceAlert).isNotNull();
+        then(controller.persistenceAlert.getContentText()).contains(bad.id());
+        then(java.nio.file.Files.readString(badFile)).isEqualTo("{corrupt");
+        interact(() -> controller.persistenceAlert.close());
     }
 }

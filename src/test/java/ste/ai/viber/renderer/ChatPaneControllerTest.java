@@ -595,4 +595,23 @@ class ChatPaneControllerTest extends ApplicationTest {
             - scrollPane.getViewportBounds().getHeight();
         return (scrollPane.getVvalue() - scrollPane.getVmin()) / range * overflow;
     }
+
+    @Test
+    void collapse_all_but_keeps_only_the_given_message_expanded() throws Exception {
+        final ChatPaneFixture fixture = loadChatPane();
+        final ste.llm.chat.model.PromptMessage first = new ste.llm.chat.model.PromptMessage("first prompt");
+        final ste.llm.chat.model.ReplyMessage reply = new ste.llm.chat.model.ReplyMessage("a reply");
+        final ste.llm.chat.model.PromptMessage second = new ste.llm.chat.model.PromptMessage("second prompt");
+        fixture.controller().appendMessage(first);
+        fixture.controller().appendMessage(reply);
+        fixture.controller().appendMessage(second);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        fixture.controller().collapseAllBut(first);
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(fixture.controller().messagePaneExpanded(first)).contains(true);
+        then(fixture.controller().messagePaneExpanded(reply)).contains(false);
+        then(fixture.controller().messagePaneExpanded(second)).contains(false);
+    }
 }

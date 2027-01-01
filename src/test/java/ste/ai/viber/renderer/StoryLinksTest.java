@@ -73,8 +73,10 @@ class StoryLinksTest extends ApplicationTest {
 
     private void show(final String text) throws Exception {
         controller.appendMessage(new ReplyMessage(text));
+        // the message pane and its web view are added asynchronously: wait for the view before querying it
         WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS,
-            () -> (Boolean) script("document.querySelector('a.story-link') != null"));
+            () -> !lookup(".web-view").queryAll().isEmpty()
+                && (Boolean) script("document.querySelector('a.story-link') != null"));
     }
 
     private Object script(final String script) {

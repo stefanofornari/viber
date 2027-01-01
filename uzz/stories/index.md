@@ -8,7 +8,7 @@ This index lists the user stories derived from `stories/scope.md`.
 
 | ID | Title | Status |
 |----|-------|--------|
-| [US-000002](persistence/US-000002/US-000002.md) | Save Chats at Every Change and Restore Them at Startup | TODO |
+| [US-000002](persistence/US-000002/US-000002.md) | Save Chats at Every Change and Restore Them at Startup | DONE |
 
 ### ui
 

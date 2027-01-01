@@ -168,8 +168,8 @@ public class ChatCanvas extends ScrollPane implements Safe {
     }
 
     /**
-     * Registers a listener called whenever the chats, the active chat or a
-     * chat title change.
+     * Registers a listener called whenever the chats, the active chat, a
+     * chat title or whether a chat is collapsed change.
      *
      * @param listener the listener, never null
      */
@@ -800,12 +800,26 @@ public class ChatCanvas extends ScrollPane implements Safe {
          * @param collapsed true to collapse
          */
         public void collapsed(boolean collapsed) {
+            final boolean changed = this.collapsed != collapsed;
             this.collapsed = collapsed;
             if (collapsed && active == this) {
                 columns.stream().filter(c -> c != this && !c.collapsed()).findFirst()
                     .ifPresent(ChatCanvas.this::activate);
             }
             refresh();
+            if (changed) {
+                ChatCanvas.this.changed();
+            }
+        }
+
+        /**
+         * Tells whether the user collapsed this chat; unlike {@link #collapsed()}
+         * a chat only hidden by focus mode is not collapsed by the user.
+         *
+         * @return true if the user collapsed the chat
+         */
+        public boolean collapsedByUser() {
+            return collapsed;
         }
 
         /** @return true if this is the chat that receives the prompts */

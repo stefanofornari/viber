@@ -21,14 +21,14 @@ JSON, with one file per chat and one file for the discussion:
 
 ```
 .viber/discussions/default/
-  discussion.json     formatVersion, chats in canvas order: [{id, archived}]
+  discussion.json     formatVersion, chats in canvas order: [{id, collapsed}]
   chats/<id>.json     {formatVersion, modelName, tokenUsage, messages}
 ```
 
 `messages` is the array written by LangChain4j's `ChatMessageSerializer.messagesToJson`, embedded as JSON (not as a string); `tokenUsage` is the chat's `ChatTokenUsage` (input, output, total and context token counts), so the usage display shows the same values after a restart.
 
 - Chat messages are written with LangChain4j's `ChatMessageSerializer` and read with `ChatMessageDeserializer`, so what is stored is exactly the history sent to the actor, and content containing JSON is escaped and restored by the library. Thoughts (`AiMessage.thinking`), tool requests and tool results are covered.
-- Viber-only per-message data (e.g. interrupted) goes in the message `attributes` map; chat-level data (order, archived) goes in `discussion.json`.
+- Viber-only per-message data (e.g. interrupted) goes in the message `attributes` map; chat-level data (order, collapsed) goes in `discussion.json`.
 - Files are written directly (no temporary file) for now.
 
 ### Where messages are serialized
@@ -42,13 +42,13 @@ Messages are serialized from the chat model, neither before nor while rendering.
 
 ### When chats are saved
 
-A chat is saved at every change: a new chat is created, a message is added (prompt, reply, thought, tool execution request or response), a message is completed after streaming, or the chat is archived. Streaming tokens are not saved one by one; a message being streamed is saved when it completes or is interrupted, with the content received so far. Chat order on the canvas is also saved. "Close and forget" deletes the chat from storage.
+A chat is saved at every change: a new chat is created, a message is added (prompt, reply, thought, tool execution request or response), a message is completed after streaming, or the chat is collapsed or expanded. Streaming tokens are not saved one by one; a message being streamed is saved when it completes or is interrupted, with the content received so far. Chat order on the canvas is also saved. "Close and forget" deletes the chat from storage.
 
 If a save fails, Viber keeps running, keeps the chat in memory and shows the error to the user. A failed save is never silent.
 
 ### What happens at startup
 
-When ViberFX starts, it loads the project's `default` discussion and renders every stored chat on the canvas in its saved order, with all its messages and message types. Chats that were open are shown expanded; archived chats are shown collapsed, and expanding one shows it as a normal chat. When nothing is stored, Viber starts as it does today. A chat file that cannot be read is skipped and reported to the user, and the other chats still load; the unreadable file is left untouched.
+When ViberFX starts, it loads the project's `default` discussion and renders every stored chat on the canvas in its saved order, with all its messages and message types; in each restored chat every message pane is collapsed except the first prompt. Chats that were expanded are shown expanded; chats the user collapsed are shown collapsed, and expanding one shows it as a normal chat. On the canvas, collapsing replaced archiving (see `ui/chat-canvas/notes.md`), so "archived" means collapsed by the user; collapse by focus mode is not saved. When nothing is stored, Viber starts as it does today. A chat file that cannot be read is skipped and reported to the user, and the other chats still load; the unreadable file is left untouched.
 
 ### Continuing a restored chat
 
@@ -61,7 +61,7 @@ This replaces the chat scope rule that finding and resuming archived conversatio
   - [ ] Store chats under `<base directory>/.viber/discussions/default/`
   - [ ] Create the folders on the first save
   - [ ] Save each chat's messages, all message types, in order
-  - [ ] Save the chat order and whether each chat is archived in `discussion.json` with a `formatVersion`
+  - [ ] Save the chat order and whether each chat is collapsed in `discussion.json` with a `formatVersion`
   - [ ] Write each chat's messages to `chats/<id>.json` with LangChain4j's `ChatMessageSerializer` and read them back with `ChatMessageDeserializer`
   - [ ] Save the chat's model name and token usage in its chat file
 * **Chat model and identity**:
@@ -70,19 +70,20 @@ This replaces the chat scope rule that finding and resuming archived conversatio
   - [ ] Link each pane to its message id and part
   - [ ] Build the history sent to the actor from the chat, skipping messages marked as not to be sent
 * **Automatic saving**:
-  - [ ] Save on new chat, new message, message completion or interruption, and archive
+  - [ ] Save on new chat, new message, message completion or interruption, and collapse or expand
   - [ ] Save a streamed message once it completes or is interrupted, not per token
   - [ ] Delete the chat from storage on confirmed "Close and forget"
   - [ ] Show save errors to the user and keep the chat in memory
 * **Restore at startup**:
   - [ ] Restore each chat's token usage and show it in the usage display
   - [ ] Render all stored chats on the canvas in their saved order
-  - [ ] Show open chats expanded and archived chats collapsed
+  - [ ] Show expanded chats expanded and collapsed chats collapsed
+  - [ ] In a restored chat, collapse every message pane except the first prompt
   - [ ] Start as today when nothing is stored
   - [ ] Skip and report unreadable chat files, load the rest, leave the files untouched
 * **Resume**:
   - [ ] A prompt in a restored chat sends its full history plus the new prompt to the currently selected actor
-  - [ ] Expanding an archived chat makes it a normal chat that can be continued
+  - [ ] Expanding a collapsed chat makes it a normal chat that can be continued
 
 ## Out-of-Scope / Future Enhancements
 * More than one discussion per project, and choosing or naming discussions
