@@ -12,7 +12,7 @@
 - No migration from old Preferences (already wiped by tests).
 
 ## Verification
-- Full suite: 600 tests, only `StoryLinksTest` (2 errors, WebView timeout) fails, and it fails identically without these changes (pre-existing, related to WIP ui/chat/US-000121).
+- Full suite: 600 tests, only `StoryLinksTest` (2 errors, WebView timeout) fails, and it fails identically without these changes (pre-existing, related to WIP ui/chat/US-000125).
 - Real `prompt-history.json` checksum unchanged after a full run; `~/.config/viber` not created by tests.
 
 ### Keywords
