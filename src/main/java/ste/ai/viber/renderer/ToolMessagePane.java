@@ -20,13 +20,7 @@ package ste.ai.viber.renderer;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
-import javafx.scene.web.WebView;
-import javafx.scene.web.WebEngine;
-import javafx.application.Platform;
-import javafx.beans.value.ChangeListener;
-import org.w3c.dom.Document;
-import io.github.raghultech.markdown.javafx.preview.MarkdownWebView;
-import ste.ai.viber.cli.ViberApplication;
+import javafx.scene.layout.StackPane;
 import ste.fx.control.actiontitledpane.ActionTitledPane;
 
 import java.io.IOException;
@@ -44,7 +38,7 @@ public class ToolMessagePane extends ActionTitledPane implements Initializable {
     private ToolInvocationPane invocationPane;
 
     @FXML
-    private WebView resultWebView;
+    private StackPane resultBody;
 
     @FXML
     private CopyButton copyButton;
@@ -52,9 +46,7 @@ public class ToolMessagePane extends ActionTitledPane implements Initializable {
     // invocation and results as received, which is what gets copied
     private final List<String> received = new ArrayList<>();
 
-    private MarkdownWebView markdownPreview;
-    private WebViewAutoHeight autoHeight;
-    private StoryLinker storyLinker;
+    private LazyMarkdownView markdown;
     private boolean invocationSet = false;
 
     public ToolMessagePane() {
@@ -72,24 +64,17 @@ public class ToolMessagePane extends ActionTitledPane implements Initializable {
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
-        this.markdownPreview = new MarkdownWebView(this.resultWebView, "", ViberApplication.HOST);
-        this.resultWebView.getEngine().setUserStyleSheetLocation(
-            getClass().getResource("markdown.css").toExternalForm()
-        );
-
-        this.autoHeight = new WebViewAutoHeight(resultWebView, "tool result");
-        this.storyLinker = new StoryLinker(this.resultWebView.getEngine());
+        this.markdown = new LazyMarkdownView(this, this.resultBody, "tool result");
 
         copyButton.content(() -> String.join("\n", received));
 
         setMaxWidth(Double.MAX_VALUE);
         invocationPane.setMaxWidth(Double.MAX_VALUE);
-        resultWebView.setMaxWidth(Double.MAX_VALUE);
     }
 
     // applies to the results appended from now on
     void storyLinks(StoryLinks links) {
-        storyLinker.links(links);
+        markdown.storyLinks(links);
     }
 
     public void invocation(String content) {
@@ -123,9 +108,8 @@ public class ToolMessagePane extends ActionTitledPane implements Initializable {
             invocationPane.setVisible(false);
         }
         received.add(result);
-        String current = markdownPreview.getContent();
-        String newContent = current == null || current.isEmpty() ? result : current + "\n\n" + result;
-        markdownPreview.setContent(newContent);
+        String current = markdown.content();
+        markdown.content(current.isEmpty() ? result : current + "\n\n" + result);
     }
 
     public void executionSucceeded() {
@@ -144,6 +128,6 @@ public class ToolMessagePane extends ActionTitledPane implements Initializable {
     }
 
     String resultContent() {
-        return markdownPreview.getContent();
+        return markdown.content();
     }
 }

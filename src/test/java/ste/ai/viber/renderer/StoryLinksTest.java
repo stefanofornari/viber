@@ -26,6 +26,7 @@ import javafx.application.HostServices;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.TitledPane;
 import javafx.scene.web.WebView;
 import javafx.stage.Stage;
 import org.json.JSONObject;
@@ -97,6 +98,9 @@ class StoryLinksTest extends ApplicationTest {
         controller.appendMessage(new ToolInvocationMessage(
             new InvocationJSONObject("search", new JSONObject(Map.of("query", "stories")))));
         controller.appendMessage(new ToolExecutionMessage("found #7"));
+        WaitForAsyncUtils.waitForFxEvents();
+        // tool results are rendered when expanded
+        interact(() -> ((TitledPane) controller.messagesContainerChildren().getFirst()).setExpanded(true));
         waitForLink();
 
         script("document.querySelector('a.story-link').click()");

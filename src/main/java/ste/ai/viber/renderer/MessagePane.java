@@ -19,10 +19,8 @@ package ste.ai.viber.renderer;
 
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
-import javafx.scene.web.WebView;
+import javafx.scene.layout.StackPane;
 import javafx.fxml.Initializable;
-import io.github.raghultech.markdown.javafx.preview.MarkdownWebView;
-import ste.ai.viber.cli.ViberApplication;
 import ste.fx.control.actiontitledpane.ActionTitledPane;
 
 
@@ -44,7 +42,7 @@ import ste.llm.chat.model.ToolInvocationMessage;
 public class MessagePane extends ActionTitledPane implements Initializable {
 
     @FXML
-    private WebView webView;
+    private StackPane body;
 
     @FXML
     private CopyButton copyButton;
@@ -52,9 +50,7 @@ public class MessagePane extends ActionTitledPane implements Initializable {
     // the content of each message as received, which is what gets copied
     private final List<String> received = new ArrayList<>();
 
-    private MarkdownWebView markdownPreview;
-    private WebViewAutoHeight autoHeight;
-    private StoryLinker storyLinker;
+    private LazyMarkdownView markdown;
 
     public MessagePane() {
         FXMLLoader loader = new FXMLLoader(getClass().getResource("MessagePane.fxml"));
@@ -69,12 +65,7 @@ public class MessagePane extends ActionTitledPane implements Initializable {
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
-        this.markdownPreview = new MarkdownWebView(this.webView, "", ViberApplication.HOST);
-        this.autoHeight = new WebViewAutoHeight(this.webView, "message");
-        this.storyLinker = new StoryLinker(this.webView.getEngine());
-        this.webView.getEngine().setUserStyleSheetLocation(
-            getClass().getResource("markdown.css").toExternalForm()
-        );
+        this.markdown = new LazyMarkdownView(this, this.body, "message");
         this.copyButton.content(() -> String.join("\n", received));
     }
 
@@ -84,7 +75,7 @@ public class MessagePane extends ActionTitledPane implements Initializable {
      * @param links where to find and how to open the stories; null for no links
      */
     void storyLinks(StoryLinks links) {
-        storyLinker.links(links);
+        markdown.storyLinks(links);
     }
 
     public void message(ChatMessage message) {
@@ -94,10 +85,10 @@ public class MessagePane extends ActionTitledPane implements Initializable {
         getStyleClass().removeAll("message-prompt", "message-reply", "message-thought", "message-tool", "message-error");
         getStyleClass().add(styleClassFor(message));
 
-        autoHeight.label(setTextLabel(message, type));
+        markdown.label(setTextLabel(message, type));
         received.clear();
         received.add(content);
-        markdownPreview.setContent(content);
+        markdown.content(content);
 
         // Only prompts and replies are shown expanded; everything else starts collapsed.
         setExpanded("PROMPT".equals(type) || "REPLY".equals(type));
@@ -116,7 +107,7 @@ public class MessagePane extends ActionTitledPane implements Initializable {
     public void askToolResponse(String question, ToolExecutionMessage response) {
         message(response);
         applyAskToolResponseStyle();
-        markdownPreview.setContent(formatAskToolResponse(question, response.content()));
+        markdown.content(formatAskToolResponse(question, response.content()));
     }
 
     public void appendAskToolResponse(String question, ToolExecutionMessage response) {
@@ -133,11 +124,8 @@ public class MessagePane extends ActionTitledPane implements Initializable {
     }
 
     private void appendContent(String content) {
-        String current = markdownPreview.getContent();
-        String newContent = current == null || current.isEmpty()
-            ? content
-            : current + "\n\n" + content;
-        markdownPreview.setContent(newContent);
+        String current = markdown.content();
+        markdown.content(current.isEmpty() ? content : current + "\n\n" + content);
     }
 
     private String formatAskToolResponse(String question, String response) {
@@ -154,7 +142,7 @@ public class MessagePane extends ActionTitledPane implements Initializable {
     }
 
     String content() {
-        return markdownPreview.getContent();
+        return markdown.content();
     }
 
     public static String messageTypeFor(ChatMessage message) {
