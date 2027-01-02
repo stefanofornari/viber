@@ -19,6 +19,7 @@ package ste.ai.viber.renderer;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import javafx.application.HostServices;
@@ -27,11 +28,15 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.web.WebView;
 import javafx.stage.Stage;
+import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
 import org.testfx.framework.junit5.ApplicationTest;
 import org.testfx.util.WaitForAsyncUtils;
 import ste.ai.viber.cli.ViberApplication;
 import ste.llm.chat.model.ReplyMessage;
+import ste.llm.chat.model.ToolExecutionMessage;
+import ste.llm.chat.model.ToolInvocationMessage;
+import ste.llm.tools.InvocationJSONObject;
 
 import static org.assertj.core.api.BDDAssertions.then;
 
@@ -64,15 +69,48 @@ class StoryLinksTest extends ApplicationTest {
     }
 
     @Test
-    void code_and_existing_links_are_left_alone() throws Exception {
-        show("`US-7` [US-7](https://example.com) and #7");
+    void existing_links_are_left_alone() throws Exception {
+        show("[US-7](https://example.com) and #7");
 
         then(script("document.querySelectorAll('a.story-link').length")).isEqualTo(1);
         then(script("document.querySelector('a.story-link').textContent")).isEqualTo("#7");
     }
 
+    @Test
+    void a_code_in_inline_code_is_a_link_and_stays_code() throws Exception {
+        show("open `US-7`");
+
+        then(script("document.querySelector('code a.story-link').textContent")).isEqualTo("US-7");
+    }
+
+    @Test
+    void codes_in_a_code_block_are_links_and_the_text_is_unchanged() throws Exception {
+        show("```\nuzz/stories/ui/US-000007/US-000007.md\n```");
+
+        then(script("document.querySelectorAll('pre a.story-link').length")).isEqualTo(2);
+        then((String) script("document.querySelector('pre code').textContent"))
+            .contains("uzz/stories/ui/US-000007/US-000007.md");
+    }
+
+    @Test
+    void a_code_in_a_tool_result_is_a_link_that_opens_the_story() throws Exception {
+        controller.appendMessage(new ToolInvocationMessage(
+            new InvocationJSONObject("search", new JSONObject(Map.of("query", "stories")))));
+        controller.appendMessage(new ToolExecutionMessage("found #7"));
+        waitForLink();
+
+        script("document.querySelector('a.story-link').click()");
+        WaitForAsyncUtils.waitForFxEvents();
+
+        then(opened).containsExactly("US-000007");
+    }
+
     private void show(final String text) throws Exception {
         controller.appendMessage(new ReplyMessage(text));
+        waitForLink();
+    }
+
+    private void waitForLink() throws Exception {
         // the message pane and its web view are added asynchronously: wait for the view before querying it
         WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS,
             () -> !lookup(".web-view").queryAll().isEmpty()

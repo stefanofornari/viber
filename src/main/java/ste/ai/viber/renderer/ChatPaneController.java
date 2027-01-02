@@ -309,7 +309,7 @@ public class ChatPaneController {
             return;
         }
 
-        ToolMessagePane pane = new ToolMessagePane();
+        ToolMessagePane pane = newToolMessagePane();
         pane.invocation(invocation);
         addMessage(pane);
         lastMessagePane = pane;
@@ -338,7 +338,7 @@ public class ChatPaneController {
             appendToolExecutionResult(toolPane, execution);
             messagePanes.put(execution, toolPane);
         } else {
-            ToolMessagePane pane = new ToolMessagePane();
+            ToolMessagePane pane = newToolMessagePane();
             appendToolExecutionResult(pane, execution);
             addMessage(pane);
             lastMessagePane = pane;
@@ -382,6 +382,12 @@ public class ChatPaneController {
 
     private MessagePane newMessagePane() {
         final MessagePane pane = new MessagePane();
+        pane.storyLinks(storyLinks);
+        return pane;
+    }
+
+    private ToolMessagePane newToolMessagePane() {
+        final ToolMessagePane pane = new ToolMessagePane();
         pane.storyLinks(storyLinks);
         return pane;
     }

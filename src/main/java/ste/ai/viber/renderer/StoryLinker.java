@@ -32,11 +32,13 @@ import ste.ai.viber.storyeditor.StoryCodes;
 
 /**
  * Turns the story codes in the text of a page into links, each time the engine
- * loads a page. Existing links and code are left as they are.
+ * loads a page. Existing links are left as they are.
  */
 final class StoryLinker {
 
-    private static final Set<String> SKIPPED = Set.of("a", "code", "pre", "script", "style", "button");
+    private static final Set<String> SKIPPED = Set.of("a", "script", "style", "button");
+    // searched as a single text, as syntax highlighting splits it into elements
+    private static final Set<String> CODE = Set.of("code", "pre");
 
     private final WebEngine engine;
     private StoryLinks links;
@@ -69,10 +71,10 @@ final class StoryLinker {
         stories = null;
         final StoryCodes codes = new StoryCodes(this::exists);
         // collected first, as linking changes the tree
-        final List<Text> texts = new ArrayList<>();
-        collect(body, texts);
-        for (final Text text : texts) {
-            link(document, text, codes.find(text.getData()));
+        final List<List<Text>> runs = new ArrayList<>();
+        collect(body, runs, null);
+        for (final List<Text> run : runs) {
+            link(document, run, codes);
         }
     }
 
@@ -83,14 +85,45 @@ final class StoryLinker {
         return stories.contains(id);
     }
 
-    private void collect(final Node node, final List<Text> texts) {
+    // Each run is a text to search: a text node, or all those of a piece of code
+    private void collect(final Node node, final List<List<Text>> runs, final List<Text> code) {
         for (Node child = node.getFirstChild(); child != null; child = child.getNextSibling()) {
+            final String name = child.getNodeName().toLowerCase();
             if (child.getNodeType() == Node.TEXT_NODE) {
-                texts.add((Text) child);
-            } else if (child.getNodeType() == Node.ELEMENT_NODE
-                && !SKIPPED.contains(child.getNodeName().toLowerCase())) {
-                collect(child, texts);
+                if (code != null) {
+                    code.add((Text) child);
+                } else {
+                    runs.add(List.of((Text) child));
+                }
+            } else if (child.getNodeType() == Node.ELEMENT_NODE && !SKIPPED.contains(name)) {
+                if (code == null && CODE.contains(name)) {
+                    final List<Text> texts = new ArrayList<>();
+                    collect(child, runs, texts);
+                    runs.add(texts);
+                } else {
+                    collect(child, runs, code);
+                }
             }
+        }
+    }
+
+    // a code spanning several text nodes gets a link on each of its parts
+    private void link(final Document document, final List<Text> run, final StoryCodes codes) {
+        final StringBuilder joined = new StringBuilder();
+        for (final Text text : run) {
+            joined.append(text.getData());
+        }
+        final List<StoryCodes.Match> matches = codes.find(joined.toString());
+        int offset = 0;
+        for (final Text text : run) {
+            final int start = offset;
+            final int length = text.getData().length();
+            offset += length;
+            link(document, text, matches.stream()
+                .filter(m -> m.start() < start + length && m.end() > start)
+                .map(m -> new StoryCodes.Match(
+                    Math.max(m.start() - start, 0), Math.min(m.end() - start, length), m.id()))
+                .toList());
         }
     }
 

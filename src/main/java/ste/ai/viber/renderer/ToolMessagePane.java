@@ -54,6 +54,7 @@ public class ToolMessagePane extends ActionTitledPane implements Initializable {
 
     private MarkdownWebView markdownPreview;
     private WebViewAutoHeight autoHeight;
+    private StoryLinker storyLinker;
     private boolean invocationSet = false;
 
     public ToolMessagePane() {
@@ -77,12 +78,18 @@ public class ToolMessagePane extends ActionTitledPane implements Initializable {
         );
 
         this.autoHeight = new WebViewAutoHeight(resultWebView, "tool result");
+        this.storyLinker = new StoryLinker(this.resultWebView.getEngine());
 
         copyButton.content(() -> String.join("\n", received));
 
         setMaxWidth(Double.MAX_VALUE);
         invocationPane.setMaxWidth(Double.MAX_VALUE);
         resultWebView.setMaxWidth(Double.MAX_VALUE);
+    }
+
+    // applies to the results appended from now on
+    void storyLinks(StoryLinks links) {
+        storyLinker.links(links);
     }
 
     public void invocation(String content) {
