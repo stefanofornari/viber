@@ -52,6 +52,7 @@ A message is any exchange between the two actors chatting. It can be of differen
 
 - Conversation / Chat / Message model implementation
 - Model persistence
+- [Responsive loading of saved chats scope](persistence/loading/scope.md)
 - UI to represent a conversation as text and in a JavaFX control
 - [UI feature scope: radial phase selector and status line](ui/scope.md)
 - [Chat feature scope: scrolling, tab lifecycle, interruption, message actions and story links](ui/chat/scope.md)
