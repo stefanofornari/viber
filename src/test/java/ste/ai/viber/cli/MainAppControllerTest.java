@@ -2890,6 +2890,22 @@ class MainAppControllerTest extends org.testfx.framework.junit5.ApplicationTest 
     }
 
     @Test
+    void the_current_project_is_not_opened_again(@TempDir Path dir) throws Exception {
+        CLIOptions options = new CLIOptions();
+        options.project(dir);
+        MainAppController controller = loadController(options);
+        RecordingLauncher launcher = new RecordingLauncher(null);
+        controller.windowLauncher = launcher;
+        controller.projectPicker = () -> java.util.Optional.of(dir.resolve("."));
+
+        interact(controller::openProjectInNewWindow);
+
+        then(launcher.project).isNull();
+        then(controller.projectErrorAlert.getContentText()).contains("open in this window");
+        interact(controller.projectErrorAlert::close);
+    }
+
+    @Test
     void failure_to_start_the_new_viber_is_reported() throws Exception {
         MainAppController controller = loadController(null);
         controller.windowLauncher = new RecordingLauncher(new java.io.IOException("no java"));

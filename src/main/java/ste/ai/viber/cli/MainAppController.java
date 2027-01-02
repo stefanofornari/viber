@@ -623,24 +623,44 @@ public class MainAppController implements Constants {
 
     /**
      * Asks for a project directory and opens it in a new Viber, connected to
-     * the same MCP server as this one, if any.
+     * the same MCP server as this one, if any. The current project is refused:
+     * two Vibers would overwrite each other's chats.
      */
     void openProjectInNewWindow() {
         projectPicker.get().ifPresent(project -> {
+            if (isCurrentProject(project)) {
+                showProjectError(Alert.AlertType.WARNING, project + " is the project open in this window.");
+                return;
+            }
             try {
                 windowLauncher.open(project, mcpSession != null ? mcpServerUrl : null);
             } catch (IOException e) {
                 LOG.log(Level.WARNING, "Could not open " + project + " in a new window", e);
-                projectErrorAlert = new Alert(Alert.AlertType.ERROR);
-                projectErrorAlert.setTitle("Open project failed");
-                projectErrorAlert.setHeaderText(null);
-                projectErrorAlert.setContentText("Could not open " + project + " in a new window: " + e.getMessage());
-                if (owner != null && owner.getScene() != null) {
-                    projectErrorAlert.initOwner(owner);
-                }
-                projectErrorAlert.show();
+                showProjectError(Alert.AlertType.ERROR,
+                    "Could not open " + project + " in a new window: " + e.getMessage());
             }
         });
+    }
+
+    // true also when the current project is reached by another path, such as a link
+    private boolean isCurrentProject(final Path project) {
+        try {
+            return Files.isSameFile(project, baseDirectory);
+        } catch (IOException e) {
+            LOG.log(Level.FINE, "Could not compare " + project + " with " + baseDirectory, e);
+            return false;
+        }
+    }
+
+    private void showProjectError(final Alert.AlertType type, final String message) {
+        projectErrorAlert = new Alert(type);
+        projectErrorAlert.setTitle("Open project failed");
+        projectErrorAlert.setHeaderText(null);
+        projectErrorAlert.setContentText(message);
+        if (owner != null && owner.getScene() != null) {
+            projectErrorAlert.initOwner(owner);
+        }
+        projectErrorAlert.show();
     }
 
     /** @return the chooser of another project, starting beside the current one */
