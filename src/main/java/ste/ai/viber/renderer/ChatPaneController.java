@@ -21,6 +21,7 @@ import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TitledPane;
 import javafx.scene.input.ScrollEvent;
@@ -68,6 +69,11 @@ public class ChatPaneController {
     private Node lastMessagePane = null;
     private final Deque<PendingToolResult> pendingToolResults = new ArrayDeque<>();
     private final Map<ChatMessage, Node> messagePanes = new IdentityHashMap<>();
+    // saved messages whose panes are still to be built, and the ones appended meanwhile
+    private final Deque<ChatMessage> pending = new ArrayDeque<>();
+    // while loading, the only message whose pane is added expanded; null to add panes as usual
+    private ChatMessage expandedOnly;
+    private ProgressIndicator spinner;
 
     @FXML
     private void initialize() {
@@ -288,7 +294,88 @@ public class ChatPaneController {
      * @param message the message to append
      */
     public void appendMessage(ChatMessage message) {
-        Platform.runLater(() -> doAppendMessage(message));
+        Platform.runLater(() -> {
+            if (loading()) {
+                pending.add(message);
+            } else {
+                doAppendMessage(message);
+            }
+        });
+    }
+
+    /**
+     * Declares the messages of a saved chat, whose panes are then built by
+     * {@link #loadBatch(long)}. A spinner shows until all of them are there.
+     *
+     * @param messages the messages, in order
+     */
+    void load(final List<ChatMessage> messages) {
+        pending.addAll(messages);
+        if (loading()) {
+            showSpinner();
+        }
+    }
+
+    /**
+     * Builds the panes of the pending messages until the deadline, at least one.
+     *
+     * @param deadline as given by {@link System#nanoTime()}
+     */
+    void loadBatch(final long deadline) {
+        do {
+            final ChatMessage message = pending.poll();
+            if (message == null) {
+                break;
+            }
+            final int panes = messagesContainer.getChildren().size();
+            doAppendMessage(message);
+            if (expandedOnly != null && messagesContainer.getChildren().size() > panes) {
+                final Node added = messageOrder == MessageOrder.NEWEST_ON_TOP
+                    ? messagesContainer.getChildren().getFirst()
+                    : messagesContainer.getChildren().getLast();
+                if (added instanceof TitledPane pane) {
+                    pane.setExpanded(added == messagePanes.get(expandedOnly));
+                }
+            }
+        } while (System.nanoTime() < deadline);
+
+        if (!loading()) {
+            expandedOnly = null;
+            root.getChildren().remove(spinner);
+        }
+    }
+
+    /** @return true while panes of saved messages are still to be built */
+    boolean loading() {
+        return !pending.isEmpty();
+    }
+
+    int pendingMessages() {
+        return pending.size();
+    }
+
+    /**
+     * Makes the panes still to be loaded come collapsed, except the one of the
+     * given message.
+     *
+     * @param message the message to show expanded
+     */
+    void expandOnly(final ChatMessage message) {
+        expandedOnly = message;
+    }
+
+    // at the newest end, where the view is
+    private void showSpinner() {
+        if (spinner == null) {
+            spinner = new ProgressIndicator();
+            spinner.setId("chatLoading");
+            spinner.setMaxSize(32, 32);
+        }
+        StackPane.setAlignment(spinner,
+            messageOrder == MessageOrder.NEWEST_ON_TOP ? Pos.TOP_CENTER : Pos.BOTTOM_CENTER);
+        if (!root.getChildren().contains(spinner)) {
+            root.getChildren().add(spinner);
+        }
     }
 
     private void doAppendMessage(ChatMessage message) {
@@ -424,6 +511,9 @@ public class ChatPaneController {
         lastMessagePane = null;
         pendingToolResults.clear();
         messagePanes.clear();
+        pending.clear();
+        expandedOnly = null;
+        root.getChildren().remove(spinner);
     }
 
     public List<Node> messagesContainerChildren() {
@@ -438,6 +528,9 @@ public class ChatPaneController {
      */
     public void collapseAllBut(final ChatMessage message) {
         Platform.runLater(() -> {
+            if (loading()) {
+                expandOnly(message);
+            }
             final Node keep = messagePanes.get(message);
             for (Node node : messagesContainer.getChildren()) {
                 if (node instanceof TitledPane pane) {

@@ -212,6 +212,11 @@ public class ConversationPaneController implements Safe {
         }
     }
 
+    // safe to call for no column, or one still being set up
+    boolean loading(ChatCanvas.ChatColumn column) {
+        return column != null && column.data() instanceof ChatEntry entry && entry.controller().loading();
+    }
+
     Chat chatOf(ChatCanvas.ChatColumn column) {
         return column.data() instanceof ChatEntry entry ? entry.chat() : null;
     }

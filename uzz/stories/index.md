@@ -9,6 +9,9 @@ This index lists the user stories derived from `stories/scope.md`.
 | ID | Title | Status |
 |----|-------|--------|
 | [US-000002](persistence/US-000002/US-000002.md) | Save Chats at Every Change and Restore Them at Startup | DONE |
+| [US-000131](persistence/US-000131/US-000131.md) | Load saved chats gradually | WIP |
+| [US-000132](persistence/US-000132/US-000132.md) | Load collapsed chats when expanded | WIP |
+| [US-000133](persistence/US-000133/US-000133.md) | Read saved chats off the UI thread | TODO |
 
 ### ui
 
@@ -190,6 +193,7 @@ The `UserStoryEditor` control and its stories live in [ste-fx-controls](https://
 - [UzzoMCP Feature Scope](mcp/scope.md)
 - [Projects Scope](project/scope.md)
 - [Chat Persistence Scope](persistence/scope.md)
+- [Responsive Loading of Saved Chats](persistence/loading/scope.md)
 - [UI Feature Scope: Radial Phase Selector, Status Line, Prompt History, and Sound Notification](ui/scope.md)
 - [Chat Feature Scope: Scrolling, Tab Lifecycle, Conversation Interruption, and Message Actions](ui/chat/scope.md)
 - [Canvas Background Pattern Scope](ui/chat-canvas/scope.md)

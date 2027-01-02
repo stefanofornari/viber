@@ -23,7 +23,13 @@ import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Set;
 import javafx.application.Platform;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 
@@ -33,7 +39,6 @@ import ste.llm.chat.model.Chat;
 import ste.llm.chat.model.ChatMessage;
 import ste.llm.chat.model.Conversation;
 
-import static ste.lloop.Loop.on;
 
 /**
  * GUI implementation of {@link Renderer}.
@@ -58,9 +63,19 @@ public class GUIRenderer extends ChatCanvas implements Renderer, ChatColumns, Sa
     private final ConversationPaneController conversationPaneController;
     private MessageOrder messageOrder = MessageOrder.NEWEST_AT_BOTTOM;
     private StoryLinks storyLinks;
+    private final ReadOnlyBooleanWrapper selectedChatLoading = new ReadOnlyBooleanWrapper(this, "selectedChatLoading");
+    private final ChatLoader loader = new ChatLoader(this::updateLoading);
+    // saved chats not rendered yet
+    private final Set<Chat> restored = Collections.newSetFromMap(new IdentityHashMap<>());
+    private final Set<Chat> restoredCollapsed = Collections.newSetFromMap(new IdentityHashMap<>());
 
     public GUIRenderer() {
         this.conversationPaneController = new ConversationPaneController(this);
+        // expanding a chat lets it load
+        onChange(() -> {
+            loader.wake();
+            updateLoading();
+        });
         getStylesheets().add(getClass().getResource("/ste/ai/viber/ui/viber.css").toExternalForm());
         getStyleClass().add("root");
     }
@@ -213,6 +228,30 @@ public class GUIRenderer extends ChatCanvas implements Renderer, ChatColumns, Sa
     }
 
     /**
+     * Declares chats as restored from storage, before they are rendered: they
+     * show only their first prompt expanded, and the collapsed ones are loaded
+     * only when expanded.
+     *
+     * @param chats the restored chats
+     * @param collapsed those among them to show collapsed
+     */
+    public void restoring(final Collection<Chat> chats, final Collection<Chat> collapsed) {
+        requireNonNull(chats, "chats");
+        requireNonNull(collapsed, "collapsed");
+        restored.addAll(chats);
+        restoredCollapsed.addAll(collapsed);
+    }
+
+    /** @return true while the selected chat is still being loaded */
+    public ReadOnlyBooleanProperty selectedChatLoadingProperty() {
+        return selectedChatLoading.getReadOnlyProperty();
+    }
+
+    private void updateLoading() {
+        selectedChatLoading.set(conversationPaneController.loading(activeChat()));
+    }
+
+    /**
      * Opens a new empty chat column and selects it, so
      * that the next chat goes there.
      */
@@ -230,6 +269,7 @@ public class GUIRenderer extends ChatCanvas implements Renderer, ChatColumns, Sa
         Platform.runLater(() -> {
             StartupTrace.mark("building chats");
             // Remove all previously rendered chats before rendering the new conversation
+            loader.clear();
             conversationPaneController.clear();
 
             int index = 1;
@@ -246,8 +286,6 @@ public class GUIRenderer extends ChatCanvas implements Renderer, ChatColumns, Sa
                 conversationPaneController.selectLast();
             }
             StartupTrace.mark("chat columns built");
-            // runs after the panes queued above
-            Platform.runLater(() -> StartupTrace.mark("chat panes built"));
         });
     }
 
@@ -293,11 +331,19 @@ public class GUIRenderer extends ChatCanvas implements Renderer, ChatColumns, Sa
         try {
             ChatPaneView chatPane = loadChatPane();
 
-            on(chat.messages()).loop((message) -> {
-                chatPane.controller().appendMessage(message);
-            });
-
-            conversationPaneController.addChat(chatPane.node(), titleOf(chat, index), chat, chatPane.controller());
+            final ChatPaneController controller = chatPane.controller();
+            conversationPaneController.addChat(chatPane.node(), titleOf(chat, index), chat, controller);
+            final ChatColumn column = chats().stream()
+                .filter((c) -> conversationPaneController.chatOf(c) == chat).findFirst().orElseThrow();
+            if (restored.remove(chat)) {
+                controller.expandOnly(chat.prompt());
+            }
+            if (restoredCollapsed.remove(chat)) {
+                column.collapsed(true);
+            }
+            controller.load(chat.messages());
+            loader.add(controller, () -> !column.collapsed(), () -> !chats().contains(column));
+            updateLoading();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

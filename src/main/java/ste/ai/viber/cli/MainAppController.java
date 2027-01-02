@@ -368,6 +368,11 @@ public class MainAppController implements Constants {
         StartupTrace.mark("reading chats");
         final DiscussionStore.Loaded restored = restoreChats(conversation);
         StartupTrace.mark("chats read");
+        this.conversation.restoring(
+            restored.chats().stream().map(DiscussionStore.StoredChat::chat).toList(),
+            restored.chats().stream().filter(DiscussionStore.StoredChat::collapsed)
+                .map(DiscussionStore.StoredChat::chat).toList()
+        );
         this.conversation.render(conversation);
         Platform.runLater(() -> startChatPersistence(restored));
 
@@ -415,7 +420,9 @@ public class MainAppController implements Constants {
         newStoryMenuItem.setOnAction(e -> showNewStory());
 
         sendButton.disableProperty().bind(Bindings.createBooleanBinding(
-            () -> prompt.getText() == null || prompt.getText().isBlank(), prompt.textProperty()));
+            () -> prompt.getText() == null || prompt.getText().isBlank()
+                || this.conversation.selectedChatLoadingProperty().get(),
+            prompt.textProperty(), this.conversation.selectedChatLoadingProperty()));
         sendButton.setOnAction(e -> handleSend());
         newChatButton.setOnAction(e -> startNewChat());
         // Summarize and Summarize in a new Chat are not implemented yet, like the buttons of the chat action tab
@@ -479,10 +486,9 @@ public class MainAppController implements Constants {
         return restored;
     }
 
-    // runs once the restored chats are on the canvas: shows only their first prompt,
-    // collapses those saved collapsed and starts saving
+    // runs once the restored chats are on the canvas: collapses those saved collapsed
+    // and starts saving
     private void startChatPersistence(final DiscussionStore.Loaded restored) {
-        restored.chats().forEach((stored) -> this.conversation.collapseMessages(stored.chat()));
         restored.chats().stream().filter(DiscussionStore.StoredChat::collapsed)
             .forEach((stored) -> this.conversation.collapse(stored.chat(), true));
         chatPersistence.start();
@@ -1359,7 +1365,7 @@ public class MainAppController implements Constants {
 
     private void handleSend() {
         String text = prompt.getText().trim();
-        if (text.isBlank()) {
+        if (text.isBlank() || conversation.selectedChatLoadingProperty().get()) {
             return;
         }
 
