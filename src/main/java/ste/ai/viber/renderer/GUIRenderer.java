@@ -17,6 +17,7 @@
 
 package ste.ai.viber.renderer;
 
+import ste.ai.viber.util.StartupTrace;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
@@ -227,6 +228,7 @@ public class GUIRenderer extends ChatCanvas implements Renderer, ChatColumns, Sa
     public void render(Conversation conversation) {
         requireNonNull(conversation, "conversation");
         Platform.runLater(() -> {
+            StartupTrace.mark("building chats");
             // Remove all previously rendered chats before rendering the new conversation
             conversationPaneController.clear();
 
@@ -243,6 +245,9 @@ public class GUIRenderer extends ChatCanvas implements Renderer, ChatColumns, Sa
             if (!conversation.chats().isEmpty()) {
                 conversationPaneController.selectLast();
             }
+            StartupTrace.mark("chat columns built");
+            // runs after the panes queued above
+            Platform.runLater(() -> StartupTrace.mark("chat panes built"));
         });
     }
 

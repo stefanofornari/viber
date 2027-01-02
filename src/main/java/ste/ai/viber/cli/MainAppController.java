@@ -17,6 +17,7 @@
 
 package ste.ai.viber.cli;
 
+import ste.ai.viber.util.StartupTrace;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -364,7 +365,9 @@ public class MainAppController implements Constants {
         mcpSettings = new McpSettings();
         this.conversation.messageOrder(chatSettings.messageOrder());
         this.conversation.backgroundPattern(chatSettings.backgroundPattern());
+        StartupTrace.mark("reading chats");
         final DiscussionStore.Loaded restored = restoreChats(conversation);
+        StartupTrace.mark("chats read");
         this.conversation.render(conversation);
         Platform.runLater(() -> startChatPersistence(restored));
 
@@ -483,6 +486,7 @@ public class MainAppController implements Constants {
         restored.chats().stream().filter(DiscussionStore.StoredChat::collapsed)
             .forEach((stored) -> this.conversation.collapse(stored.chat(), true));
         chatPersistence.start();
+        StartupTrace.mark("persistence started");
         if (!restored.errors().isEmpty()) {
             showPersistenceWarning("Chats not restored", String.join("\n", restored.errors()));
         }

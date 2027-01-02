@@ -1,5 +1,6 @@
 package ste.ai.viber.cli;
 
+import ste.ai.viber.util.StartupTrace;
 import java.util.List;
 import java.util.logging.Logger;
 import javafx.application.HostServices;
@@ -64,14 +65,19 @@ public class ViberApplication extends Application {
 
     private void startGuiMode(Stage primaryStage, CLIOptions options) {
         try {
+            StartupTrace.start();
             Conversation conversation = new Conversation();
 
             MainAppWindow window = new MainAppWindow(conversation, options, primaryStage);
             mainAppController = window.getController();
+            StartupTrace.mark("window built");
             primaryStage.setScene(newScene(window.getRoot()));
+            StartupTrace.pulses(primaryStage.getScene());
             configureMainWindow(primaryStage, Screen.getPrimary().getVisualBounds());
             primaryStage.show();
+            StartupTrace.mark("window shown");
             mainAppController.startMcp();
+            StartupTrace.mark("MCP started");
 
             if (options.isShowLog()) {
                 ste.ai.viber.log.LogViewerWindow.show();
