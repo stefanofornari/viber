@@ -65,7 +65,7 @@ This index lists the user stories derived from `stories/scope.md`.
 | [US-000117](ui/chat/US-000117/US-000117.md) | Follow New Messages at the Newest End of the Chat | DONE |
 | [US-000118](ui/chat/US-000118/US-000118.md) | Jump to the Oldest End of a Chat in the Canvas | DONE |
 | [US-000125](ui/chat/US-000125/US-000125.md) | Open a Story from Its Code in a Message | DONE |
-| [US-000126](ui/chat/US-000126/US-000126.md) | Open a Story from a Code in Code Blocks and Tool Results | WIP |
+| [US-000126](ui/chat/US-000126/US-000126.md) | Open a Story from a Code in Code Blocks and Tool Results | DONE |
 
 ### ui/chat-canvas
 
